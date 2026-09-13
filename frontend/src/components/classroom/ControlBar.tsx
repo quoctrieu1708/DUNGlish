@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { 
   Mic, MicOff, Video, VideoOff, MonitorUp, PhoneOff, 
   CircleDot, StopCircle, Hand, Palette, Info 
@@ -100,15 +100,15 @@ export const ControlBar: React.FC<ControlBarProps> = ({
           </Button>
         )}
 
-        {/* Teacher Recording */}
-        {isTeacher && (
+        {/* Recording Button */}
+        {onToggleRecord && (
           <Button 
             variant="ghost"
-            className={`w-12 h-12 rounded-full flex items-center justify-center p-0 ${isRecording ? 'bg-danger-500 text-white hover:bg-danger-600 animate-pulse' : 'bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white'}`}
+            className={`w-12 h-12 rounded-full flex items-center justify-center p-0 transition-all ${isRecording ? 'bg-rose-600 text-white hover:bg-rose-700 shadow-lg shadow-rose-600/30 animate-pulse' : 'bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white'}`}
             onClick={onToggleRecord}
-            title={isRecording ? "Dừng ghi hình" : "Bắt đầu ghi hình buổi học"}
+            title={isRecording ? "Dừng ghi hình" : "Ghi hình cuộc họp"}
           >
-            {isRecording ? <StopCircle className="w-5 h-5" /> : <CircleDot className="w-5 h-5" />}
+            {isRecording ? <StopCircle className="w-5 h-5 text-white" /> : <CircleDot className="w-5 h-5 text-rose-400" />}
           </Button>
         )}
       </div>

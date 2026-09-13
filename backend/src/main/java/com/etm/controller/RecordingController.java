@@ -21,13 +21,23 @@ public class RecordingController {
     private RecordingService recordingService;
 
     @PostMapping("/recordings/upload")
-    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<RecordingResponse> uploadRecording(
-            @RequestParam("scheduleId") Long scheduleId,
+            @RequestParam(value = "scheduleId", required = false) Long scheduleId,
+            @RequestParam(value = "classroomId", required = false) Long classroomId,
+            @RequestParam(value = "roomId", required = false) String roomId,
             @RequestParam("file") MultipartFile file,
-            @RequestParam("title") String title,
+            @RequestParam(value = "title", required = false) String title,
             @RequestParam(value = "durationSeconds", required = false) Integer durationSeconds) {
-        return ResponseEntity.ok(recordingService.uploadRecording(scheduleId, file, title, durationSeconds));
+        return ResponseEntity.ok(recordingService.uploadRecording(scheduleId, classroomId, roomId, file, title, durationSeconds));
+    }
+
+    @GetMapping("/recordings")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<PageResponse<RecordingResponse>> getAllRecordings(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(recordingService.getAllRecordings(PageRequest.of(page, size)));
     }
 
     @GetMapping("/recordings/stream/{id}")

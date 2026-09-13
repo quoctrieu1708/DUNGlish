@@ -83,13 +83,23 @@ const MeetHub = () => {
       }
       setClasses(classList);
 
-      // 3. Recordings
-      const recList: Recording[] = [];
-      for (const c of classList.slice(0, 5)) {
-        const r = await recordingApi.getRecordingsByClass(c.id, { size: 5 }).catch(() => null);
-        if (r?.content) recList.push(...r.content);
+      // 3. Recordings - Load all meet and classroom recordings
+      try {
+        const recRes = await recordingApi.getAllRecordings({ size: 50 });
+        if (recRes && recRes.content) {
+          setRecordings(recRes.content);
+        } else {
+          setRecordings([]);
+        }
+      } catch (err) {
+        console.warn('Could not load all recordings, falling back to class recordings', err);
+        const recList: Recording[] = [];
+        for (const c of classList.slice(0, 5)) {
+          const r = await recordingApi.getRecordingsByClass(c.id, { size: 10 }).catch(() => null);
+          if (r?.content) recList.push(...r.content);
+        }
+        setRecordings(recList);
       }
-      setRecordings(recList);
     } catch (e) {
       console.error(e);
     } finally {

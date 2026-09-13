@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { useWebRTC } from '../../hooks/useWebRTC';
@@ -46,10 +46,13 @@ const OnlineClassroom = () => {
   const [isWhiteboardOpen, setIsWhiteboardOpen] = useState(false);
   const [messages, setMessages] = useState<any[]>([]);
   const [isRecording, setIsRecording] = useState(false);
+  const [showAutoRecordToast, setShowAutoRecordToast] = useState(false);
+  const [isSavingRecording, setIsSavingRecording] = useState(false);
   const [scheduleId, setScheduleId] = useState<number | null>(null);
   const [meetingTitle, setMeetingTitle] = useState<string>('Phòng học trực tuyến');
   const [classroomName, setClassroomName] = useState<string>('');
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const elapsedSecondsRef = useRef(0);
   const [copiedLink, setCopiedLink] = useState(false);
   const [isInfoModalOpen, setIsInfoModalOpen] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'focus'>('grid');
@@ -58,11 +61,16 @@ const OnlineClassroom = () => {
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const recordedChunksRef = useRef<Blob[]>([]);
+  const hasAutoStartedRecordingRef = useRef(false);
+  const isLeavingRef = useRef(false);
 
   // 1. Duration Timer
   useEffect(() => {
     const timer = setInterval(() => {
-      setElapsedSeconds(prev => prev + 1);
+      setElapsedSeconds(prev => {
+        elapsedSecondsRef.current = prev + 1;
+        return prev + 1;
+      });
     }, 1000);
     return () => clearInterval(timer);
   }, []);
@@ -152,76 +160,153 @@ const OnlineClassroom = () => {
     setTimeout(() => setCopiedLink(false), 3000);
   };
 
-  // 5. MediaRecorder Recording
-  const handleToggleRecord = async () => {
-    if (!isRecording) {
-      try {
-        const streamToRecord = screenStream || localStream;
-        if (!streamToRecord) {
-          alert('Không có luồng video để ghi hình!');
+  // 5. Audio mixer helper for multi-party audio recording
+  const createMixedStream = (videoStream: MediaStream, audioStreams: (MediaStream | null | undefined)[]) => {
+    try {
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtx) return videoStream;
+      const audioCtx = new AudioCtx();
+      const dest = audioCtx.createMediaStreamDestination();
+      let hasAudio = false;
+
+      audioStreams.forEach(s => {
+        if (s && s.getAudioTracks().length > 0) {
+          try {
+            const src = audioCtx.createMediaStreamSource(s);
+            src.connect(dest);
+            hasAudio = true;
+          } catch (e) {
+            // ignore
+          }
+        }
+      });
+
+      if (!hasAudio) return videoStream;
+
+      return new MediaStream([
+        ...videoStream.getVideoTracks(),
+        ...dest.stream.getAudioTracks()
+      ]);
+    } catch (e) {
+      console.warn('Audio mixing not supported, fallback to video stream', e);
+      return videoStream;
+    }
+  };
+
+  // Start MediaRecorder
+  const startRecording = () => {
+    try {
+      const currentStream = screenStream || localStream;
+      if (!currentStream) return;
+
+      const allAudioStreams = [localStream, ...Object.values(peers)];
+      const streamToRecord = createMixedStream(currentStream, allAudioStreams);
+
+      recordedChunksRef.current = [];
+      let mimeType = 'video/webm;codecs=vp9,opus';
+      if (!MediaRecorder.isTypeSupported(mimeType)) {
+        mimeType = 'video/webm;codecs=vp8,opus';
+      }
+      if (!MediaRecorder.isTypeSupported(mimeType)) {
+        mimeType = 'video/webm';
+      }
+      if (!MediaRecorder.isTypeSupported(mimeType)) {
+        mimeType = '';
+      }
+
+      const options = mimeType ? { mimeType } : undefined;
+      const recorder = new MediaRecorder(streamToRecord, options);
+
+      recorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          recordedChunksRef.current.push(event.data);
+        }
+      };
+
+      recorder.onstop = async () => {
+        const recordedBlob = new Blob(recordedChunksRef.current, { type: 'video/webm' });
+        if (recordedBlob.size === 0) {
+          setIsSavingRecording(false);
+          if (isLeavingRef.current) navigate('/meet');
           return;
         }
 
-        recordedChunksRef.current = [];
-        const recorder = new MediaRecorder(streamToRecord, { mimeType: 'video/webm' });
+        const fileName = `meet-${roomId}-${Date.now()}.webm`;
+        const file = new File([recordedBlob], fileName, { type: 'video/webm' });
 
-        recorder.ondataavailable = (event) => {
-          if (event.data.size > 0) {
-            recordedChunksRef.current.push(event.data);
+        try {
+          await recordingApi.uploadRecording({
+            scheduleId: scheduleId || undefined,
+            roomId: roomId,
+            file: file,
+            title: `Bản ghi phòng meet ${meetingTitle || roomId} - ${new Date().toLocaleDateString('vi-VN')} ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`,
+            durationSeconds: Math.max(elapsedSecondsRef.current, 1)
+          });
+          console.log('Recording uploaded successfully to backend');
+        } catch (err: any) {
+          console.error('Failed to upload recording to backend, downloading locally', err);
+          const url = URL.createObjectURL(recordedBlob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          a.click();
+        } finally {
+          setIsSavingRecording(false);
+          if (isLeavingRef.current) {
+            navigate('/meet');
           }
-        };
+        }
+      };
 
-        recorder.onstop = async () => {
-          const recordedBlob = new Blob(recordedChunksRef.current, { type: 'video/webm' });
-          if (recordedBlob.size === 0) return;
+      recorder.start(1000);
+      mediaRecorderRef.current = recorder;
+      setIsRecording(true);
+      setShowAutoRecordToast(true);
+      setTimeout(() => setShowAutoRecordToast(false), 4500);
+    } catch (err: any) {
+      console.warn('Auto recording could not start', err);
+    }
+  };
 
-          const fileName = `buoi-hoc-${roomId}-${Date.now()}.webm`;
-          const file = new File([recordedBlob], fileName, { type: 'video/webm' });
+  // 6. Auto-start recording when local media stream is ready
+  useEffect(() => {
+    if (localStream && !hasAutoStartedRecordingRef.current) {
+      hasAutoStartedRecordingRef.current = true;
+      const timer = setTimeout(() => {
+        startRecording();
+      }, 1500);
+      return () => clearTimeout(timer);
+    }
+  }, [localStream]);
 
-          if (scheduleId) {
-            try {
-              await recordingApi.uploadRecording({
-                scheduleId,
-                file,
-                title: `Bản ghi buổi học ${meetingTitle} - ${new Date().toLocaleDateString('vi-VN')}`,
-                durationSeconds: elapsedSeconds
-              });
-              alert('Bản ghi buổi học đã được lưu thành công vào hệ thống!');
-            } catch (err: any) {
-              console.error('Failed to upload recording', err);
-              const url = URL.createObjectURL(recordedBlob);
-              const a = document.createElement('a');
-              a.href = url;
-              a.download = fileName;
-              a.click();
-            }
-          } else {
-            const url = URL.createObjectURL(recordedBlob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = fileName;
-            a.click();
-            alert('Bản ghi buổi học đã được tải về máy tính.');
-          }
-        };
-
-        recorder.start(1000);
-        mediaRecorderRef.current = recorder;
-        setIsRecording(true);
-      } catch (err: any) {
-        console.error('Recording start error', err);
-        alert('Không thể bắt đầu ghi hình: ' + err.message);
+  // Clean up recording on unmount
+  useEffect(() => {
+    return () => {
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        mediaRecorderRef.current.stop();
       }
-    } else {
+    };
+  }, []);
+
+  const handleToggleRecord = () => {
+    if (isRecording) {
       if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
         mediaRecorderRef.current.stop();
       }
       setIsRecording(false);
+    } else {
+      startRecording();
     }
   };
 
   const handleLeave = () => {
-    navigate('/meet');
+    isLeavingRef.current = true;
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      setIsSavingRecording(true);
+      mediaRecorderRef.current.stop();
+    } else {
+      navigate('/meet');
+    }
   };
 
   // Compile full participant list
@@ -260,6 +345,13 @@ const OnlineClassroom = () => {
             <Radio className="w-3.5 h-3.5 text-rose-500 animate-pulse" />
             <span className="text-[11px] font-bold text-rose-400 uppercase tracking-wider">Trực tiếp</span>
           </div>
+
+          {isRecording && (
+            <div className="flex items-center gap-1.5 bg-rose-500/20 border border-rose-500/50 px-2.5 py-1 rounded-full animate-pulse" title="Đang tự động ghi hình cuộc họp">
+              <span className="w-2 h-2 rounded-full bg-rose-500" />
+              <span className="text-[11px] font-bold text-rose-400 tracking-wider">REC</span>
+            </div>
+          )}
 
           <div className="hidden sm:block h-4 w-px bg-slate-800"></div>
 
@@ -535,6 +627,26 @@ const OnlineClassroom = () => {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* 5. Auto-record notification toast */}
+      {showAutoRecordToast && (
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 bg-slate-900/95 border border-rose-500/40 text-slate-100 px-4 py-2 rounded-full shadow-2xl flex items-center gap-2.5 z-40 text-xs backdrop-blur-md transition-all">
+          <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping" />
+          <span className="font-bold text-rose-400">REC</span>
+          <span>Cuộc họp đang được tự động ghi hình để lưu trữ bản ghi bài học.</span>
+        </div>
+      )}
+
+      {/* 6. Saving Recording Overlay */}
+      {isSavingRecording && (
+        <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex flex-col items-center justify-center p-6 text-white text-center">
+          <div className="w-14 h-14 rounded-full border-4 border-primary-500/30 border-t-primary-500 animate-spin mb-4" />
+          <h3 className="text-lg font-bold mb-2">Đang lưu bản ghi cuộc họp...</h3>
+          <p className="text-xs text-slate-400 max-w-sm">
+            Hệ thống đang tải bản ghi video lên máy chủ để học viên và giáo viên có thể xem lại trong mục Bản ghi bài học.
+          </p>
         </div>
       )}
     </div>

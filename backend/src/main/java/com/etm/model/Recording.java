@@ -16,11 +16,11 @@ public class Recording {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "lesson_schedule_id", nullable = false)
+    @JoinColumn(name = "lesson_schedule_id", nullable = true)
     private LessonSchedule lessonSchedule;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "classroom_id", nullable = false)
+    @JoinColumn(name = "classroom_id", nullable = true)
     private Classroom classroom;
 
     @Column(nullable = false)

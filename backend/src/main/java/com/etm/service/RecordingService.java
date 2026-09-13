@@ -3,6 +3,7 @@ package com.etm.service;
 import com.etm.dto.response.PageResponse;
 import com.etm.dto.response.RecordingResponse;
 import com.etm.exception.ResourceNotFoundException;
+import com.etm.model.Classroom;
 import com.etm.model.LessonSchedule;
 import com.etm.model.Recording;
 import com.etm.model.RecordingStatus;
@@ -40,19 +41,49 @@ public class RecordingService {
     @Autowired
     private StorageService storageService;
 
-    @Transactional
-    public RecordingResponse uploadRecording(Long scheduleId, MultipartFile file, String title, Integer durationSeconds) {
-        LessonSchedule schedule = scheduleRepository.findById(scheduleId)
-                .orElseThrow(() -> new ResourceNotFoundException("Schedule not found"));
+    @Autowired(required = false)
+    private com.etm.repository.ClassroomRepository classroomRepository;
 
-        Long classroomId = schedule.getLesson().getClassroom().getId();
-        String directory = "recordings/" + classroomId + "/" + scheduleId;
+    @Transactional
+    public RecordingResponse uploadRecording(Long scheduleId, Long classroomId, String roomId, MultipartFile file, String title, Integer durationSeconds) {
+        LessonSchedule schedule = null;
+        Classroom classroom = null;
+
+        if (scheduleId != null) {
+            schedule = scheduleRepository.findById(scheduleId).orElse(null);
+        }
+
+        if (schedule == null && roomId != null) {
+            schedule = scheduleRepository.findByMeetingRoomId(roomId).orElse(null);
+        }
+
+        if (schedule != null) {
+            classroom = schedule.getLesson() != null ? schedule.getLesson().getClassroom() : null;
+        }
+
+        if (classroom == null && classroomId != null && classroomRepository != null) {
+            classroom = classroomRepository.findById(classroomId).orElse(null);
+        }
+
+        if (classroom == null && roomId != null && roomId.startsWith("class-") && classroomRepository != null) {
+            try {
+                Long cid = Long.parseLong(roomId.replace("class-", ""));
+                classroom = classroomRepository.findById(cid).orElse(null);
+            } catch (Exception ignored) {}
+        }
+
+        String directory = "recordings/" + (classroom != null ? classroom.getId() : "general") + "/" + (schedule != null ? schedule.getId() : (roomId != null ? roomId : "instant"));
         String filePath = storageService.store(file, directory);
+
+        String recordingTitle = title;
+        if (recordingTitle == null || recordingTitle.trim().isEmpty()) {
+            recordingTitle = "Bản ghi cuộc họp " + (classroom != null ? classroom.getName() : (roomId != null ? roomId : "")) + " - " + java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+        }
 
         Recording recording = Recording.builder()
                 .lessonSchedule(schedule)
-                .classroom(schedule.getLesson().getClassroom())
-                .title(title)
+                .classroom(classroom)
+                .title(recordingTitle)
                 .filePath(filePath)
                 .fileName(file.getOriginalFilename())
                 .fileSize(file.getSize())
@@ -62,6 +93,19 @@ public class RecordingService {
 
         recording = recordingRepository.save(recording);
         return mapToResponse(recording);
+    }
+
+    @Transactional
+    public RecordingResponse uploadRecording(Long scheduleId, MultipartFile file, String title, Integer durationSeconds) {
+        return uploadRecording(scheduleId, null, null, file, title, durationSeconds);
+    }
+
+    public PageResponse<RecordingResponse> getAllRecordings(Pageable pageable) {
+        Page<Recording> page = recordingRepository.findAll(pageable);
+        List<RecordingResponse> content = page.getContent().stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+        return new PageResponse<>(content, page.getNumber(), page.getSize(), page.getTotalElements(), page.getTotalPages());
     }
 
     public PageResponse<RecordingResponse> getRecordingsByClass(Long classId, Pageable pageable) {
@@ -126,8 +170,10 @@ public class RecordingService {
 
         return RecordingResponse.builder()
                 .id(r.getId())
-                .scheduleId(r.getLessonSchedule().getId())
-                .classroomId(r.getClassroom().getId())
+                .scheduleId(r.getLessonSchedule() != null ? r.getLessonSchedule().getId() : null)
+                .classroomId(r.getClassroom() != null ? r.getClassroom().getId() : null)
+                .classroomName(r.getClassroom() != null ? r.getClassroom().getName() : null)
+                .lessonTitle(r.getLessonSchedule() != null && r.getLessonSchedule().getLesson() != null ? r.getLessonSchedule().getLesson().getTitle() : null)
                 .title(r.getTitle())
                 .fileName(r.getFileName())
                 .fileSize(r.getFileSize())

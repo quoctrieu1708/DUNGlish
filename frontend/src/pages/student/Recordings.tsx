@@ -11,7 +11,7 @@ import { Classroom } from '../../types';
 const StudentRecordings = () => {
   const { t } = useTranslation();
   const [classes, setClasses] = useState<Classroom[]>([]);
-  const [selectedClassId, setSelectedClassId] = useState<number | null>(null);
+  const [selectedClassId, setSelectedClassId] = useState<number | 'all'>('all');
   const [recordings, setRecordings] = useState<Recording[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [playingRecording, setPlayingRecording] = useState<Recording | null>(null);
@@ -21,7 +21,9 @@ const StudentRecordings = () => {
   }, []);
 
   useEffect(() => {
-    if (selectedClassId) {
+    if (selectedClassId === 'all') {
+      loadAllRecordings();
+    } else if (selectedClassId) {
       loadRecordings(selectedClassId);
     }
   }, [selectedClassId]);
@@ -32,13 +34,22 @@ const StudentRecordings = () => {
       const res = await classApi.getStudentClasses();
       const classList = res || [];
       setClasses(classList);
-      if (classList.length > 0) {
-        setSelectedClassId(classList[0].id);
-      } else {
-        setIsLoading(false);
-      }
+      loadAllRecordings();
     } catch (err) {
       console.error('Failed to load classes', err);
+      loadAllRecordings();
+    }
+  };
+
+  const loadAllRecordings = async () => {
+    try {
+      setIsLoading(true);
+      const res = await recordingApi.getAllRecordings({ size: 50 });
+      setRecordings(res.content || []);
+    } catch (err) {
+      console.error('Failed to load all recordings', err);
+      setRecordings([]);
+    } finally {
       setIsLoading(false);
     }
   };
@@ -61,23 +72,22 @@ const StudentRecordings = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Bản ghi bài giảng</h1>
-          <p className="text-sm text-slate-500">Xem lại các buổi học đã diễn ra</p>
+          <p className="text-sm text-slate-500">Xem lại các buổi học và phòng meet đã diễn ra</p>
         </div>
 
-        {classes.length > 0 && (
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-medium text-slate-600">Lớp học:</span>
-            <select
-              className="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-sky-500 outline-none"
-              value={selectedClassId || ''}
-              onChange={(e) => setSelectedClassId(Number(e.target.value))}
-            >
-              {classes.map(c => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-            </select>
-          </div>
-        )}
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-medium text-slate-600">Lớp học:</span>
+          <select
+            className="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-sky-500 outline-none"
+            value={selectedClassId}
+            onChange={(e) => setSelectedClassId(e.target.value === 'all' ? 'all' : Number(e.target.value))}
+          >
+            <option value="all">Tất cả lớp học & Phòng Meet</option>
+            {classes.map(c => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {isLoading ? (

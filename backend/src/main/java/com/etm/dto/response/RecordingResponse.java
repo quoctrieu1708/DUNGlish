@@ -15,6 +15,8 @@ public class RecordingResponse {
     private Long id;
     private Long scheduleId;
     private Long classroomId;
+    private String classroomName;
+    private String lessonTitle;
     private String title;
     private String fileName;
     private Long fileSize;
