@@ -83,3 +83,18 @@ export interface UpdateExamRequest { title?: string; description?: string; durat
 export interface SubmitAnswerRequest { questionId: number; answerText?: string; selectedOptionId?: number; matchingAnswerJson?: string; orderingAnswerJson?: string; }
 export interface GradeAnswerRequest { answerId: number; score: number; feedback?: string; }
 export interface GradeSubmissionRequest { answers: GradeAnswerRequest[]; teacherFeedback?: string; }
+
+export interface Recording {
+  id: number;
+  scheduleId: number;
+  classroomId: number;
+  classroomName?: string;
+  lessonTitle?: string;
+  title: string;
+  description?: string;
+  originalFileName?: string;
+  durationSeconds?: number;
+  fileSize?: number;
+  recordedAt?: string;
+  createdAt: string;
+}

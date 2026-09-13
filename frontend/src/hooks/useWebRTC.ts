@@ -1,20 +1,27 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+﻿import { useState, useEffect, useRef, useCallback } from 'react';
 import { useWebSocket } from './useWebSocket';
 
-interface Peer {
+export interface PeerInfo {
   id: string;
-  connection: RTCPeerConnection;
-  stream: MediaStream;
+  name: string;
+  role?: string;
+  isMicOn?: boolean;
+  isCamOn?: boolean;
+  isHandRaised?: boolean;
+  stream?: MediaStream;
 }
 
-export const useWebRTC = (roomId: string, userId: string) => {
+export const useWebRTC = (roomId: string, userId: string, userName?: string, userRole?: string) => {
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [screenStream, setScreenStream] = useState<MediaStream | null>(null);
   const [peers, setPeers] = useState<Record<string, MediaStream>>({});
+  const [peerDetails, setPeerDetails] = useState<Record<string, PeerInfo>>({});
   
   const [isMicOn, setIsMicOn] = useState(true);
   const [isCamOn, setIsCamOn] = useState(true);
   const [isScreenSharing, setIsScreenSharing] = useState(false);
+  const [isHandRaised, setIsHandRaised] = useState(false);
+  const [remoteWhiteboardData, setRemoteWhiteboardData] = useState<any>(null);
 
   const peerConnections = useRef<Record<string, RTCPeerConnection>>({});
 
@@ -24,39 +31,139 @@ export const useWebRTC = (roomId: string, userId: string) => {
 
     switch (msg.type) {
       case 'JOIN':
+        if (msg.senderName) {
+          setPeerDetails(prev => ({
+            ...prev,
+            [msg.senderId]: {
+              id: msg.senderId,
+              name: msg.senderName,
+              role: msg.senderRole,
+              isMicOn: true,
+              isCamOn: true,
+              isHandRaised: false
+            }
+          }));
+        }
         handlePeerJoin(msg.senderId);
+        // Reply with our info so new joiner knows us
+        sendMessage(`/app/room/${roomId}/signal`, {
+          type: 'INFO',
+          senderId: userId,
+          targetId: msg.senderId,
+          senderName: userName || 'Thành viên',
+          senderRole: userRole,
+          isMicOn,
+          isCamOn,
+          isHandRaised
+        });
         break;
+
+      case 'INFO':
+        if (msg.targetId === userId || !msg.targetId) {
+          setPeerDetails(prev => ({
+            ...prev,
+            [msg.senderId]: {
+              id: msg.senderId,
+              name: msg.senderName || prev[msg.senderId]?.name || `Thành viên ${msg.senderId.substring(0, 4)}`,
+              role: msg.senderRole || prev[msg.senderId]?.role,
+              isMicOn: msg.isMicOn ?? prev[msg.senderId]?.isMicOn ?? true,
+              isCamOn: msg.isCamOn ?? prev[msg.senderId]?.isCamOn ?? true,
+              isHandRaised: msg.isHandRaised ?? prev[msg.senderId]?.isHandRaised ?? false
+            }
+          }));
+        }
+        break;
+
       case 'OFFER':
-        handleOffer(msg.senderId, msg.sdp);
+        if (msg.targetId === userId || !msg.targetId) {
+          handleOffer(msg.senderId, msg.sdp);
+        }
         break;
+
       case 'ANSWER':
-        handleAnswer(msg.senderId, msg.sdp);
+        if (msg.targetId === userId || !msg.targetId) {
+          handleAnswer(msg.senderId, msg.sdp);
+        }
         break;
+
       case 'ICE_CANDIDATE':
-        handleIceCandidate(msg.senderId, msg.candidate);
+        if (msg.targetId === userId || !msg.targetId) {
+          handleIceCandidate(msg.senderId, msg.candidate);
+        }
         break;
+
       case 'LEAVE':
         handlePeerLeave(msg.senderId);
+        break;
+
+      case 'RAISE_HAND':
+        setPeerDetails(prev => {
+          if (!prev[msg.senderId]) return prev;
+          return {
+            ...prev,
+            [msg.senderId]: {
+              ...prev[msg.senderId],
+              isHandRaised: msg.isHandRaised
+            }
+          };
+        });
+        break;
+
+      case 'STATUS_CHANGE':
+        setPeerDetails(prev => {
+          if (!prev[msg.senderId]) return prev;
+          return {
+            ...prev,
+            [msg.senderId]: {
+              ...prev[msg.senderId],
+              ...(msg.isMicOn !== undefined && { isMicOn: msg.isMicOn }),
+              ...(msg.isCamOn !== undefined && { isCamOn: msg.isCamOn }),
+            }
+          };
+        });
+        break;
+
+      case 'WHITEBOARD':
+        setRemoteWhiteboardData(msg.data);
         break;
     }
   });
 
-  // Initialize local stream
+  // Initialize local media stream with graceful fallbacks
   useEffect(() => {
+    let activeStream: MediaStream | null = null;
+
     const initMedia = async () => {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-        setLocalStream(stream);
-        // Announce join
-        sendMessage(`/app/room/${roomId}/signal`, { type: 'JOIN', senderId: userId });
-      } catch (error) {
-        console.error('Error accessing media devices.', error);
+        // Try audio + video first
+        activeStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        setLocalStream(activeStream);
+      } catch (err1) {
+        console.warn('Cannot access video + audio, trying audio only...', err1);
+        try {
+          activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          setLocalStream(activeStream);
+          setIsCamOn(false);
+        } catch (err2) {
+          console.warn('Cannot access media devices, joining in receive-only mode.', err2);
+          setIsCamOn(false);
+          setIsMicOn(false);
+        }
+      } finally {
+        // Announce join to room regardless of media access
+        sendMessage(`/app/room/${roomId}/signal`, { 
+          type: 'JOIN', 
+          senderId: userId,
+          senderName: userName || 'Thành viên',
+          senderRole: userRole
+        });
       }
     };
+
     initMedia();
 
     return () => {
-      localStream?.getTracks().forEach(track => track.stop());
+      activeStream?.getTracks().forEach(track => track.stop());
       screenStream?.getTracks().forEach(track => track.stop());
       Object.values(peerConnections.current).forEach(pc => pc.close());
       sendMessage(`/app/room/${roomId}/signal`, { type: 'LEAVE', senderId: userId });
@@ -66,7 +173,10 @@ export const useWebRTC = (roomId: string, userId: string) => {
 
   const createPeerConnection = (peerId: string) => {
     const pc = new RTCPeerConnection({
-      iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+      ]
     });
 
     pc.onicecandidate = (event) => {
@@ -98,40 +208,56 @@ export const useWebRTC = (roomId: string, userId: string) => {
 
   const handlePeerJoin = async (peerId: string) => {
     const pc = createPeerConnection(peerId);
-    const offer = await pc.createOffer();
-    await pc.setLocalDescription(offer);
-    sendMessage(`/app/room/${roomId}/signal`, {
-      type: 'OFFER',
-      senderId: userId,
-      targetId: peerId,
-      sdp: offer
-    });
+    try {
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      sendMessage(`/app/room/${roomId}/signal`, {
+        type: 'OFFER',
+        senderId: userId,
+        targetId: peerId,
+        sdp: offer
+      });
+    } catch (e) {
+      console.error('Error creating offer', e);
+    }
   };
 
   const handleOffer = async (peerId: string, sdp: RTCSessionDescriptionInit) => {
     const pc = createPeerConnection(peerId);
-    await pc.setRemoteDescription(new RTCSessionDescription(sdp));
-    const answer = await pc.createAnswer();
-    await pc.setLocalDescription(answer);
-    sendMessage(`/app/room/${roomId}/signal`, {
-      type: 'ANSWER',
-      senderId: userId,
-      targetId: peerId,
-      sdp: answer
-    });
+    try {
+      await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      sendMessage(`/app/room/${roomId}/signal`, {
+        type: 'ANSWER',
+        senderId: userId,
+        targetId: peerId,
+        sdp: answer
+      });
+    } catch (e) {
+      console.error('Error handling offer', e);
+    }
   };
 
   const handleAnswer = async (peerId: string, sdp: RTCSessionDescriptionInit) => {
     const pc = peerConnections.current[peerId];
     if (pc) {
-      await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+      try {
+        await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+      } catch (e) {
+        console.error('Error handling answer', e);
+      }
     }
   };
 
   const handleIceCandidate = async (peerId: string, candidate: RTCIceCandidateInit) => {
     const pc = peerConnections.current[peerId];
     if (pc) {
-      await pc.addIceCandidate(new RTCIceCandidate(candidate));
+      try {
+        await pc.addIceCandidate(new RTCIceCandidate(candidate));
+      } catch (e) {
+        console.error('Error handling ICE candidate', e);
+      }
     }
   };
 
@@ -141,28 +267,79 @@ export const useWebRTC = (roomId: string, userId: string) => {
       delete peerConnections.current[peerId];
     }
     setPeers(prev => {
-      const newPeers = { ...prev };
-      delete newPeers[peerId];
-      return newPeers;
+      const copy = { ...prev };
+      delete copy[peerId];
+      return copy;
+    });
+    setPeerDetails(prev => {
+      const copy = { ...prev };
+      delete copy[peerId];
+      return copy;
     });
   };
 
   const toggleMic = () => {
     if (localStream) {
+      const nextState = !isMicOn;
       localStream.getAudioTracks().forEach(track => {
-        track.enabled = !isMicOn;
+        track.enabled = nextState;
       });
-      setIsMicOn(!isMicOn);
+      setIsMicOn(nextState);
+      sendMessage(`/app/room/${roomId}/signal`, {
+        type: 'STATUS_CHANGE',
+        senderId: userId,
+        isMicOn: nextState
+      });
     }
   };
 
   const toggleCam = () => {
     if (localStream) {
+      const nextState = !isCamOn;
       localStream.getVideoTracks().forEach(track => {
-        track.enabled = !isCamOn;
+        track.enabled = nextState;
       });
-      setIsCamOn(!isCamOn);
+      setIsCamOn(nextState);
+      sendMessage(`/app/room/${roomId}/signal`, {
+        type: 'STATUS_CHANGE',
+        senderId: userId,
+        isCamOn: nextState
+      });
     }
+  };
+
+  const toggleRaiseHand = () => {
+    const nextState = !isHandRaised;
+    setIsHandRaised(nextState);
+    sendMessage(`/app/room/${roomId}/signal`, {
+      type: 'RAISE_HAND',
+      senderId: userId,
+      isHandRaised: nextState
+    });
+  };
+
+  const lowerAllHands = () => {
+    setIsHandRaised(false);
+    sendMessage(`/app/room/${roomId}/signal`, {
+      type: 'RAISE_HAND',
+      senderId: userId,
+      isHandRaised: false
+    });
+    setPeerDetails(prev => {
+      const updated: Record<string, PeerInfo> = {};
+      Object.keys(prev).forEach(id => {
+        updated[id] = { ...prev[id], isHandRaised: false };
+      });
+      return updated;
+    });
+  };
+
+  const sendWhiteboardSignal = (drawData: any) => {
+    sendMessage(`/app/room/${roomId}/signal`, {
+      type: 'WHITEBOARD',
+      senderId: userId,
+      data: drawData
+    });
   };
 
   const toggleScreenShare = async () => {
@@ -170,25 +347,20 @@ export const useWebRTC = (roomId: string, userId: string) => {
       screenStream?.getTracks().forEach(track => track.stop());
       setScreenStream(null);
       setIsScreenSharing(false);
-      // Remove screen track from PCs (simplified)
     } else {
       try {
         const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
         setScreenStream(stream);
         setIsScreenSharing(true);
         
-        // Handle stop sharing from browser UI
         stream.getVideoTracks()[0].onended = () => {
           setScreenStream(null);
           setIsScreenSharing(false);
         };
 
-        // Add screen track to all existing peer connections
         Object.values(peerConnections.current).forEach(pc => {
           stream.getTracks().forEach(track => pc.addTrack(track, stream));
         });
-        
-        // Notify peers to renegotiate (simplified)
       } catch (err) {
         console.error('Error sharing screen', err);
       }
@@ -199,12 +371,18 @@ export const useWebRTC = (roomId: string, userId: string) => {
     localStream,
     screenStream,
     peers,
+    peerDetails,
     isMicOn,
     isCamOn,
     isScreenSharing,
+    isHandRaised,
+    remoteWhiteboardData,
     toggleMic,
     toggleCam,
+    toggleRaiseHand,
+    lowerAllHands,
+    sendWhiteboardSignal,
     toggleScreenShare,
-    sendMessage // Expose for chat
+    sendMessage
   };
 };

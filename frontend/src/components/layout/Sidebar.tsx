@@ -7,7 +7,7 @@ import { cn } from '../../utils/cn';
 import { 
   LayoutDashboard, Users, BookOpen, FileText, 
   Video, BarChart3, Settings, BookMarked,
-  Target, Presentation, GraduationCap
+  Target, Presentation, GraduationCap, Film
 } from 'lucide-react';
 
 const Sidebar = () => {
@@ -22,24 +22,27 @@ const Sidebar = () => {
         { path: '/admin/dashboard', icon: LayoutDashboard, label: t('sidebar.dashboard') },
         { path: '/admin/users', icon: Users, label: t('sidebar.users') },
         { path: '/admin/classes', icon: Presentation, label: t('sidebar.classes') },
+        { path: '/meet', icon: Video, label: 'Phòng Meet' },
         { path: '/admin/statistics', icon: BarChart3, label: t('sidebar.statistics') },
       ];
     }
     if (isTeacher) {
       return [
         { path: '/teacher/dashboard', icon: LayoutDashboard, label: t('sidebar.dashboard') },
+        { path: '/meet', icon: Video, label: 'Phòng Meet' },
         { path: '/teacher/classes', icon: Presentation, label: t('sidebar.myClasses') },
         { path: '/teacher/exams', icon: FileText, label: t('sidebar.exams') },
-        { path: '/teacher/recordings', icon: Video, label: t('sidebar.recordings') },
+        { path: '/teacher/recordings', icon: Film, label: t('sidebar.recordings') },
         { path: '/teacher/progress', icon: Target, label: t('sidebar.studentProgress') },
       ];
     }
     if (isStudent) {
       return [
         { path: '/student/dashboard', icon: LayoutDashboard, label: t('sidebar.dashboard') },
+        { path: '/meet', icon: Video, label: 'Phòng Meet' },
         { path: '/student/classes', icon: Presentation, label: t('sidebar.myClasses') },
         { path: '/student/exams', icon: FileText, label: t('sidebar.exams') },
-        { path: '/student/recordings', icon: Video, label: t('sidebar.recordings') },
+        { path: '/student/recordings', icon: Film, label: t('sidebar.recordings') },
         { path: '/student/progress', icon: Target, label: t('sidebar.progress') },
       ];
     }

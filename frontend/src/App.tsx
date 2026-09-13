@@ -34,6 +34,7 @@ import StudentExams from './pages/student/StudentExams';
 
 // Classroom Page
 import OnlineClassroom from './pages/classroom/OnlineClassroom';
+import MeetHub from './pages/meet/MeetHub';
 
 const RootRedirect = () => {
   const { user, isAuthenticated } = useAuthStore();
@@ -73,6 +74,7 @@ const App: React.FC = () => {
         
         <Route path="/" element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
           <Route index element={<RootRedirect />} />
+          <Route path="meet" element={<MeetHub />} />
           {/* Admin Routes */}
           <Route path="admin/dashboard" element={<AdminDashboard />} />
           <Route path="admin/users" element={<ManageUsers />} />

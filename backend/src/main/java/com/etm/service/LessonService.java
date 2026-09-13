@@ -159,8 +159,12 @@ public class LessonService {
                         .map(this::mapToScheduleResponse)
                         .collect(Collectors.toList()));
             }
+        } else if (role == Role.ADMIN) {
+            allUpcoming.addAll(scheduleRepository.findAll().stream()
+                    .filter(s -> s.getStatus() == ScheduleStatus.SCHEDULED)
+                    .map(this::mapToScheduleResponse)
+                    .collect(Collectors.toList()));
         }
-        // Admin gets all by default in real scenarios, or can be adjusted
         return allUpcoming;
     }
 
