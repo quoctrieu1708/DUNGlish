@@ -67,9 +67,15 @@ const MeetHub = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      // 1. Schedules
+      // 1. Schedules - only keep active and unexpired meetings
       const schedRes = await lessonApi.getUpcomingSchedules().catch(() => []);
-      setSchedules(schedRes);
+      const now = new Date();
+      const activeSchedules = (schedRes || []).filter((s: any) => {
+        if (s.status && s.status !== 'SCHEDULED') return false;
+        if (s.endTime && new Date(s.endTime) <= now) return false;
+        return true;
+      });
+      setSchedules(activeSchedules);
 
       // 2. Classes
       let classList: Classroom[] = [];

@@ -105,5 +105,27 @@
     "noExams": "Chưa có bài kiểm tra nào",
     "examCreated": "Tạo bài kiểm tra thành công!",
     "gradesSubmitted": "Đã lưu điểm thành công!"
+  },
+  "profile": {
+    "title": "Hồ sơ cá nhân",
+    "subtitle": "Quản lý thông tin tài khoản và bảo mật của bạn",
+    "personalInfo": "Thông tin cá nhân",
+    "changePassword": "Đổi mật khẩu",
+    "username": "Tên đăng nhập",
+    "fullName": "Họ và tên",
+    "email": "Email",
+    "phone": "Số điện thoại",
+    "role": "Vai trò",
+    "createdAt": "Ngày tham gia",
+    "currentPassword": "Mật khẩu hiện tại",
+    "newPassword": "Mật khẩu mới",
+    "confirmPassword": "Xác nhận mật khẩu mới",
+    "saveChanges": "Lưu thay đổi",
+    "updatePassword": "Cập nhật mật khẩu",
+    "updateSuccess": "Cập nhật thông tin thành công!",
+    "passwordSuccess": "Đổi mật khẩu thành công!",
+    "passwordMismatch": "Mật khẩu mới và xác nhận mật khẩu không khớp",
+    "passwordMinLength": "Mật khẩu mới phải có ít nhất 6 ký tự",
+    "cannotChangeUsername": "Không thể thay đổi tên đăng nhập và vai trò hệ thống."
   }
 }

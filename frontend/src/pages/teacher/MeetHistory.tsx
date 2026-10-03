@@ -143,7 +143,7 @@ export const MeetHistory: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2.5">
-            <Calendar className="w-7 h-7 text-teal-600" />
+            <Calendar className="w-7 h-7 text-rose-500" />
             <span>Lịch sử các buổi Meet & Điểm danh</span>
           </h1>
           <p className="text-sm text-slate-500 mt-1">
@@ -177,18 +177,18 @@ export const MeetHistory: React.FC = () => {
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           placeholder="Tìm kiếm theo tên bài học, lớp học, mã phòng hoặc ghi chú..."
-          className="w-full bg-white border border-slate-200 rounded-2xl pl-10 pr-4 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 shadow-sm"
+          className="w-full bg-white border border-slate-200 rounded-2xl pl-10 pr-4 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-400 shadow-sm"
         />
       </div>
 
       {/* Sessions Grid */}
       {isLoading ? (
         <div className="flex justify-center items-center h-64">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-teal-600"></div>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-rose-500"></div>
         </div>
       ) : filteredSessions.length === 0 ? (
         <Card className="flex flex-col items-center justify-center p-12 text-center border-dashed border-2 bg-slate-50/50">
-          <div className="w-16 h-16 rounded-full bg-teal-50 text-teal-600 flex items-center justify-center mb-4">
+          <div className="w-16 h-16 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mb-4">
             <Calendar className="w-8 h-8" />
           </div>
           <h3 className="text-lg font-bold text-slate-800 mb-1">Chưa có lịch sử buổi Meet nào</h3>
@@ -206,7 +206,7 @@ export const MeetHistory: React.FC = () => {
               <div className="space-y-3">
                 {/* Badges row */}
                 <div className="flex items-center justify-between gap-2">
-                  <Badge variant="default" className="text-xs bg-teal-50 text-teal-700 border-teal-200 font-semibold truncate max-w-[160px]">
+                  <Badge variant="default" className="text-xs bg-rose-50 text-rose-700 border-rose-200 font-semibold truncate max-w-[160px]">
                     {session.classroomName || 'Phòng Meet trực tuyến'}
                   </Badge>
                   <span className="text-[11px] font-medium text-slate-500 shrink-0">
@@ -216,7 +216,7 @@ export const MeetHistory: React.FC = () => {
 
                 {/* Title */}
                 <div>
-                  <h3 className="font-bold text-slate-900 text-sm line-clamp-2 group-hover:text-teal-700 transition-colors">
+                  <h3 className="font-bold text-slate-900 text-sm line-clamp-2 group-hover:text-rose-600 transition-colors">
                     {session.title}
                   </h3>
                   {session.lessonTitle && (
@@ -254,7 +254,7 @@ export const MeetHistory: React.FC = () => {
                 <Button
                   size="sm"
                   onClick={() => handleOpenDetail(session.id)}
-                  className="rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-medium text-xs gap-1.5 shadow-sm"
+                  className="rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 text-white font-medium text-xs gap-1.5 shadow-sm"
                 >
                   <span>Xem chi tiết</span>
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -275,7 +275,7 @@ export const MeetHistory: React.FC = () => {
         >
           {isLoadingDetail || !sessionDetail ? (
             <div className="py-16 flex flex-col items-center justify-center">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-teal-600 mb-3"></div>
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-rose-500 mb-3"></div>
               <p className="text-xs text-slate-500">Đang tải chi tiết điểm danh và lịch sử chat...</p>
             </div>
           ) : (
@@ -296,17 +296,17 @@ export const MeetHistory: React.FC = () => {
                 </div>
                 <div>
                   <p className="text-slate-400 text-[11px]">Học viên</p>
-                  <p className="font-bold text-emerald-600">{sessionDetail.attendances?.length || sessionDetail.participantCount || 0} người</p>
+                  <p className="font-bold text-rose-600">{sessionDetail.attendances?.length || sessionDetail.participantCount || 0} người</p>
                 </div>
               </div>
 
               {/* Navigation Tabs inside Modal */}
-              <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
+              <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2">
                 <button
                   onClick={() => setDetailTab('attendance')}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                     detailTab === 'attendance'
-                      ? 'bg-teal-600 text-white shadow-sm'
+                      ? 'bg-rose-500 text-white shadow-xs'
                       : 'text-slate-600 hover:bg-slate-100'
                   }`}
                 >
@@ -318,7 +318,7 @@ export const MeetHistory: React.FC = () => {
                   onClick={() => setDetailTab('chat')}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                     detailTab === 'chat'
-                      ? 'bg-teal-600 text-white shadow-sm'
+                      ? 'bg-rose-500 text-white shadow-xs'
                       : 'text-slate-600 hover:bg-slate-100'
                   }`}
                 >
@@ -330,7 +330,7 @@ export const MeetHistory: React.FC = () => {
                   onClick={() => setDetailTab('notes')}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                     detailTab === 'notes'
-                      ? 'bg-teal-600 text-white shadow-sm'
+                      ? 'bg-rose-500 text-white shadow-xs'
                       : 'text-slate-600 hover:bg-slate-100'
                   }`}
                 >
@@ -444,7 +444,7 @@ export const MeetHistory: React.FC = () => {
                       value={editedNotes}
                       onChange={(e) => setEditedNotes(e.target.value)}
                       placeholder="Nhập ghi chú cho buổi học này..."
-                      className="w-full bg-white border border-slate-300 rounded-2xl p-3.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20"
+                      className="w-full bg-white border border-slate-300 rounded-2xl p-3.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-500/20"
                     />
                   </div>
 
@@ -459,7 +459,7 @@ export const MeetHistory: React.FC = () => {
                     <Button
                       onClick={handleSaveNotes}
                       disabled={isSavingNotes}
-                      className="bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs gap-1.5 rounded-xl shadow-sm"
+                      className="bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 text-white font-semibold text-xs gap-1.5 rounded-xl shadow-sm"
                     >
                       <Save className="w-3.5 h-3.5" />
                       <span>{isSavingNotes ? 'Đang lưu...' : 'Lưu ghi chú'}</span>

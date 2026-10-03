@@ -125,6 +125,12 @@ public class MeetSessionService {
             session.setNotes(req.getNotes());
         }
 
+        // When meeting session ends, mark scheduled meeting as COMPLETED so it disappears from upcoming list
+        if (schedule != null) {
+            schedule.setStatus(ScheduleStatus.COMPLETED);
+            scheduleRepository.save(schedule);
+        }
+
         // 5. Check if any recording exists for this session
         if (session.getRecordingId() == null) {
             Long recId = null;

@@ -32,4 +32,25 @@ public class AuthController {
         }
         return ResponseEntity.ok(authService.getCurrentUser(authentication.getName()));
     }
+
+    @PutMapping("/profile")
+    public ResponseEntity<UserResponse> updateProfile(
+            @Valid @RequestBody com.etm.dto.request.UpdateProfileRequest request,
+            Authentication authentication) {
+        if (authentication == null) {
+            authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        }
+        return ResponseEntity.ok(authService.updateProfile(authentication.getName(), request));
+    }
+
+    @PutMapping("/change-password")
+    public ResponseEntity<java.util.Map<String, String>> changePassword(
+            @Valid @RequestBody com.etm.dto.request.ChangePasswordRequest request,
+            Authentication authentication) {
+        if (authentication == null) {
+            authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        }
+        authService.changePassword(authentication.getName(), request);
+        return ResponseEntity.ok(java.util.Map.of("message", "Đổi mật khẩu thành công!"));
+    }
 }

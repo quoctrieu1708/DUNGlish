@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -143,11 +144,13 @@ public class LessonService {
 
     public List<ScheduleResponse> getUpcomingSchedules(Long userId, Role role) {
         List<ScheduleResponse> allUpcoming = new ArrayList<>();
+        LocalDateTime now = LocalDateTime.now();
+
         if (role == Role.TEACHER) {
             Page<Classroom> classes = classroomRepository.findByTeacherId(userId, Pageable.unpaged());
             for (Classroom c : classes) {
                 allUpcoming.addAll(scheduleRepository.findByLessonClassroomId(c.getId()).stream()
-                        .filter(s -> s.getStatus() == ScheduleStatus.SCHEDULED)
+                        .filter(s -> isScheduleActive(s, now))
                         .map(this::mapToScheduleResponse)
                         .collect(Collectors.toList()));
             }
@@ -155,17 +158,29 @@ public class LessonService {
             Page<ClassEnrollment> enrollments = enrollmentRepository.findByStudentIdAndStatus(userId, EnrollmentStatus.ACTIVE, Pageable.unpaged());
             for (ClassEnrollment ce : enrollments) {
                 allUpcoming.addAll(scheduleRepository.findByLessonClassroomId(ce.getClassroom().getId()).stream()
-                        .filter(s -> s.getStatus() == ScheduleStatus.SCHEDULED)
+                        .filter(s -> isScheduleActive(s, now))
                         .map(this::mapToScheduleResponse)
                         .collect(Collectors.toList()));
             }
         } else if (role == Role.ADMIN) {
             allUpcoming.addAll(scheduleRepository.findAll().stream()
-                    .filter(s -> s.getStatus() == ScheduleStatus.SCHEDULED)
+                    .filter(s -> isScheduleActive(s, now))
                     .map(this::mapToScheduleResponse)
                     .collect(Collectors.toList()));
         }
         return allUpcoming;
+    }
+
+    private boolean isScheduleActive(LessonSchedule s, LocalDateTime now) {
+        if (s.getStatus() != ScheduleStatus.SCHEDULED) {
+            return false;
+        }
+        if (s.getEndTime() != null && s.getEndTime().isBefore(now)) {
+            s.setStatus(ScheduleStatus.COMPLETED);
+            scheduleRepository.save(s);
+            return false;
+        }
+        return true;
     }
 
     @Transactional

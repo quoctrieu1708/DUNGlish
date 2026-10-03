@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Menu, User as UserIcon, LogOut } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useUiStore } from '../../store/uiStore';
@@ -8,6 +9,7 @@ import { NotificationBell } from './NotificationBell';
 
 const Header = () => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const { toggleSidebar } = useUiStore();
   const { user, logout } = useAuth();
   const [dropdownOpen, setDropdownOpen] = React.useState(false);
@@ -54,7 +56,13 @@ const Header = () => {
                   <p className="text-sm font-medium text-slate-800 truncate">{user?.fullName}</p>
                   <p className="text-xs text-slate-500 truncate">{user?.email}</p>
                 </div>
-                <button className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2 transition-colors">
+                <button 
+                  onClick={() => {
+                    setDropdownOpen(false);
+                    navigate('/profile');
+                  }}
+                  className="w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2 transition-colors"
+                >
                   <UserIcon className="w-4 h-4" />
                   {t('sidebar.profile')}
                 </button>

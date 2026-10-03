@@ -105,5 +105,27 @@
     "noExams": "No exams available",
     "examCreated": "Exam created successfully!",
     "gradesSubmitted": "Grades saved successfully!"
+  },
+  "profile": {
+    "title": "User Profile",
+    "subtitle": "Manage your personal account settings and security",
+    "personalInfo": "Personal Information",
+    "changePassword": "Change Password",
+    "username": "Username",
+    "fullName": "Full Name",
+    "email": "Email",
+    "phone": "Phone Number",
+    "role": "Role",
+    "createdAt": "Joined At",
+    "currentPassword": "Current Password",
+    "newPassword": "New Password",
+    "confirmPassword": "Confirm New Password",
+    "saveChanges": "Save Changes",
+    "updatePassword": "Update Password",
+    "updateSuccess": "Profile updated successfully!",
+    "passwordSuccess": "Password changed successfully!",
+    "passwordMismatch": "New password and confirmation do not match",
+    "passwordMinLength": "New password must be at least 6 characters long",
+    "cannotChangeUsername": "Username and role cannot be changed."
   }
 }

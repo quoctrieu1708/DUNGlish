@@ -433,30 +433,30 @@ const OnlineClassroom = () => {
   const totalVideos = 1 + Object.keys(peers).length;
 
   return (
-    <div className="fixed inset-0 bg-slate-950 flex flex-col z-50 overflow-hidden font-sans">
+    <div className="fixed inset-0 bg-slate-50 flex flex-col z-50 overflow-hidden font-sans text-slate-800">
       
-      {/* 1. Modern Meet Header Bar */}
-      <header className="h-14 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 flex items-center justify-between px-4 z-30 shrink-0 text-white">
+      {/* 1. Modern Meet Header Bar - Light Pastel Theme */}
+      <header className="h-14 bg-white/95 backdrop-blur-md border-b border-rose-100 flex items-center justify-between px-3 sm:px-4 z-30 shrink-0 text-slate-800 shadow-xs">
         {/* Left: Branding & Status */}
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 bg-rose-500/10 border border-rose-500/30 px-2.5 py-1 rounded-full">
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-1.5 bg-rose-50 border border-rose-200/80 px-2.5 py-1 rounded-full">
             <Radio className="w-3.5 h-3.5 text-rose-500 animate-pulse" />
-            <span className="text-[11px] font-bold text-rose-400 uppercase tracking-wider">Trực tiếp</span>
+            <span className="text-[11px] font-bold text-rose-600 uppercase tracking-wider">Trực tiếp</span>
           </div>
 
           {isRecording && (
-            <div className="flex items-center gap-1.5 bg-rose-500/20 border border-rose-500/50 px-2.5 py-1 rounded-full animate-pulse" title="Đang tự động ghi hình cuộc họp">
+            <div className="flex items-center gap-1.5 bg-rose-100/80 border border-rose-300 px-2.5 py-1 rounded-full animate-pulse" title="Đang tự động ghi hình cuộc họp">
               <span className="w-2 h-2 rounded-full bg-rose-500" />
-              <span className="text-[11px] font-bold text-rose-400 tracking-wider">REC</span>
+              <span className="text-[11px] font-bold text-rose-700 tracking-wider">REC</span>
             </div>
           )}
 
-          <div className="hidden sm:block h-4 w-px bg-slate-800"></div>
+          <div className="hidden sm:block h-4 w-px bg-rose-100"></div>
 
           <div>
-            <h1 className="text-sm font-semibold text-slate-100 flex items-center gap-2">
-              <span className="truncate max-w-[200px] md:max-w-[320px]">{classroomName ? `${classroomName} - ${meetingTitle}` : meetingTitle}</span>
-              <span className="text-xs font-normal text-slate-400 bg-slate-800 px-2 py-0.5 rounded">
+            <h1 className="text-xs sm:text-sm font-bold text-slate-800 flex items-center gap-2">
+              <span className="truncate max-w-[150px] sm:max-w-[220px] md:max-w-[320px]">{classroomName ? `${classroomName} - ${meetingTitle}` : meetingTitle}</span>
+              <span className="text-[11px] font-semibold text-rose-600 bg-rose-50 border border-rose-100 px-2 py-0.5 rounded-lg hidden sm:inline">
                 Mã: {roomId}
               </span>
             </h1>
@@ -464,8 +464,8 @@ const OnlineClassroom = () => {
         </div>
 
         {/* Center: Meeting Duration */}
-        <div className="hidden md:flex items-center gap-2 bg-slate-800/80 px-3 py-1 rounded-full border border-slate-700/60 text-xs font-medium text-slate-300">
-          <Clock className="w-3.5 h-3.5 text-sky-400" />
+        <div className="hidden md:flex items-center gap-2 bg-rose-50/70 px-3 py-1 rounded-full border border-rose-100 text-xs font-semibold text-rose-700">
+          <Clock className="w-3.5 h-3.5 text-rose-500" />
           <span>{formatDuration(elapsedSeconds)}</span>
         </div>
 
@@ -474,17 +474,21 @@ const OnlineClassroom = () => {
           {/* Copy Invite Link */}
           <button
             onClick={handleCopyLink}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-primary-600/20 hover:bg-primary-600/30 text-primary-300 border border-primary-500/30 rounded-lg text-xs font-medium transition-all"
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-semibold transition-all shadow-2xs"
             title="Sao chép link mời tham gia"
           >
-            {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Link className="w-3.5 h-3.5" />}
+            {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Link className="w-3.5 h-3.5" />}
             <span className="hidden sm:inline">{copiedLink ? 'Đã chép link!' : 'Chép link mời'}</span>
           </button>
 
           {/* Whiteboard Toggle */}
           <button
             onClick={() => setIsWhiteboardOpen(!isWhiteboardOpen)}
-            className={`p-2 rounded-lg transition-colors ${isWhiteboardOpen ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white'}`}
+            className={`p-2 rounded-xl transition-all border ${
+              isWhiteboardOpen 
+                ? 'bg-rose-500 text-white border-rose-500 shadow-sm shadow-rose-500/20' 
+                : 'bg-white text-slate-600 hover:text-rose-600 hover:bg-rose-50 border-rose-100'
+            }`}
             title="Bảng trắng tương tác"
           >
             <Palette className="w-4 h-4" />
@@ -492,19 +496,27 @@ const OnlineClassroom = () => {
 
           {/* Participants */}
           <button 
-            className={`relative p-2 rounded-lg transition-colors ${activeSidebar === 'participants' ? 'bg-primary-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white'}`}
+            className={`relative p-2 rounded-xl transition-all border ${
+              activeSidebar === 'participants' 
+                ? 'bg-rose-500 text-white border-rose-500 shadow-sm shadow-rose-500/20' 
+                : 'bg-white text-slate-600 hover:text-rose-600 hover:bg-rose-50 border-rose-100'
+            }`}
             onClick={() => setActiveSidebar(activeSidebar === 'participants' ? null : 'participants')}
             title="Danh sách người tham gia"
           >
             <Users className="w-4 h-4" />
-            <span className="absolute -top-1 -right-1 bg-sky-500 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
+            <span className="absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center shadow-xs">
               {participants.length}
             </span>
           </button>
 
           {/* Chat */}
           <button 
-            className={`relative p-2 rounded-lg transition-colors ${activeSidebar === 'chat' ? 'bg-primary-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white'}`}
+            className={`relative p-2 rounded-xl transition-all border ${
+              activeSidebar === 'chat' 
+                ? 'bg-rose-500 text-white border-rose-500 shadow-sm shadow-rose-500/20' 
+                : 'bg-white text-slate-600 hover:text-rose-600 hover:bg-rose-50 border-rose-100'
+            }`}
             onClick={() => {
               setActiveSidebar(activeSidebar === 'chat' ? null : 'chat');
               setUnreadChatCount(0);
@@ -513,7 +525,7 @@ const OnlineClassroom = () => {
           >
             <MessageSquare className="w-4 h-4" />
             {unreadChatCount > 0 && (
-              <span className="absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center animate-bounce">
+              <span className="absolute -top-1 -right-1 bg-rose-600 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center animate-bounce shadow-xs">
                 {unreadChatCount}
               </span>
             )}
@@ -697,7 +709,7 @@ const OnlineClassroom = () => {
 
         {/* Sidebar: Chat */}
         {activeSidebar === 'chat' && (
-          <div className="w-80 sm:w-88 border-l border-slate-800 bg-slate-900 flex flex-col z-30 shadow-2xl">
+          <div className="w-80 sm:w-88 border-l border-rose-100 bg-white flex flex-col z-30 shadow-xl">
             <ChatPanel 
               messages={messages} 
               onSendMessage={handleSendMessage} 
@@ -713,6 +725,7 @@ const OnlineClassroom = () => {
             isCurrentUserTeacher={isTeacher}
             onLowerAllHands={lowerAllHands}
             onCopyInviteLink={handleCopyLink}
+            onClose={() => setActiveSidebar(null)}
             copied={copiedLink}
           />
         )}
@@ -739,16 +752,18 @@ const OnlineClassroom = () => {
 
       {/* 4. Room Info Modal */}
       {isInfoModalOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 text-white shadow-2xl">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white border border-rose-100 rounded-3xl w-full max-w-md p-6 text-slate-800 shadow-2xl">
+            <div className="flex items-center justify-between pb-4 border-b border-rose-100">
               <div className="flex items-center gap-2.5">
-                <Info className="w-5 h-5 text-primary-400" />
-                <h3 className="font-semibold text-lg">Chi tiết phòng Meet</h3>
+                <div className="p-2 bg-rose-50 text-rose-500 rounded-xl border border-rose-100">
+                  <Info className="w-5 h-5" />
+                </div>
+                <h3 className="font-bold text-lg text-slate-900">Chi tiết phòng Meet</h3>
               </div>
               <button 
                 onClick={() => setIsInfoModalOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800"
+                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -756,42 +771,42 @@ const OnlineClassroom = () => {
 
             <div className="py-4 space-y-4 text-sm">
               <div>
-                <p className="text-xs text-slate-400 font-medium uppercase tracking-wider mb-1">Tên phòng / Bài học</p>
-                <p className="font-semibold text-slate-100">{meetingTitle}</p>
-                {classroomName && <p className="text-xs text-slate-400">Lớp học: {classroomName}</p>}
+                <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider mb-1">Tên phòng / Bài học</p>
+                <p className="font-bold text-slate-800">{meetingTitle}</p>
+                {classroomName && <p className="text-xs text-rose-600 font-medium mt-0.5">Lớp học: {classroomName}</p>}
               </div>
 
               <div>
-                <p className="text-xs text-slate-400 font-medium uppercase tracking-wider mb-1">Mã phòng Meet</p>
-                <div className="flex items-center gap-2 bg-slate-800 px-3 py-2 rounded-lg font-mono text-primary-300 font-semibold">
+                <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider mb-1">Mã phòng Meet</p>
+                <div className="flex items-center gap-2 bg-rose-50/80 px-3 py-2 rounded-xl font-mono text-rose-600 font-bold border border-rose-100">
                   <span className="flex-1 truncate">{roomId}</span>
                 </div>
               </div>
 
               <div>
-                <p className="text-xs text-slate-400 font-medium uppercase tracking-wider mb-1">Đường dẫn tham gia (Link)</p>
-                <div className="flex items-center gap-2 bg-slate-800 px-3 py-2 rounded-lg text-xs text-slate-300 font-mono">
+                <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider mb-1">Đường dẫn tham gia (Link)</p>
+                <div className="flex items-center gap-2 bg-slate-50 px-3 py-2 rounded-xl text-xs text-slate-700 font-mono border border-slate-200">
                   <span className="flex-1 truncate">{window.location.href}</span>
                   <button
                     onClick={handleCopyLink}
-                    className="p-1.5 text-primary-400 hover:text-white rounded bg-primary-600/20 hover:bg-primary-600/40 shrink-0"
+                    className="p-1.5 text-rose-600 hover:text-rose-700 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 shrink-0 transition-colors"
                     title="Sao chép liên kết"
                   >
-                    {copiedLink ? <Check className="w-4 h-4 text-emerald-400" /> : <Link className="w-4 h-4" />}
+                    {copiedLink ? <Check className="w-4 h-4 text-emerald-600" /> : <Link className="w-4 h-4" />}
                   </button>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between pt-2 text-xs text-slate-400">
-                <span>Số người tham gia: <strong className="text-white">{participants.length}</strong></span>
-                <span>Thời gian: <strong className="text-white">{formatDuration(elapsedSeconds)}</strong></span>
+              <div className="flex items-center justify-between pt-2 text-xs text-slate-500 border-t border-slate-100">
+                <span>Số người tham gia: <strong className="text-slate-800">{participants.length}</strong></span>
+                <span>Thời gian: <strong className="text-slate-800">{formatDuration(elapsedSeconds)}</strong></span>
               </div>
             </div>
 
             <div className="pt-2 flex justify-end">
               <button
                 onClick={() => setIsInfoModalOpen(false)}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-sm font-medium transition-colors"
+                className="px-5 py-2.5 bg-rose-500 hover:bg-rose-600 text-white rounded-xl text-xs font-semibold shadow-md shadow-rose-500/20 transition-all"
               >
                 Đóng
               </button>
@@ -802,19 +817,19 @@ const OnlineClassroom = () => {
 
       {/* 5. Auto-record notification toast */}
       {showAutoRecordToast && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 bg-slate-900/95 border border-rose-500/40 text-slate-100 px-4 py-2 rounded-full shadow-2xl flex items-center gap-2.5 z-40 text-xs backdrop-blur-md transition-all">
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 bg-white/95 border border-rose-200 text-slate-800 px-4 py-2 rounded-full shadow-xl flex items-center gap-2.5 z-40 text-xs backdrop-blur-md transition-all">
           <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping" />
-          <span className="font-bold text-rose-400">REC</span>
+          <span className="font-bold text-rose-600">REC</span>
           <span>Cuộc họp đang được tự động ghi hình để lưu trữ bản ghi bài học.</span>
         </div>
       )}
 
       {/* 6. Saving Recording Overlay */}
       {isSavingRecording && (
-        <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex flex-col items-center justify-center p-6 text-white text-center">
-          <div className="w-14 h-14 rounded-full border-4 border-primary-500/30 border-t-primary-500 animate-spin mb-4" />
-          <h3 className="text-lg font-bold mb-2">Đang lưu bản ghi cuộc họp...</h3>
-          <p className="text-xs text-slate-400 max-w-sm">
+        <div className="fixed inset-0 bg-white/90 backdrop-blur-md z-50 flex flex-col items-center justify-center p-6 text-slate-800 text-center">
+          <div className="w-14 h-14 rounded-full border-4 border-rose-200 border-t-rose-500 animate-spin mb-4" />
+          <h3 className="text-lg font-bold mb-2 text-slate-900">Đang lưu bản ghi cuộc họp...</h3>
+          <p className="text-xs text-slate-500 max-w-sm">
             Hệ thống đang tải bản ghi video lên máy chủ để học viên và giáo viên có thể xem lại trong mục Bản ghi bài học.
           </p>
         </div>

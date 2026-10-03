@@ -48,22 +48,22 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 flex items-center justify-center p-4 relative overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-br from-rose-50 via-white to-pink-50 flex items-center justify-center p-4 relative overflow-hidden">
       {/* Decorative blobs */}
-      <div className="absolute top-[-10%] left-[-10%] w-96 h-96 bg-primary-200/50 rounded-full blur-3xl mix-blend-multiply animate-blob"></div>
-      <div className="absolute top-[20%] right-[-10%] w-96 h-96 bg-purple-200/50 rounded-full blur-3xl mix-blend-multiply animate-blob animation-delay-2000"></div>
-      <div className="absolute bottom-[-20%] left-[20%] w-96 h-96 bg-sky-200/50 rounded-full blur-3xl mix-blend-multiply animate-blob animation-delay-4000"></div>
+      <div className="absolute top-[-10%] left-[-10%] w-96 h-96 bg-rose-200/50 rounded-full blur-3xl mix-blend-multiply animate-blob"></div>
+      <div className="absolute top-[20%] right-[-10%] w-96 h-96 bg-pink-200/40 rounded-full blur-3xl mix-blend-multiply animate-blob animation-delay-2000"></div>
+      <div className="absolute bottom-[-20%] left-[20%] w-96 h-96 bg-rose-100/60 rounded-full blur-3xl mix-blend-multiply animate-blob animation-delay-4000"></div>
 
       <div className="absolute top-6 right-6">
         <LanguageSwitcher />
       </div>
 
-      <div className="w-full max-w-md bg-white/80 backdrop-blur-xl p-8 rounded-3xl shadow-2xl border border-white/50 animate-in zoom-in-95 duration-500">
+      <div className="w-full max-w-md bg-white/85 backdrop-blur-xl p-8 rounded-3xl shadow-xl border border-rose-100 animate-in zoom-in-95 duration-500">
         <div className="flex flex-col items-center mb-8">
-          <div className="w-16 h-16 bg-gradient-to-br from-primary-600 to-purple-600 rounded-2xl flex items-center justify-center shadow-lg mb-4 transform -rotate-6">
+          <div className="w-16 h-16 bg-gradient-to-br from-rose-500 to-pink-500 rounded-2xl flex items-center justify-center shadow-lg shadow-rose-500/20 mb-4 transform -rotate-6">
             <GraduationCap className="w-8 h-8 text-white transform rotate-6" />
           </div>
-          <h1 className="text-2xl font-bold text-slate-800 text-center">ETM</h1>
+          <h1 className="text-2xl font-bold text-slate-800 text-center tracking-tight">ETM</h1>
           <p className="text-slate-500 text-sm mt-1">{t('auth.loginTitle')}</p>
         </div>
 
@@ -90,8 +90,8 @@ const LoginPage = () => {
           />
 
           {error && (
-            <div className="p-3 bg-danger-50 border border-danger-200 rounded-xl">
-              <p className="text-sm text-danger-600 text-center">{error}</p>
+            <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl">
+              <p className="text-sm text-rose-600 text-center">{error}</p>
             </div>
           )}
 
@@ -99,10 +99,40 @@ const LoginPage = () => {
             type="submit"
             fullWidth
             isLoading={isLoading}
-            className="mt-2 py-6 text-lg"
+            className="mt-2 py-3 bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 text-white font-semibold rounded-xl shadow-md shadow-rose-500/20"
           >
             {t('auth.loginButton')}
           </Button>
+
+          {/* Quick Fill Test Accounts */}
+          <div className="pt-4 border-t border-slate-100">
+            <p className="text-xs text-center text-slate-400 font-medium mb-2.5">
+              Tài khoản thử nghiệm nhanh
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => { setUsername('admin'); setPassword('admin123'); }}
+                className="py-1.5 px-2 bg-rose-50 hover:bg-rose-100 border border-rose-200/60 rounded-lg text-xs font-medium text-rose-700 transition-colors"
+              >
+                Admin
+              </button>
+              <button
+                type="button"
+                onClick={() => { setUsername('teacher1'); setPassword('teacher123'); }}
+                className="py-1.5 px-2 bg-pink-50 hover:bg-pink-100 border border-pink-200/60 rounded-lg text-xs font-medium text-pink-700 transition-colors"
+              >
+                Giáo viên
+              </button>
+              <button
+                type="button"
+                onClick={() => { setUsername('student1'); setPassword('student123'); }}
+                className="py-1.5 px-2 bg-rose-50 hover:bg-rose-100 border border-rose-200/60 rounded-lg text-xs font-medium text-rose-700 transition-colors"
+              >
+                Học viên
+              </button>
+            </div>
+          </div>
         </form>
       </div>
     </div>

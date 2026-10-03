@@ -7,7 +7,7 @@ import { cn } from '../../utils/cn';
 import { 
   LayoutDashboard, Users, BookOpen, FileText, 
   Video, BarChart3, Settings, BookMarked,
-  Target, Presentation, GraduationCap, Film, History
+  Target, Presentation, GraduationCap, Film, History, User
 } from 'lucide-react';
 
 const Sidebar = () => {
@@ -24,6 +24,7 @@ const Sidebar = () => {
         { path: '/admin/classes', icon: Presentation, label: t('sidebar.classes') },
         { path: '/meet', icon: Video, label: 'Phòng Meet' },
         { path: '/admin/statistics', icon: BarChart3, label: t('sidebar.statistics') },
+        { path: '/profile', icon: User, label: 'Hồ sơ cá nhân' },
       ];
     }
     if (isTeacher) {
@@ -35,6 +36,7 @@ const Sidebar = () => {
         { path: '/teacher/exams', icon: FileText, label: t('sidebar.exams') },
         { path: '/teacher/recordings', icon: Film, label: t('sidebar.recordings') },
         { path: '/teacher/progress', icon: Target, label: t('sidebar.studentProgress') },
+        { path: '/profile', icon: User, label: 'Hồ sơ cá nhân' },
       ];
     }
     if (isStudent) {
@@ -45,6 +47,7 @@ const Sidebar = () => {
         { path: '/student/exams', icon: FileText, label: t('sidebar.exams') },
         { path: '/student/recordings', icon: Film, label: t('sidebar.recordings') },
         { path: '/student/progress', icon: Target, label: t('sidebar.progress') },
+        { path: '/profile', icon: User, label: 'Hồ sơ cá nhân' },
       ];
     }
     return [];
@@ -53,9 +56,7 @@ const Sidebar = () => {
   const navItems = getNavItems();
 
   const getAccentColor = () => {
-    if (isAdmin) return 'from-indigo-600 to-indigo-500';
-    if (isTeacher) return 'from-teal-600 to-teal-500';
-    return 'from-sky-600 to-sky-500';
+    return 'from-rose-500 to-pink-500';
   };
 
   return (
@@ -90,6 +91,11 @@ const Sidebar = () => {
               <NavLink
                 key={item.path}
                 to={item.path}
+                onClick={() => {
+                  if (sidebarOpen && window.innerWidth < 1024) {
+                    toggleSidebar();
+                  }
+                }}
                 className={cn(
                   "flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all duration-200",
                   isActive 

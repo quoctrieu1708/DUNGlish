@@ -30,61 +30,77 @@ export const ControlBar: React.FC<ControlBarProps> = ({
   onToggleRaiseHand, onToggleWhiteboard, onOpenInfo, onLeave
 }) => {
   return (
-    <div className="h-20 bg-slate-900 border-t border-slate-800 flex items-center justify-between px-6 shrink-0 z-20">
-      {/* Left side: Info */}
+    <div className="h-16 sm:h-20 bg-white/95 backdrop-blur-md border-t border-rose-100 flex items-center justify-between px-3 sm:px-6 shrink-0 z-20 shadow-lg">
+      {/* Left side: Info (hide on extra small screens or compact) */}
       <div className="flex items-center gap-2">
         {onOpenInfo && (
           <button
             onClick={onOpenInfo}
-            className="p-2.5 rounded-full bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white transition-colors"
+            className="p-2 sm:p-2.5 rounded-full bg-rose-50/80 hover:bg-rose-100 text-slate-600 hover:text-rose-600 border border-rose-200/60 transition-colors shadow-xs"
             title="Thông tin phòng họp"
           >
-            <Info className="w-5 h-5" />
+            <Info className="w-4 h-4 sm:w-5 sm:h-5" />
           </button>
         )}
       </div>
 
       {/* Middle: Main Action Buttons */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-1.5 sm:gap-3">
         {/* Mic */}
         <Button 
           variant="ghost"
-          className={`w-12 h-12 rounded-full flex items-center justify-center p-0 ${isMicOn ? 'bg-slate-800 text-white hover:bg-slate-700' : 'bg-danger-500 text-white hover:bg-danger-600'}`}
+          className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center p-0 transition-all ${
+            isMicOn 
+              ? 'bg-rose-50/80 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-rose-200/60 shadow-xs' 
+              : 'bg-rose-500 text-white hover:bg-rose-600 shadow-md shadow-rose-500/20'
+          }`}
           onClick={onToggleMic}
-          title={isMicOn ? "Tắt micro" : "Bật micro"}
+          title={isMicOn ? "Tắt micro (Ctrl+Space)" : "Bật micro (Ctrl+Space)"}
         >
-          {isMicOn ? <Mic className="w-5 h-5" /> : <MicOff className="w-5 h-5" />}
+          {isMicOn ? <Mic className="w-4 h-4 sm:w-5 sm:h-5" /> : <MicOff className="w-4 h-4 sm:w-5 sm:h-5" />}
         </Button>
 
         {/* Cam */}
         <Button 
           variant="ghost"
-          className={`w-12 h-12 rounded-full flex items-center justify-center p-0 ${isCamOn ? 'bg-slate-800 text-white hover:bg-slate-700' : 'bg-danger-500 text-white hover:bg-danger-600'}`}
+          className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center p-0 transition-all ${
+            isCamOn 
+              ? 'bg-rose-50/80 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-rose-200/60 shadow-xs' 
+              : 'bg-rose-500 text-white hover:bg-rose-600 shadow-md shadow-rose-500/20'
+          }`}
           onClick={onToggleCam}
-          title={isCamOn ? "Tắt camera" : "Bật camera"}
+          title={isCamOn ? "Tắt camera (Ctrl+V)" : "Bật camera (Ctrl+V)"}
         >
-          {isCamOn ? <Video className="w-5 h-5" /> : <VideoOff className="w-5 h-5" />}
+          {isCamOn ? <Video className="w-4 h-4 sm:w-5 sm:h-5" /> : <VideoOff className="w-4 h-4 sm:w-5 sm:h-5" />}
         </Button>
 
         {/* Screen Share */}
         <Button 
           variant="ghost"
-          className={`w-12 h-12 rounded-full flex items-center justify-center p-0 ${isScreenSharing ? 'bg-sky-500 text-white hover:bg-sky-600' : 'bg-slate-800 text-white hover:bg-slate-700'}`}
+          className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center p-0 transition-all ${
+            isScreenSharing 
+              ? 'bg-sky-500 text-white hover:bg-sky-600 shadow-md shadow-sky-500/20' 
+              : 'bg-rose-50/80 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-rose-200/60 shadow-xs'
+          }`}
           onClick={onToggleScreenShare}
           title={isScreenSharing ? "Dừng chia sẻ màn hình" : "Chia sẻ màn hình"}
         >
-          <MonitorUp className="w-5 h-5" />
+          <MonitorUp className="w-4 h-4 sm:w-5 sm:h-5" />
         </Button>
 
         {/* Raise Hand */}
         {onToggleRaiseHand && (
           <Button
             variant="ghost"
-            className={`w-12 h-12 rounded-full flex items-center justify-center p-0 transition-transform ${isHandRaised ? 'bg-amber-500 text-white hover:bg-amber-600 ring-4 ring-amber-500/30 scale-105' : 'bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white'}`}
+            className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center p-0 transition-all ${
+              isHandRaised 
+                ? 'bg-amber-500 text-white hover:bg-amber-600 ring-4 ring-amber-500/30 scale-105 shadow-md shadow-amber-500/20' 
+                : 'bg-rose-50/80 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-rose-200/60 shadow-xs'
+            }`}
             onClick={onToggleRaiseHand}
             title={isHandRaised ? "Hạ tay xuống" : "Giơ tay phát biểu"}
           >
-            <Hand className="w-5 h-5" />
+            <Hand className="w-4 h-4 sm:w-5 sm:h-5" />
           </Button>
         )}
 
@@ -92,11 +108,15 @@ export const ControlBar: React.FC<ControlBarProps> = ({
         {onToggleWhiteboard && (
           <Button
             variant="ghost"
-            className={`w-12 h-12 rounded-full flex items-center justify-center p-0 ${isWhiteboardOpen ? 'bg-indigo-600 text-white hover:bg-indigo-700' : 'bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white'}`}
+            className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center p-0 transition-all ${
+              isWhiteboardOpen 
+                ? 'bg-rose-500 text-white hover:bg-rose-600 shadow-md shadow-rose-500/20' 
+                : 'bg-rose-50/80 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-rose-200/60 shadow-xs'
+            }`}
             onClick={onToggleWhiteboard}
             title={isWhiteboardOpen ? "Đóng bảng trắng" : "Mở bảng trắng tương tác"}
           >
-            <Palette className="w-5 h-5" />
+            <Palette className="w-4 h-4 sm:w-5 sm:h-5" />
           </Button>
         )}
 
@@ -104,11 +124,15 @@ export const ControlBar: React.FC<ControlBarProps> = ({
         {onToggleRecord && (
           <Button 
             variant="ghost"
-            className={`w-12 h-12 rounded-full flex items-center justify-center p-0 transition-all ${isRecording ? 'bg-rose-600 text-white hover:bg-rose-700 shadow-lg shadow-rose-600/30 animate-pulse' : 'bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white'}`}
+            className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center p-0 transition-all ${
+              isRecording 
+                ? 'bg-rose-600 text-white hover:bg-rose-700 shadow-md shadow-rose-600/30 animate-pulse' 
+                : 'bg-rose-50/80 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-rose-200/60 shadow-xs'
+            }`}
             onClick={onToggleRecord}
             title={isRecording ? "Dừng ghi hình" : "Ghi hình cuộc họp"}
           >
-            {isRecording ? <StopCircle className="w-5 h-5 text-white" /> : <CircleDot className="w-5 h-5 text-rose-400" />}
+            {isRecording ? <StopCircle className="w-4 h-4 sm:w-5 sm:h-5 text-white" /> : <CircleDot className="w-4 h-4 sm:w-5 sm:h-5 text-rose-500" />}
           </Button>
         )}
       </div>
@@ -116,11 +140,11 @@ export const ControlBar: React.FC<ControlBarProps> = ({
       {/* Right side: Leave Meeting */}
       <div>
         <Button 
-          className="h-11 px-6 rounded-full bg-danger-500 hover:bg-danger-600 text-white border-none font-medium shadow-md flex items-center gap-2"
+          className="h-9 sm:h-11 px-3 sm:px-6 rounded-full bg-rose-600 hover:bg-rose-700 text-white border-none font-medium shadow-md shadow-rose-600/20 flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm"
           onClick={onLeave}
         >
-          <PhoneOff className="w-4 h-4" />
-          <span>Rời phòng</span>
+          <PhoneOff className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+          <span className="hidden xs:inline">Rời phòng</span>
         </Button>
       </div>
     </div>
