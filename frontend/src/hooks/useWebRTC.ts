@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useWebSocket } from './useWebSocket';
 
 export interface PeerInfo {
@@ -129,19 +129,36 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     }
   });
 
-  // Initialize local media stream with graceful fallbacks
+  // Initialize local media stream with graceful fallbacks & enhanced audio constraints
   useEffect(() => {
     let activeStream: MediaStream | null = null;
 
+    const mediaConstraints = {
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+        channelCount: 1,
+        sampleRate: 48000
+      },
+      video: {
+        width: { ideal: 1280, max: 1280 },
+        height: { ideal: 720, max: 720 },
+        frameRate: { ideal: 30, max: 30 }
+      }
+    };
+
     const initMedia = async () => {
       try {
-        // Try audio + video first
-        activeStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        // Try audio + video with high-definition audio for language learning
+        activeStream = await navigator.mediaDevices.getUserMedia(mediaConstraints);
         setLocalStream(activeStream);
       } catch (err1) {
-        console.warn('Cannot access video + audio, trying audio only...', err1);
+        console.warn('Cannot access video + audio with constraints, trying basic audio...', err1);
         try {
-          activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          activeStream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true }
+          });
           setLocalStream(activeStream);
           setIsCamOn(false);
         } catch (err2) {
@@ -175,9 +192,20 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     const pc = new RTCPeerConnection({
       iceServers: [
         { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' }
-      ]
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' },
+        { urls: 'stun:stun3.l.google.com:19302' },
+        { urls: 'stun:stun4.l.google.com:19302' }
+      ],
+      iceCandidatePoolSize: 10
     });
+
+    // Auto ICE restart on disconnect
+    pc.oniceconnectionstatechange = () => {
+      if (pc.iceConnectionState === 'failed') {
+        pc.restartIce();
+      }
+    };
 
     pc.onicecandidate = (event) => {
       if (event.candidate) {
@@ -195,7 +223,22 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     };
 
     if (localStream) {
-      localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+      localStream.getTracks().forEach(track => {
+        const sender = pc.addTrack(track, localStream);
+        // Optimize video bitrate when multiple peers are connected
+        if (track.kind === 'video' && sender && sender.getParameters) {
+          try {
+            const params = sender.getParameters();
+            if (!params.encodings || params.encodings.length === 0) {
+              params.encodings = [{}];
+            }
+            params.encodings[0].maxBitrate = 800000; // 800 kbps max for HD
+            sender.setParameters(params).catch(() => {});
+          } catch (e) {
+            // Ignore if browser doesn't support setParameters
+          }
+        }
+      });
     }
     
     if (screenStream) {

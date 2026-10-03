@@ -25,4 +25,16 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom', 'react-router-dom', 'zustand'],
+          'ui-vendor': ['lucide-react', 'clsx', 'tailwind-merge'],
+          'network-vendor': ['axios', 'sockjs-client', '@stomp/stompjs', 'i18next', 'react-i18next'],
+        },
+      },
+    },
+    chunkSizeWarningLimit: 800,
+  },
 });

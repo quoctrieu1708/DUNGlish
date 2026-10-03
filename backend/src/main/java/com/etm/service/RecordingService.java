@@ -137,24 +137,39 @@ public class RecordingService {
 
         Resource videoResource = storageService.loadAsResource(recording.getFilePath());
         long contentLength = videoResource.contentLength();
-        
-        ResourceRegion region;
-        if (rangeHeader != null) {
-            HttpRange range = HttpRange.parseRanges(rangeHeader).get(0);
-            long start = range.getRangeStart(contentLength);
-            long end = range.getRangeEnd(contentLength);
-            long rangeLength = Long.min(1024 * 1024, end - start + 1); // 1MB chunks
-            region = new ResourceRegion(videoResource, start, rangeLength);
-            return ResponseEntity.status(HttpStatus.PARTIAL_CONTENT)
-                    .contentType(MediaType.parseMediaType("video/mp4"))
-                    .body(region);
-        } else {
-            long rangeLength = Long.min(1024 * 1024, contentLength);
-            region = new ResourceRegion(videoResource, 0, rangeLength);
-            return ResponseEntity.status(HttpStatus.PARTIAL_CONTENT)
-                    .contentType(MediaType.parseMediaType("video/mp4"))
-                    .body(region);
+
+        MediaType mediaType = MediaType.parseMediaType("video/mp4");
+        if (recording.getFileName() != null && recording.getFileName().endsWith(".webm")) {
+            mediaType = MediaType.parseMediaType("video/webm");
         }
+
+        long chunkSize = 1024 * 1024; // 1MB chunk size
+        ResourceRegion region;
+
+        if (rangeHeader != null && rangeHeader.startsWith("bytes=")) {
+            List<HttpRange> ranges = HttpRange.parseRanges(rangeHeader);
+            if (!ranges.isEmpty()) {
+                HttpRange range = ranges.get(0);
+                long start = range.getRangeStart(contentLength);
+                long end = range.getRangeEnd(contentLength);
+                long rangeLength = Math.min(chunkSize, end - start + 1);
+                region = new ResourceRegion(videoResource, start, rangeLength);
+
+                return ResponseEntity.status(HttpStatus.PARTIAL_CONTENT)
+                        .header("Accept-Ranges", "bytes")
+                        .header("Content-Range", String.format("bytes %d-%d/%d", start, start + rangeLength - 1, contentLength))
+                        .contentType(mediaType)
+                        .body(region);
+            }
+        }
+
+        long rangeLength = Math.min(chunkSize, contentLength);
+        region = new ResourceRegion(videoResource, 0, rangeLength);
+        return ResponseEntity.status(HttpStatus.PARTIAL_CONTENT)
+                .header("Accept-Ranges", "bytes")
+                .header("Content-Range", String.format("bytes 0-%d/%d", rangeLength - 1, contentLength))
+                .contentType(mediaType)
+                .body(region);
     }
 
     private RecordingResponse mapToResponse(Recording r) {

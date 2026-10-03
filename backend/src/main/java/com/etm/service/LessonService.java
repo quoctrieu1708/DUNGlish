@@ -7,6 +7,8 @@ import com.etm.model.*;
 import com.etm.repository.*;
 import com.etm.service.storage.StorageService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -90,6 +92,7 @@ public class LessonService {
         return mapToLessonResponse(lesson);
     }
 
+    @Cacheable(value = "lessons", key = "#classroomId + '_' + #pageable.pageNumber + '_' + #pageable.pageSize")
     public PageResponse<LessonResponse> getLessonsByClassroom(Long classroomId, Pageable pageable) {
         Page<Lesson> page = lessonRepository.findByClassroomId(classroomId, pageable);
         List<LessonResponse> list = page.getContent().stream()
@@ -99,6 +102,7 @@ public class LessonService {
     }
 
     @Transactional
+    @CacheEvict(value = {"upcomingSchedules", "lessons"}, allEntries = true)
     public ScheduleResponse createSchedule(CreateScheduleRequest request) {
         Lesson lesson = lessonRepository.findById(request.getLessonId())
                 .orElseThrow(() -> new ResourceNotFoundException("Lesson not found"));
@@ -125,6 +129,7 @@ public class LessonService {
     }
 
     @Transactional
+    @CacheEvict(value = "upcomingSchedules", allEntries = true)
     public ScheduleResponse updateSchedule(Long id, UpdateScheduleRequest request) {
         LessonSchedule schedule = scheduleRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Schedule not found"));
@@ -142,6 +147,7 @@ public class LessonService {
                 .collect(Collectors.toList());
     }
 
+    @Cacheable(value = "upcomingSchedules", key = "#userId + '_' + #role")
     public List<ScheduleResponse> getUpcomingSchedules(Long userId, Role role) {
         List<ScheduleResponse> allUpcoming = new ArrayList<>();
         LocalDateTime now = LocalDateTime.now();
