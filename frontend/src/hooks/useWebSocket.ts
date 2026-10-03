@@ -11,16 +11,16 @@ export const useWebSocket = (topic?: string, onMessage?: (message: any) => void)
   useEffect(() => {
     if (!token) return;
 
+    const wsUrl = `http://localhost:8080/ws?token=${encodeURIComponent(token)}`;
+
     const client = new Client({
-      // Configure to use SockJS instead of direct WebSocket
-      webSocketFactory: () => new SockJS('http://localhost:8080/ws'),
+      webSocketFactory: () => new SockJS(wsUrl),
       connectHeaders: {
-        Authorization: `Bearer ${token}`
+        Authorization: `Bearer ${token}`,
+        token: token
       },
-      debug: (str) => {
-        // console.log(str);
-      },
-      reconnectDelay: 5000,
+      debug: () => {},
+      reconnectDelay: 3000,
       heartbeatIncoming: 4000,
       heartbeatOutgoing: 4000,
     });
@@ -30,7 +30,11 @@ export const useWebSocket = (topic?: string, onMessage?: (message: any) => void)
       if (topic && onMessage) {
         client.subscribe(topic, (message: IMessage) => {
           if (message.body) {
-            onMessage(JSON.parse(message.body));
+            try {
+              onMessage(JSON.parse(message.body));
+            } catch (err) {
+              console.error('Error parsing WebSocket message', err);
+            }
           }
         });
       }
@@ -40,21 +44,40 @@ export const useWebSocket = (topic?: string, onMessage?: (message: any) => void)
       setIsConnected(false);
     };
 
+    client.onStompError = (frame) => {
+      console.warn('STOMP broker error', frame);
+    };
+
+    client.onWebSocketError = (event) => {
+      console.warn('WebSocket connection error', event);
+    };
+
     client.activate();
     clientRef.current = client;
 
     return () => {
-      client.deactivate();
+      try {
+        client.deactivate();
+      } catch (err) {
+        // ignore
+      }
     };
   }, [token, topic, onMessage]);
 
-  const sendMessage = (destination: string, body: any) => {
-    if (clientRef.current && isConnected) {
-      clientRef.current.publish({
-        destination,
-        body: JSON.stringify(body),
-      });
+  const sendMessage = (destination: string, body: any): boolean => {
+    if (clientRef.current && clientRef.current.connected) {
+      try {
+        clientRef.current.publish({
+          destination,
+          body: JSON.stringify(body),
+        });
+        return true;
+      } catch (err) {
+        console.warn('Failed to publish over WebSocket', err);
+        return false;
+      }
     }
+    return false;
   };
 
   return { isConnected, sendMessage };

@@ -154,7 +154,7 @@ const OnlineClassroom = () => {
     axiosInstance.get(`/chat/${roomId}/history`)
       .then(res => {
         if (Array.isArray(res.data)) {
-          const history = [...res.data].reverse().map((m: any) => ({
+          const history = res.data.map((m: any) => ({
             id: m.id?.toString() || Date.now().toString(),
             senderId: m.senderId?.toString(),
             senderName: m.senderName,
@@ -168,7 +168,7 @@ const OnlineClassroom = () => {
   }, [roomId]);
 
   // 4. WebSocket Chat Subscription
-  const { sendMessage: sendChatMessage } = useWebSocket(`/topic/chat/${roomId}`, (chatMsg: any) => {
+  const { isConnected: isWsConnected, sendMessage: sendChatMessage } = useWebSocket(`/topic/chat/${roomId}`, (chatMsg: any) => {
     setMessages(prev => {
       if (prev.some(m => m.id === chatMsg.id?.toString())) return prev;
       return [...prev, {
@@ -185,8 +185,22 @@ const OnlineClassroom = () => {
     }
   });
 
-  const handleSendMessage = (content: string) => {
-    sendChatMessage(`/app/chat/send/${roomId}`, { content });
+  const handleSendMessage = async (content: string) => {
+    const payload = {
+      content,
+      senderId: user?.id,
+      senderName: user?.fullName,
+      username: user?.username
+    };
+
+    const sent = isWsConnected ? sendChatMessage(`/app/chat/send/${roomId}`, payload) : false;
+    if (!sent) {
+      try {
+        await axiosInstance.post(`/chat/${roomId}/send`, payload);
+      } catch (err) {
+        console.error('Failed to send chat message via fallback', err);
+      }
+    }
   };
 
   const handleCopyLink = () => {
