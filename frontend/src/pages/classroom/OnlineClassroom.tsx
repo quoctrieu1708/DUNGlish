@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { attendanceApi } from '../../api/attendanceApi';
 import { recordingApi } from '../../api/recordingApi';
+import { meetSessionApi } from '../../api/meetSessionApi';
+import { MeetSessionModal } from '../../components/classroom/MeetSessionModal';
 import axiosInstance from '../../api/axiosConfig';
 
 const OnlineClassroom = () => {
@@ -49,20 +51,24 @@ const OnlineClassroom = () => {
   const [showAutoRecordToast, setShowAutoRecordToast] = useState(false);
   const [isSavingRecording, setIsSavingRecording] = useState(false);
   const [scheduleId, setScheduleId] = useState<number | null>(null);
+  const [classroomId, setClassroomId] = useState<number | null>(null);
   const [meetingTitle, setMeetingTitle] = useState<string>('Phòng học trực tuyến');
   const [classroomName, setClassroomName] = useState<string>('');
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const elapsedSecondsRef = useRef(0);
   const [copiedLink, setCopiedLink] = useState(false);
   const [isInfoModalOpen, setIsInfoModalOpen] = useState(false);
-  const [viewMode, setViewMode] = useState<'grid' | 'focus'>('grid');
-  const [focusPeerId, setFocusPeerId] = useState<string | null>(null);
+  const [isMeetSessionModalOpen, setIsMeetSessionModalOpen] = useState(false);
+  const [isSavingSession, setIsSavingSession] = useState(false);
+  const [pinnedPeerId, setPinnedPeerId] = useState<string | null>(null);
   const [unreadChatCount, setUnreadChatCount] = useState(0);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const recordedChunksRef = useRef<Blob[]>([]);
   const hasAutoStartedRecordingRef = useRef(false);
   const isLeavingRef = useRef(false);
+  const sessionStartTimeRef = useRef(new Date().toISOString());
+  const maxParticipantCountRef = useRef(1);
 
   // 1. Duration Timer
   useEffect(() => {
@@ -89,10 +95,16 @@ const OnlineClassroom = () => {
   useEffect(() => {
     if (!roomId) return;
 
+    if (roomId.startsWith('class-')) {
+      const parsedId = parseInt(roomId.substring(6));
+      if (!isNaN(parsedId)) setClassroomId(parsedId);
+    }
+
     axiosInstance.get(`/schedules/room/${roomId}`)
       .then(res => {
         if (res.data) {
           if (res.data.id) setScheduleId(res.data.id);
+          if (res.data.classroomId) setClassroomId(res.data.classroomId);
           if (res.data.lessonTitle) setMeetingTitle(res.data.lessonTitle);
           if (res.data.classroomName) setClassroomName(res.data.classroomName);
         }
@@ -110,6 +122,30 @@ const OnlineClassroom = () => {
       attendanceApi.leaveRoom({ roomId }).catch(console.error);
     };
   }, [roomId]);
+
+  // Track max participant count
+  useEffect(() => {
+    const count = 1 + Object.keys(peers).length;
+    if (count > maxParticipantCountRef.current) {
+      maxParticipantCountRef.current = count;
+    }
+  }, [peers]);
+
+  // Keyboard Shortcuts (Ctrl+Space to mute, Ctrl+V to cam)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) return;
+      if (e.code === 'Space' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        toggleMic();
+      } else if (e.code === 'KeyV' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        toggleCam();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [toggleMic, toggleCam]);
 
   // 3. Chat History
   useEffect(() => {
@@ -300,6 +336,54 @@ const OnlineClassroom = () => {
   };
 
   const handleLeave = () => {
+    if (isTeacher) {
+      setIsMeetSessionModalOpen(true);
+      return;
+    }
+    executeLeave();
+  };
+
+  const handleSaveMeetSessionAndLeave = async (notes: string) => {
+    setIsSavingSession(true);
+    try {
+      await meetSessionApi.saveSession({
+        roomId: roomId!,
+        classroomId: classroomId || undefined,
+        scheduleId: scheduleId || undefined,
+        title: meetingTitle,
+        startedAt: sessionStartTimeRef.current,
+        endedAt: new Date().toISOString(),
+        durationSeconds: elapsedSecondsRef.current,
+        participantCount: maxParticipantCountRef.current,
+        notes: notes.trim() ? notes.trim() : undefined
+      });
+    } catch (err) {
+      console.warn('Could not save meet session notes', err);
+    } finally {
+      setIsSavingSession(false);
+      setIsMeetSessionModalOpen(false);
+      executeLeave();
+    }
+  };
+
+  const handleLeaveOnly = () => {
+    // Auto-save basic session without extra notes in background
+    meetSessionApi.saveSession({
+      roomId: roomId!,
+      classroomId: classroomId || undefined,
+      scheduleId: scheduleId || undefined,
+      title: meetingTitle,
+      startedAt: sessionStartTimeRef.current,
+      endedAt: new Date().toISOString(),
+      durationSeconds: elapsedSecondsRef.current,
+      participantCount: maxParticipantCountRef.current
+    }).catch(console.warn);
+
+    setIsMeetSessionModalOpen(false);
+    executeLeave();
+  };
+
+  const executeLeave = () => {
     isLeavingRef.current = true;
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       setIsSavingRecording(true);
@@ -499,8 +583,74 @@ const OnlineClassroom = () => {
                 </VideoGrid>
               </div>
             </div>
+          ) : pinnedPeerId ? (
+            /* Active Mode 3: Spotlight / Pinned Speaker Mode */
+            <div className="h-full flex flex-col gap-3">
+              <div className="flex-1 min-h-0 relative">
+                {pinnedPeerId === 'local' ? (
+                  <VideoPlayer 
+                    stream={localStream} 
+                    name={user!.fullName} 
+                    isMuted={!isMicOn} 
+                    isVideoOff={!isCamOn} 
+                    isLocal 
+                    isHandRaised={isHandRaised}
+                    isPinned={true}
+                    onPin={() => setPinnedPeerId(null)}
+                    role={user?.role}
+                  />
+                ) : peers[pinnedPeerId] ? (
+                  <VideoPlayer 
+                    stream={peers[pinnedPeerId]} 
+                    name={peerDetails[pinnedPeerId]?.name || `Thành viên ${pinnedPeerId.substring(0, 4)}`} 
+                    isHandRaised={peerDetails[pinnedPeerId]?.isHandRaised}
+                    isPinned={true}
+                    onPin={() => setPinnedPeerId(null)}
+                    role={peerDetails[pinnedPeerId]?.role}
+                  />
+                ) : (
+                  <div className="h-full flex items-center justify-center text-slate-500">
+                    Người tham gia này đã rời phòng.
+                  </div>
+                )}
+              </div>
+              {/* Bottom filmstrip with all other participants */}
+              <div className="h-28 sm:h-32 shrink-0 flex gap-2.5 overflow-x-auto pb-1">
+                {pinnedPeerId !== 'local' && (
+                  <div className="w-44 sm:w-48 h-full shrink-0">
+                    <VideoPlayer 
+                      stream={localStream} 
+                      name={user!.fullName} 
+                      isMuted={!isMicOn} 
+                      isVideoOff={!isCamOn} 
+                      isLocal 
+                      isHandRaised={isHandRaised}
+                      isPinned={false}
+                      onPin={() => setPinnedPeerId('local')}
+                      role={user?.role}
+                    />
+                  </div>
+                )}
+                {Object.entries(peers).map(([id, stream]) => {
+                  if (id === pinnedPeerId) return null;
+                  const p = peerDetails[id];
+                  return (
+                    <div key={id} className="w-44 sm:w-48 h-full shrink-0">
+                      <VideoPlayer 
+                        stream={stream} 
+                        name={p?.name || `Thành viên ${id.substring(0, 4)}`} 
+                        isHandRaised={p?.isHandRaised}
+                        isPinned={false}
+                        onPin={() => setPinnedPeerId(id)}
+                        role={p?.role}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           ) : (
-            /* Active Mode 3: Standard Video Grid */
+            /* Active Mode 4: Standard Video Grid */
             <div className="flex-1 min-h-0">
               <VideoGrid count={totalVideos}>
                 <VideoPlayer 
@@ -510,6 +660,7 @@ const OnlineClassroom = () => {
                   isVideoOff={!isCamOn} 
                   isLocal 
                   isHandRaised={isHandRaised}
+                  onPin={() => setPinnedPeerId('local')}
                   role={user?.role}
                 />
                 {Object.entries(peers).map(([id, stream]) => {
@@ -520,6 +671,7 @@ const OnlineClassroom = () => {
                       stream={stream} 
                       name={p?.name || `Thành viên ${id.substring(0, 4)}`} 
                       isHandRaised={p?.isHandRaised}
+                      onPin={() => setPinnedPeerId(id)}
                       role={p?.role}
                     />
                   );
@@ -531,8 +683,12 @@ const OnlineClassroom = () => {
 
         {/* Sidebar: Chat */}
         {activeSidebar === 'chat' && (
-          <div className="w-80 border-l border-slate-800 bg-slate-900 flex flex-col z-30 shadow-2xl">
-            <ChatPanel messages={messages} onSendMessage={handleSendMessage} />
+          <div className="w-80 sm:w-88 border-l border-slate-800 bg-slate-900 flex flex-col z-30 shadow-2xl">
+            <ChatPanel 
+              messages={messages} 
+              onSendMessage={handleSendMessage} 
+              onClose={() => setActiveSidebar(null)}
+            />
           </div>
         )}
 
@@ -649,6 +805,19 @@ const OnlineClassroom = () => {
           </p>
         </div>
       )}
+
+      {/* 7. Teacher Meet Session Summary Modal */}
+      <MeetSessionModal
+        isOpen={isMeetSessionModalOpen}
+        meetingTitle={meetingTitle}
+        classroomName={classroomName}
+        durationSeconds={elapsedSeconds}
+        participantCount={maxParticipantCountRef.current}
+        onSaveAndLeave={handleSaveMeetSessionAndLeave}
+        onLeaveOnly={handleLeaveOnly}
+        onClose={() => setIsMeetSessionModalOpen(false)}
+        isSaving={isSavingSession}
+      />
     </div>
   );
 };

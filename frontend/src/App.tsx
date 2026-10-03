@@ -19,6 +19,7 @@ import LessonManager from './pages/teacher/LessonManager';
 import ExamCreator from './pages/teacher/ExamCreator';
 import ExamGrading from './pages/teacher/ExamGrading';
 import TeacherRecordings from './pages/teacher/Recordings';
+import TeacherMeetHistory from './pages/teacher/MeetHistory';
 import StudentProgress from './pages/teacher/StudentProgress';
 import TeacherExams from './pages/teacher/TeacherExams';
 
@@ -90,6 +91,7 @@ const App: React.FC = () => {
           <Route path="teacher/exams/:examId/grading" element={<ExamGrading />} />
           <Route path="teacher/exams" element={<TeacherExams />} />
           <Route path="teacher/recordings" element={<TeacherRecordings />} />
+          <Route path="teacher/meet-history" element={<TeacherMeetHistory />} />
           <Route path="teacher/progress" element={<StudentProgress />} />
           
           {/* Student Routes */}

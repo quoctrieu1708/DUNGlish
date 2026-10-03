@@ -14,6 +14,9 @@ import java.time.LocalDateTime;
 public class AttendanceResponse {
     private Long id;
     private Long scheduleId;
+    private String roomId;
+    private Long classroomId;
+    private String classroomName;
     private Long studentId;
     private String studentName;
     private LocalDateTime joinedAt;

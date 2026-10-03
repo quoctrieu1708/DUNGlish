@@ -7,7 +7,7 @@ import { cn } from '../../utils/cn';
 import { 
   LayoutDashboard, Users, BookOpen, FileText, 
   Video, BarChart3, Settings, BookMarked,
-  Target, Presentation, GraduationCap, Film
+  Target, Presentation, GraduationCap, Film, History
 } from 'lucide-react';
 
 const Sidebar = () => {
@@ -30,6 +30,7 @@ const Sidebar = () => {
       return [
         { path: '/teacher/dashboard', icon: LayoutDashboard, label: t('sidebar.dashboard') },
         { path: '/meet', icon: Video, label: 'Phòng Meet' },
+        { path: '/teacher/meet-history', icon: History, label: 'Lịch sử buổi Meet' },
         { path: '/teacher/classes', icon: Presentation, label: t('sidebar.myClasses') },
         { path: '/teacher/exams', icon: FileText, label: t('sidebar.exams') },
         { path: '/teacher/recordings', icon: Film, label: t('sidebar.recordings') },

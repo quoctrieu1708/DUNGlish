@@ -11,5 +11,8 @@ import java.util.Optional;
 public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
     List<Attendance> findByLessonScheduleId(Long scheduleId);
     Optional<Attendance> findByLessonScheduleIdAndStudentId(Long scheduleId, Long studentId);
+    List<Attendance> findByRoomId(String roomId);
+    Optional<Attendance> findByRoomIdAndStudentId(String roomId, Long studentId);
+    List<Attendance> findByClassroomId(Long classroomId);
     long countByStudentId(Long studentId);
 }

@@ -16,8 +16,15 @@ public class Attendance {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "lesson_schedule_id", nullable = false)
+    @JoinColumn(name = "lesson_schedule_id", nullable = true)
     private LessonSchedule lessonSchedule;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "classroom_id", nullable = true)
+    private Classroom classroom;
+
+    @Column(name = "room_id")
+    private String roomId;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "student_id", nullable = false)

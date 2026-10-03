@@ -98,3 +98,5 @@ export interface Recording {
   recordedAt?: string;
   createdAt: string;
 }
+
+export type { MeetSession, SaveMeetSessionRequest } from '../api/meetSessionApi';
