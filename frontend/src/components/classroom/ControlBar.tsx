@@ -31,13 +31,13 @@ export const ControlBar: React.FC<ControlBarProps> = ({
   onToggleRaiseHand, onToggleWhiteboard, onOpenInfo, onOpenSettings, onLeave
 }) => {
   return (
-    <div className="h-16 sm:h-20 bg-white/95 backdrop-blur-md border-t border-rose-100 flex items-center justify-between px-3 sm:px-6 shrink-0 z-20 shadow-lg">
+    <div className="h-16 sm:h-20 bg-white/95 backdrop-blur-md border-t border-slate-200 flex items-center justify-between px-3 sm:px-6 shrink-0 z-20 shadow-lg">
       {/* Left side: Info (hide on extra small screens or compact) */}
       <div className="flex items-center gap-2">
         {onOpenInfo && (
           <button
             onClick={onOpenInfo}
-            className="p-2 sm:p-2.5 rounded-full bg-rose-50/80 hover:bg-rose-100 text-slate-600 hover:text-rose-600 border border-rose-200/60 transition-colors shadow-xs"
+            className="p-2 sm:p-2.5 rounded-full bg-slate-100/90 hover:bg-purple-50 text-slate-600 hover:text-purple-700 border border-slate-200/80 transition-colors shadow-xs"
             title="Thông tin phòng họp"
           >
             <Info className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -52,7 +52,7 @@ export const ControlBar: React.FC<ControlBarProps> = ({
           variant="ghost"
           className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center p-0 transition-all ${
             isMicOn 
-              ? 'bg-rose-50/80 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-rose-200/60 shadow-xs' 
+              ? 'bg-slate-100/90 hover:bg-purple-50 text-slate-700 hover:text-purple-700 border border-slate-200/80 shadow-xs' 
               : 'bg-rose-500 text-white hover:bg-rose-600 shadow-md shadow-rose-500/20'
           }`}
           onClick={onToggleMic}
@@ -66,7 +66,7 @@ export const ControlBar: React.FC<ControlBarProps> = ({
           variant="ghost"
           className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center p-0 transition-all ${
             isCamOn 
-              ? 'bg-rose-50/80 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-rose-200/60 shadow-xs' 
+              ? 'bg-slate-100/90 hover:bg-purple-50 text-slate-700 hover:text-purple-700 border border-slate-200/80 shadow-xs' 
               : 'bg-rose-500 text-white hover:bg-rose-600 shadow-md shadow-rose-500/20'
           }`}
           onClick={onToggleCam}
@@ -81,7 +81,7 @@ export const ControlBar: React.FC<ControlBarProps> = ({
           className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center p-0 transition-all ${
             isScreenSharing 
               ? 'bg-sky-500 text-white hover:bg-sky-600 shadow-md shadow-sky-500/20' 
-              : 'bg-rose-50/80 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-rose-200/60 shadow-xs'
+              : 'bg-slate-100/90 hover:bg-purple-50 text-slate-700 hover:text-purple-700 border border-slate-200/80 shadow-xs'
           }`}
           onClick={onToggleScreenShare}
           title={isScreenSharing ? "Dừng chia sẻ màn hình" : "Chia sẻ màn hình"}
@@ -96,7 +96,7 @@ export const ControlBar: React.FC<ControlBarProps> = ({
             className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center p-0 transition-all ${
               isHandRaised 
                 ? 'bg-amber-500 text-white hover:bg-amber-600 ring-4 ring-amber-500/30 scale-105 shadow-md shadow-amber-500/20' 
-                : 'bg-rose-50/80 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-rose-200/60 shadow-xs'
+                : 'bg-slate-100/90 hover:bg-purple-50 text-slate-700 hover:text-purple-700 border border-slate-200/80 shadow-xs'
             }`}
             onClick={onToggleRaiseHand}
             title={isHandRaised ? "Hạ tay xuống" : "Giơ tay phát biểu"}
@@ -111,8 +111,8 @@ export const ControlBar: React.FC<ControlBarProps> = ({
             variant="ghost"
             className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center p-0 transition-all ${
               isWhiteboardOpen 
-                ? 'bg-rose-500 text-white hover:bg-rose-600 shadow-md shadow-rose-500/20' 
-                : 'bg-rose-50/80 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-rose-200/60 shadow-xs'
+                ? 'bg-purple-600 text-white hover:bg-purple-700 shadow-md shadow-purple-600/20' 
+                : 'bg-slate-100/90 hover:bg-purple-50 text-slate-700 hover:text-purple-700 border border-slate-200/80 shadow-xs'
             }`}
             onClick={onToggleWhiteboard}
             title={isWhiteboardOpen ? "Đóng bảng trắng" : "Mở bảng trắng tương tác"}
@@ -128,7 +128,7 @@ export const ControlBar: React.FC<ControlBarProps> = ({
             className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center p-0 transition-all ${
               isRecording 
                 ? 'bg-rose-600 text-white hover:bg-rose-700 shadow-md shadow-rose-600/30 animate-pulse' 
-                : 'bg-rose-50/80 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-rose-200/60 shadow-xs'
+                : 'bg-slate-100/90 hover:bg-purple-50 text-slate-700 hover:text-purple-700 border border-slate-200/80 shadow-xs'
             }`}
             onClick={onToggleRecord}
             title={isRecording ? "Dừng ghi hình" : "Ghi hình cuộc họp"}
@@ -141,11 +141,11 @@ export const ControlBar: React.FC<ControlBarProps> = ({
         {onOpenSettings && (
           <Button 
             variant="ghost"
-            className="w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center p-0 transition-all bg-rose-50/80 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-rose-200/60 shadow-xs"
+            className="w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center p-0 transition-all bg-slate-100/90 hover:bg-purple-50 text-slate-700 hover:text-purple-700 border border-slate-200/80 shadow-xs"
             onClick={onOpenSettings}
             title="Cài đặt Micro, Loa & Camera"
           >
-            <Settings className="w-4 h-4 sm:w-5 sm:h-5 text-slate-700 hover:text-rose-600" />
+            <Settings className="w-4 h-4 sm:w-5 sm:h-5 text-slate-700 hover:text-purple-600" />
           </Button>
         )}
       </div>

@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Mic, Volume2, Video, Settings2, X, Check, Play, RefreshCw } from 'lucide-react';
+import { Mic, Volume2, Video, Settings2, X, Check, Play, RefreshCw, Sparkles, Radio } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
+import { cn } from '../../utils/cn';
+import { MicMode } from '../../hooks/useWebRTC';
 
 interface DeviceSettingsModalProps {
   isOpen: boolean;
@@ -9,9 +11,11 @@ interface DeviceSettingsModalProps {
   selectedAudioInputId: string;
   selectedAudioOutputId: string;
   selectedVideoInputId: string;
+  micMode?: MicMode;
   onSelectAudioInput: (deviceId: string) => void;
   onSelectAudioOutput: (deviceId: string) => void;
   onSelectVideoInput: (deviceId: string) => void;
+  onSelectMicMode?: (mode: MicMode) => void;
 }
 
 export const DeviceSettingsModal: React.FC<DeviceSettingsModalProps> = ({
@@ -20,9 +24,11 @@ export const DeviceSettingsModal: React.FC<DeviceSettingsModalProps> = ({
   selectedAudioInputId,
   selectedAudioOutputId,
   selectedVideoInputId,
+  micMode = 'voice_isolation',
   onSelectAudioInput,
   onSelectAudioOutput,
   onSelectVideoInput,
+  onSelectMicMode,
 }) => {
   const [audioInputDevices, setAudioInputDevices] = useState<MediaDeviceInfo[]>([]);
   const [audioOutputDevices, setAudioOutputDevices] = useState<MediaDeviceInfo[]>([]);
@@ -242,6 +248,85 @@ export const DeviceSettingsModal: React.FC<DeviceSettingsModalProps> = ({
                 />
               </div>
             </div>
+
+            {/* Microphone Processing Mode Selector */}
+            {onSelectMicMode && (
+              <div className="pt-3 border-t border-slate-200/80">
+                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
+                  Chế độ xử lý giọng nói
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => onSelectMicMode('voice_isolation')}
+                    className={cn(
+                      "flex flex-col text-left p-3 rounded-xl border transition-all relative",
+                      micMode === 'voice_isolation'
+                        ? "bg-purple-50/90 border-purple-400 ring-2 ring-purple-400/30 shadow-xs"
+                        : "bg-white border-slate-200 hover:border-purple-200 hover:bg-slate-50/50"
+                    )}
+                  >
+                    <div className="flex items-center justify-between mb-1.5">
+                      <div className="flex items-center gap-1.5 font-semibold text-xs text-slate-900">
+                        <Sparkles className="w-3.5 h-3.5 text-purple-600" />
+                        <span>Tách giọng nói</span>
+                      </div>
+                      <span className="text-[9px] bg-purple-600 text-white font-bold px-1.5 py-0.5 rounded-full">
+                        Tối ưu
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-500 leading-tight">
+                      Khử tạp âm, lọc tiếng quạt và bàn phím, làm nổi bật giọng nói.
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onSelectMicMode('standard')}
+                    className={cn(
+                      "flex flex-col text-left p-3 rounded-xl border transition-all relative",
+                      micMode === 'standard'
+                        ? "bg-purple-50/90 border-purple-400 ring-2 ring-purple-400/30 shadow-xs"
+                        : "bg-white border-slate-200 hover:border-purple-200 hover:bg-slate-50/50"
+                    )}
+                  >
+                    <div className="flex items-center justify-between mb-1.5">
+                      <div className="flex items-center gap-1.5 font-semibold text-xs text-slate-900">
+                        <Mic className="w-3.5 h-3.5 text-indigo-600" />
+                        <span>Tiêu chuẩn</span>
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-slate-500 leading-tight">
+                      Khử vọng và lọc ồn cơ bản, cân bằng âm thanh lớp học.
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onSelectMicMode('wide_spectrum')}
+                    className={cn(
+                      "flex flex-col text-left p-3 rounded-xl border transition-all relative",
+                      micMode === 'wide_spectrum'
+                        ? "bg-purple-50/90 border-purple-400 ring-2 ring-purple-400/30 shadow-xs"
+                        : "bg-white border-slate-200 hover:border-purple-200 hover:bg-slate-50/50"
+                    )}
+                  >
+                    <div className="flex items-center justify-between mb-1.5">
+                      <div className="flex items-center gap-1.5 font-semibold text-xs text-slate-900">
+                        <Radio className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>Mở rộng</span>
+                      </div>
+                      <span className="text-[9px] bg-emerald-600 text-white font-bold px-1.5 py-0.5 rounded-full">
+                        Studio
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-500 leading-tight">
+                      Thu toàn bộ dải âm tự nhiên, thích hợp phát nhạc hoặc luyện âm.
+                    </p>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

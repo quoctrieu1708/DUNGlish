@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { Client, IMessage } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { useAuthStore } from '../store/authStore';
@@ -104,7 +104,7 @@ export const useWebSocket = (topic?: string, onMessage?: (message: any) => void)
     };
   }, [token, topic]);
 
-  const sendMessage = (destination: string, body: any): boolean => {
+  const sendMessage = useCallback((destination: string, body: any): boolean => {
     if (clientRef.current && clientRef.current.connected) {
       try {
         clientRef.current.publish({
@@ -121,7 +121,7 @@ export const useWebSocket = (topic?: string, onMessage?: (message: any) => void)
       pendingMessagesRef.current.push({ destination, body });
       return true;
     }
-  };
+  }, []);
 
   return { isConnected, sendMessage };
 };

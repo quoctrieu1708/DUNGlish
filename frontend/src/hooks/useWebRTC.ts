@@ -11,6 +11,8 @@ export interface PeerInfo {
   stream?: MediaStream;
 }
 
+export type MicMode = 'voice_isolation' | 'standard' | 'wide_spectrum';
+
 const ICE_SERVERS: RTCConfiguration = {
   iceServers: [
     { urls: 'stun:stun.l.google.com:19302' },
@@ -46,15 +48,17 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
   const [remoteWhiteboardData, setRemoteWhiteboardData] = useState<any>(null);
   const [isMediaReady, setIsMediaReady] = useState(false);
 
-  // Device IDs state
+  // Device IDs & Audio Mode state
   const [selectedAudioInputId, setSelectedAudioInputId] = useState<string>(() => localStorage.getItem('webrtc_pref_audio') || '');
   const [selectedVideoInputId, setSelectedVideoInputId] = useState<string>(() => localStorage.getItem('webrtc_pref_video') || '');
   const [selectedAudioOutputId, setSelectedAudioOutputId] = useState<string>(() => localStorage.getItem('webrtc_pref_output') || '');
+  const [micMode, setMicMode] = useState<MicMode>(() => (localStorage.getItem('webrtc_mic_mode') as MicMode) || 'voice_isolation');
 
   const localStreamRef = useRef<MediaStream | null>(null);
   const screenStreamRef = useRef<MediaStream | null>(null);
   const peerConnections = useRef<Record<string, RTCPeerConnection>>({});
   const iceCandidateQueues = useRef<Record<string, RTCIceCandidateInit[]>>({});
+  const hasAnnouncedJoinRef = useRef(false);
 
   // Helper to safely compare IDs (number or string)
   const isMe = useCallback((id: any) => String(id) === String(userId), [userId]);
@@ -236,19 +240,21 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
 
     pc.ontrack = (event) => {
       const incomingTrack = event.track;
+      const remoteStream = (event.streams && event.streams[0]) ? event.streams[0] : null;
+
       setPeers(prev => {
         const existing = prev[peerId];
-        let streamToSave: MediaStream;
         if (existing) {
+          if (remoteStream && existing.id !== remoteStream.id) {
+            return { ...prev, [peerId]: remoteStream };
+          }
           if (!existing.getTracks().some(t => t.id === incomingTrack.id)) {
             existing.addTrack(incomingTrack);
           }
-          // Create new MediaStream reference to trigger React re-render
-          streamToSave = new MediaStream(existing.getTracks());
-        } else {
-          streamToSave = (event.streams && event.streams[0]) ? event.streams[0] : new MediaStream([incomingTrack]);
+          // Return new dictionary with same MediaStream reference to trigger render without video reload
+          return { ...prev };
         }
-        return { ...prev, [peerId]: streamToSave };
+        return { ...prev, [peerId]: remoteStream || new MediaStream([incomingTrack]) };
       });
     };
 
@@ -300,6 +306,10 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
   const handlePeerJoin = async (peerId: string) => {
     const pc = getOrCreatePeerConnection(peerId);
     attachTracksToPeer(pc);
+    if (pc.signalingState !== 'stable') {
+      console.log(`[WebRTC] Peer ${peerId} signaling state is ${pc.signalingState}, waiting for stability before offering`);
+      return;
+    }
     try {
       const offer = await pc.createOffer({
         offerToReceiveAudio: true,
@@ -462,19 +472,47 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     }
   };
 
+  // Helper to generate audio constraints based on device and mic processing mode
+  const getAudioConstraints = (deviceId?: string, mode?: MicMode): MediaTrackConstraints => {
+    const currentMode = mode || micMode;
+    const base: MediaTrackConstraints = deviceId ? { deviceId: { exact: deviceId } } : {};
+
+    if (currentMode === 'voice_isolation') {
+      return {
+        ...base,
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+        channelCount: 1,
+        sampleRate: 48000
+      };
+    } else if (currentMode === 'standard') {
+      return {
+        ...base,
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+        channelCount: 1
+      };
+    } else { // wide_spectrum
+      return {
+        ...base,
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: false,
+        channelCount: 2,
+        sampleRate: 48000
+      };
+    }
+  };
+
   // Seamlessly switch microphone device without renegotiation
-  const switchMicrophone = async (deviceId: string): Promise<boolean> => {
+  const switchMicrophone = async (deviceId: string, overrideMode?: MicMode): Promise<boolean> => {
     setSelectedAudioInputId(deviceId);
     localStorage.setItem('webrtc_pref_audio', deviceId);
     try {
       const constraints: MediaStreamConstraints = {
-        audio: {
-          deviceId: { exact: deviceId },
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-          sampleRate: 48000
-        }
+        audio: getAudioConstraints(deviceId, overrideMode || micMode)
       };
       const newStream = await navigator.mediaDevices.getUserMedia(constraints);
       const newAudioTrack = newStream.getAudioTracks()[0];
@@ -508,6 +546,29 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     }
   };
 
+  // Switch microphone processing mode (Tách giọng nói / Tiêu chuẩn / Mở rộng)
+  const switchMicMode = async (newMode: MicMode): Promise<boolean> => {
+    setMicMode(newMode);
+    localStorage.setItem('webrtc_mic_mode', newMode);
+
+    const stream = localStreamRef.current || localStream;
+    if (!stream) return false;
+
+    const audioTrack = stream.getAudioTracks()[0];
+    if (!audioTrack) return false;
+
+    const newConstraints = getAudioConstraints(selectedAudioInputId, newMode);
+
+    try {
+      await audioTrack.applyConstraints(newConstraints);
+      console.log(`[WebRTC] Successfully applied mic mode: ${newMode}`);
+      return true;
+    } catch (err) {
+      console.warn(`[WebRTC] applyConstraints failed, re-acquiring audio track with new mode...`, err);
+      return await switchMicrophone(selectedAudioInputId, newMode);
+    }
+  };
+
   const switchAudioOutput = (deviceId: string) => {
     setSelectedAudioOutputId(deviceId);
     localStorage.setItem('webrtc_pref_output', deviceId);
@@ -519,16 +580,7 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     let isCancelled = false;
 
     const mediaConstraints: MediaStreamConstraints = {
-      audio: selectedAudioInputId ? {
-        deviceId: { exact: selectedAudioInputId },
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true
-      } : {
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true
-      },
+      audio: getAudioConstraints(selectedAudioInputId, micMode),
       video: selectedVideoInputId ? {
         deviceId: { exact: selectedVideoInputId },
         width: { ideal: 1280, max: 1280 },
@@ -554,7 +606,10 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
       } catch (err1) {
         console.warn('[WebRTC] Preferred media constraints failed, fallback to default audio/video...', err1);
         try {
-          activeStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+          activeStream = await navigator.mediaDevices.getUserMedia({ 
+            audio: getAudioConstraints(undefined, micMode), 
+            video: true 
+          });
           if (!isCancelled) {
             localStreamRef.current = activeStream;
             setLocalStream(activeStream);
@@ -568,7 +623,7 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
           console.warn('[WebRTC] Video failed, fallback to audio only...', err2);
           try {
             activeStream = await navigator.mediaDevices.getUserMedia({
-              audio: { echoCancellation: true, noiseSuppression: true }
+              audio: getAudioConstraints(undefined, micMode)
             });
             if (!isCancelled) {
               localStreamRef.current = activeStream;
@@ -608,9 +663,15 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     };
   }, [roomId, userId]);
 
-  // Announce JOIN when WebSocket is connected AND media initialization has completed
+  // Announce JOIN when WebSocket is connected AND media initialization has completed (only once per connection)
   useEffect(() => {
-    if (isConnected && isMediaReady && roomId && userId) {
+    if (!isConnected) {
+      hasAnnouncedJoinRef.current = false;
+      return;
+    }
+
+    if (isConnected && isMediaReady && roomId && userId && !hasAnnouncedJoinRef.current) {
+      hasAnnouncedJoinRef.current = true;
       sendMessage(`/app/room/${roomId}/signal`, { 
         type: 'JOIN', 
         senderId: userId,
@@ -748,9 +809,11 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     selectedAudioInputId,
     selectedVideoInputId,
     selectedAudioOutputId,
+    micMode,
     switchCamera,
     switchMicrophone,
     switchAudioOutput,
+    switchMicMode,
     toggleMic,
     toggleCam,
     toggleRaiseHand,

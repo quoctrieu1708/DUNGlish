@@ -20,7 +20,11 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
-  const [hasVideoTrack, setHasVideoTrack] = useState(false);
+  const [hasVideoTrack, setHasVideoTrack] = useState<boolean>(() => {
+    if (!stream) return false;
+    const vTracks = stream.getVideoTracks();
+    return vTracks.length > 0 && vTracks.some(t => t.readyState === 'live' && t.enabled);
+  });
 
   // Check if stream actually contains an active video track
   useEffect(() => {
@@ -39,17 +43,31 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     stream.addEventListener('addtrack', checkTracks);
     stream.addEventListener('removetrack', checkTracks);
 
+    const vTracks = stream.getVideoTracks();
+    vTracks.forEach(t => {
+      t.addEventListener('mute', checkTracks);
+      t.addEventListener('unmute', checkTracks);
+      t.addEventListener('ended', checkTracks);
+    });
+
     return () => {
       stream.removeEventListener('addtrack', checkTracks);
       stream.removeEventListener('removetrack', checkTracks);
+      vTracks.forEach(t => {
+        t.removeEventListener('mute', checkTracks);
+        t.removeEventListener('unmute', checkTracks);
+        t.removeEventListener('ended', checkTracks);
+      });
     };
   }, [stream]);
 
-  // Attach stream to video element and handle audio output / autoplay
+  // Attach stream to video element only when different to prevent decoder reset / black flashing
   useEffect(() => {
     if (videoRef.current) {
       if (stream) {
-        videoRef.current.srcObject = stream;
+        if (videoRef.current.srcObject !== stream) {
+          videoRef.current.srcObject = stream;
+        }
         videoRef.current.play().catch((err) => {
           console.warn('[VideoPlayer] Autoplay blocked, will retry on click:', err);
         });
@@ -66,7 +84,9 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     // Backup dedicated audio element for remote stream
     if (!isLocal && audioRef.current) {
       if (stream) {
-        audioRef.current.srcObject = stream;
+        if (audioRef.current.srcObject !== stream) {
+          audioRef.current.srcObject = stream;
+        }
         audioRef.current.play().catch(() => {});
         if ((audioRef.current as any).setSinkId && audioOutputId) {
           (audioRef.current as any).setSinkId(audioOutputId).catch(console.warn);
@@ -144,7 +164,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
         playsInline
         muted={isLocal}
         className={cn(
-          "w-full h-full object-cover bg-black transition-opacity duration-300",
+          "w-full h-full object-cover bg-black",
           isLocal && "scale-x-[-1]",
           showAvatar ? "opacity-0 absolute pointer-events-none" : "opacity-100 relative z-0"
         )}

@@ -40,9 +40,11 @@ const OnlineClassroom = () => {
     selectedAudioInputId,
     selectedVideoInputId,
     selectedAudioOutputId,
+    micMode,
     switchCamera,
     switchMicrophone,
     switchAudioOutput,
+    switchMicMode,
     toggleMic,
     toggleCam,
     toggleRaiseHand,
@@ -506,14 +508,14 @@ const OnlineClassroom = () => {
           <button 
             className={`relative p-2 rounded-xl transition-all border ${
               activeSidebar === 'participants' 
-                ? 'bg-rose-500 text-white border-rose-500 shadow-sm shadow-rose-500/20' 
-                : 'bg-white text-slate-600 hover:text-rose-600 hover:bg-rose-50 border-rose-100'
+                ? 'bg-purple-600 text-white border-purple-600 shadow-sm shadow-purple-600/20' 
+                : 'bg-white text-slate-600 hover:text-purple-600 hover:bg-purple-50 border-slate-200'
             }`}
             onClick={() => setActiveSidebar(activeSidebar === 'participants' ? null : 'participants')}
             title="Danh sách người tham gia"
           >
             <Users className="w-4 h-4" />
-            <span className="absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center shadow-xs">
+            <span className="absolute -top-1 -right-1 bg-purple-600 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center shadow-xs">
               {participants.length}
             </span>
           </button>
@@ -522,8 +524,8 @@ const OnlineClassroom = () => {
           <button 
             className={`relative p-2 rounded-xl transition-all border ${
               activeSidebar === 'chat' 
-                ? 'bg-rose-500 text-white border-rose-500 shadow-sm shadow-rose-500/20' 
-                : 'bg-white text-slate-600 hover:text-rose-600 hover:bg-rose-50 border-rose-100'
+                ? 'bg-purple-600 text-white border-purple-600 shadow-sm shadow-purple-600/20' 
+                : 'bg-white text-slate-600 hover:text-purple-600 hover:bg-purple-50 border-slate-200'
             }`}
             onClick={() => {
               setActiveSidebar(activeSidebar === 'chat' ? null : 'chat');
@@ -533,7 +535,7 @@ const OnlineClassroom = () => {
           >
             <MessageSquare className="w-4 h-4" />
             {unreadChatCount > 0 && (
-              <span className="absolute -top-1 -right-1 bg-rose-600 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center animate-bounce shadow-xs">
+              <span className="absolute -top-1 -right-1 bg-purple-600 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center animate-bounce shadow-xs">
                 {unreadChatCount}
               </span>
             )}
@@ -830,7 +832,7 @@ const OnlineClassroom = () => {
             <div className="pt-2 flex justify-end">
               <button
                 onClick={() => setIsInfoModalOpen(false)}
-                className="px-5 py-2.5 bg-rose-500 hover:bg-rose-600 text-white rounded-xl text-xs font-semibold shadow-md shadow-rose-500/20 transition-all"
+                className="px-5 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white rounded-xl text-xs font-semibold shadow-md shadow-purple-600/20 transition-all"
               >
                 Đóng
               </button>
@@ -841,7 +843,7 @@ const OnlineClassroom = () => {
 
       {/* 5. Auto-record notification toast */}
       {showAutoRecordToast && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 bg-white/95 border border-rose-200 text-slate-800 px-4 py-2 rounded-full shadow-xl flex items-center gap-2.5 z-40 text-xs backdrop-blur-md transition-all">
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 bg-white/95 border border-purple-200 text-slate-800 px-4 py-2 rounded-full shadow-xl flex items-center gap-2.5 z-40 text-xs backdrop-blur-md transition-all">
           <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping" />
           <span className="font-bold text-rose-600">REC</span>
           <span>Cuộc họp đang được tự động ghi hình để lưu trữ bản ghi bài học.</span>
@@ -851,7 +853,7 @@ const OnlineClassroom = () => {
       {/* 6. Saving Recording Overlay */}
       {isSavingRecording && (
         <div className="fixed inset-0 bg-white/90 backdrop-blur-md z-50 flex flex-col items-center justify-center p-6 text-slate-800 text-center">
-          <div className="w-14 h-14 rounded-full border-4 border-rose-200 border-t-rose-500 animate-spin mb-4" />
+          <div className="w-14 h-14 rounded-full border-4 border-purple-200 border-t-purple-600 animate-spin mb-4" />
           <h3 className="text-lg font-bold mb-2 text-slate-900">Đang lưu bản ghi cuộc họp...</h3>
           <p className="text-xs text-slate-500 max-w-sm">
             Hệ thống đang tải bản ghi video lên máy chủ để học viên và giáo viên có thể xem lại trong mục Bản ghi bài học.
@@ -879,9 +881,11 @@ const OnlineClassroom = () => {
         selectedAudioInputId={selectedAudioInputId}
         selectedAudioOutputId={selectedAudioOutputId}
         selectedVideoInputId={selectedVideoInputId}
+        micMode={micMode}
         onSelectAudioInput={switchMicrophone}
         onSelectAudioOutput={switchAudioOutput}
         onSelectVideoInput={switchCamera}
+        onSelectMicMode={switchMicMode}
       />
     </div>
   );
