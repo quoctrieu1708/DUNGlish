@@ -14,6 +14,7 @@ import com.etm.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -58,16 +59,23 @@ public class ClassroomService {
     }
 
     @Transactional
-    public ClassroomResponse updateClassroom(Long id, UpdateClassRequest request) {
+    public ClassroomResponse updateClassroom(Long id, UpdateClassRequest request, User currentUser) {
         Classroom classroom = classroomRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Classroom not found with id: " + id));
+
+        if (currentUser != null && currentUser.getRole() == Role.TEACHER) {
+            if (!classroom.getTeacher().getId().equals(currentUser.getId())) {
+                throw new AccessDeniedException("You are not authorized to update this classroom");
+            }
+            request.setTeacherId(currentUser.getId());
+        }
 
         if (request.getName() != null) classroom.setName(request.getName());
         if (request.getDescription() != null) classroom.setDescription(request.getDescription());
         if (request.getMaxStudents() != null) classroom.setMaxStudents(request.getMaxStudents());
         if (request.getStatus() != null) classroom.setStatus(request.getStatus());
 
-        if (request.getTeacherId() != null && !request.getTeacherId().equals(classroom.getTeacher().getId())) {
+        if ((currentUser == null || currentUser.getRole() == Role.ADMIN) && request.getTeacherId() != null && !request.getTeacherId().equals(classroom.getTeacher().getId())) {
             User teacher = userRepository.findById(request.getTeacherId())
                     .orElseThrow(() -> new ResourceNotFoundException("Teacher not found with id: " + request.getTeacherId()));
             if (teacher.getRole() != Role.TEACHER) {
@@ -81,11 +89,28 @@ public class ClassroomService {
     }
 
     @Transactional
-    public void deleteClassroom(Long id) {
+    public ClassroomResponse updateClassroom(Long id, UpdateClassRequest request) {
+        return updateClassroom(id, request, null);
+    }
+
+    @Transactional
+    public void deleteClassroom(Long id, User currentUser) {
         Classroom classroom = classroomRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Classroom not found with id: " + id));
+
+        if (currentUser != null && currentUser.getRole() == Role.TEACHER) {
+            if (!classroom.getTeacher().getId().equals(currentUser.getId())) {
+                throw new AccessDeniedException("You are not authorized to delete this classroom");
+            }
+        }
+
         classroom.setStatus(ClassStatus.ARCHIVED);
         classroomRepository.save(classroom);
+    }
+
+    @Transactional
+    public void deleteClassroom(Long id) {
+        deleteClassroom(id, null);
     }
 
     public ClassroomResponse getClassroomById(Long id) {
@@ -121,9 +146,15 @@ public class ClassroomService {
     }
 
     @Transactional
-    public void enrollStudents(Long classroomId, List<Long> studentIds) {
+    public void enrollStudents(Long classroomId, List<Long> studentIds, User currentUser) {
         Classroom classroom = classroomRepository.findById(classroomId)
                 .orElseThrow(() -> new ResourceNotFoundException("Classroom not found with id: " + classroomId));
+
+        if (currentUser != null && currentUser.getRole() == Role.TEACHER) {
+            if (!classroom.getTeacher().getId().equals(currentUser.getId())) {
+                throw new AccessDeniedException("You are not authorized to enroll students in this classroom");
+            }
+        }
 
         if (classroom.getStatus() != ClassStatus.ACTIVE) {
             throw new IllegalArgumentException("Cannot enroll students in an archived classroom");
@@ -167,12 +198,31 @@ public class ClassroomService {
     }
 
     @Transactional
-    public void removeStudent(Long classroomId, Long studentId) {
+    public void enrollStudents(Long classroomId, List<Long> studentIds) {
+        enrollStudents(classroomId, studentIds, null);
+    }
+
+    @Transactional
+    public void removeStudent(Long classroomId, Long studentId, User currentUser) {
+        Classroom classroom = classroomRepository.findById(classroomId)
+                .orElseThrow(() -> new ResourceNotFoundException("Classroom not found with id: " + classroomId));
+
+        if (currentUser != null && currentUser.getRole() == Role.TEACHER) {
+            if (!classroom.getTeacher().getId().equals(currentUser.getId())) {
+                throw new AccessDeniedException("You are not authorized to remove students from this classroom");
+            }
+        }
+
         ClassEnrollment enrollment = enrollmentRepository.findByClassroomIdAndStudentId(classroomId, studentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Enrollment not found for classroom id " + classroomId + " and student id " + studentId));
         
         enrollment.setStatus(EnrollmentStatus.DROPPED);
         enrollmentRepository.save(enrollment);
+    }
+
+    @Transactional
+    public void removeStudent(Long classroomId, Long studentId) {
+        removeStudent(classroomId, studentId, null);
     }
 
     public PageResponse<EnrollmentResponse> getEnrolledStudents(Long classroomId, Pageable pageable) {

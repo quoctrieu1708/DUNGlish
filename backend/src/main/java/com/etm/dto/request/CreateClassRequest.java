@@ -12,7 +12,6 @@ public class CreateClassRequest {
 
     private String description;
 
-    @NotNull(message = "Teacher ID is required")
     private Long teacherId;
 
     @Min(value = 1, message = "Max students must be at least 1")

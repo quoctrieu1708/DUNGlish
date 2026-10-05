@@ -34,8 +34,20 @@ public class ClassroomController {
     private UserRepository userRepository;
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ClassroomResponse> createClassroom(@Valid @RequestBody CreateClassRequest request) {
+    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
+    public ResponseEntity<ClassroomResponse> createClassroom(
+            @AuthenticationPrincipal UserDetails userDetails,
+            @Valid @RequestBody CreateClassRequest request) {
+        User currentUser = userRepository.findByUsername(userDetails.getUsername())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        if (currentUser.getRole() == Role.TEACHER) {
+            request.setTeacherId(currentUser.getId());
+        } else if (currentUser.getRole() == Role.ADMIN) {
+            if (request.getTeacherId() == null) {
+                throw new IllegalArgumentException("Teacher ID is required");
+            }
+        }
         return new ResponseEntity<>(classroomService.createClassroom(request), HttpStatus.CREATED);
     }
 
@@ -77,29 +89,48 @@ public class ClassroomController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ClassroomResponse> updateClassroom(@PathVariable Long id, @Valid @RequestBody UpdateClassRequest request) {
-        return ResponseEntity.ok(classroomService.updateClassroom(id, request));
+    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
+    public ResponseEntity<ClassroomResponse> updateClassroom(
+            @AuthenticationPrincipal UserDetails userDetails,
+            @PathVariable Long id, 
+            @Valid @RequestBody UpdateClassRequest request) {
+        User currentUser = userRepository.findByUsername(userDetails.getUsername())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        return ResponseEntity.ok(classroomService.updateClassroom(id, request, currentUser));
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> deleteClassroom(@PathVariable Long id) {
-        classroomService.deleteClassroom(id);
+    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
+    public ResponseEntity<Void> deleteClassroom(
+            @AuthenticationPrincipal UserDetails userDetails,
+            @PathVariable Long id) {
+        User currentUser = userRepository.findByUsername(userDetails.getUsername())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        classroomService.deleteClassroom(id, currentUser);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{id}/enroll")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> enrollStudents(@PathVariable Long id, @Valid @RequestBody EnrollStudentRequest request) {
-        classroomService.enrollStudents(id, request.getStudentIds());
+    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
+    public ResponseEntity<Void> enrollStudents(
+            @AuthenticationPrincipal UserDetails userDetails,
+            @PathVariable Long id, 
+            @Valid @RequestBody EnrollStudentRequest request) {
+        User currentUser = userRepository.findByUsername(userDetails.getUsername())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        classroomService.enrollStudents(id, request.getStudentIds(), currentUser);
         return ResponseEntity.ok().build();
     }
 
     @DeleteMapping("/{id}/enroll/{studentId}")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> removeStudent(@PathVariable Long id, @PathVariable Long studentId) {
-        classroomService.removeStudent(id, studentId);
+    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
+    public ResponseEntity<Void> removeStudent(
+            @AuthenticationPrincipal UserDetails userDetails,
+            @PathVariable Long id, 
+            @PathVariable Long studentId) {
+        User currentUser = userRepository.findByUsername(userDetails.getUsername())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        classroomService.removeStudent(id, studentId, currentUser);
         return ResponseEntity.noContent().build();
     }
 
