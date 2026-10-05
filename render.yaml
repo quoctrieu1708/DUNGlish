@@ -22,7 +22,7 @@ services:
       - key: APP_STORAGE_PATH
         value: /app/storage
       - key: SPRING_SQL_INIT_MODE
-        value: always
+        value: never
 
   # 2. Frontend Static Site (React 18 + Vite + TypeScript)
   - type: static

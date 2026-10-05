@@ -99,7 +99,7 @@ Dự án đã có sẵn file [`render.yaml`](./render.yaml).
    | `SPRING_DATASOURCE_PASSWORD` | `<db_password>` |
    | `APP_JWT_SECRET` | `DayLaMotChuoiBaoMatRatDaiToiThieu256BitChoHeThongDUNGlish1234567890` |
    | `APP_STORAGE_PATH` | `/app/storage` |
-   | `SPRING_SQL_INIT_MODE` | `always` |
+   | `SPRING_SQL_INIT_MODE` | `never` |
 5. Nhấn **Create Web Service**. Chờ Render build Docker image trong khoảng 2–4 phút.
 6. Khi deploy xong, copy URL backend được cấp (Ví dụ: `https://dunglish-backend.onrender.com`).
 
