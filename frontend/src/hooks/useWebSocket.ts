@@ -6,7 +6,13 @@ import { useAuthStore } from '../store/authStore';
 export const useWebSocket = (topic?: string, onMessage?: (message: any) => void) => {
   const [isConnected, setIsConnected] = useState(false);
   const clientRef = useRef<Client | null>(null);
+  const pendingMessagesRef = useRef<{ destination: string; body: any }[]>([]);
+  const onMessageRef = useRef(onMessage);
   const { token } = useAuthStore();
+
+  useEffect(() => {
+    onMessageRef.current = onMessage;
+  }, [onMessage]);
 
   useEffect(() => {
     if (!token) return;
@@ -38,16 +44,31 @@ export const useWebSocket = (topic?: string, onMessage?: (message: any) => void)
 
     client.onConnect = () => {
       setIsConnected(true);
-      if (topic && onMessage) {
+      if (topic) {
         client.subscribe(topic, (message: IMessage) => {
           if (message.body) {
             try {
-              onMessage(JSON.parse(message.body));
+              onMessageRef.current?.(JSON.parse(message.body));
             } catch (err) {
               console.error('Error parsing WebSocket message', err);
             }
           }
         });
+      }
+
+      // Flush messages queued prior to connection completion
+      while (pendingMessagesRef.current.length > 0) {
+        const item = pendingMessagesRef.current.shift();
+        if (item) {
+          try {
+            client.publish({
+              destination: item.destination,
+              body: JSON.stringify(item.body),
+            });
+          } catch (err) {
+            console.warn('Failed to publish queued message', err);
+          }
+        }
       }
     };
 
@@ -73,7 +94,7 @@ export const useWebSocket = (topic?: string, onMessage?: (message: any) => void)
         // ignore
       }
     };
-  }, [token, topic, onMessage]);
+  }, [token, topic]);
 
   const sendMessage = (destination: string, body: any): boolean => {
     if (clientRef.current && clientRef.current.connected) {
@@ -87,8 +108,11 @@ export const useWebSocket = (topic?: string, onMessage?: (message: any) => void)
         console.warn('Failed to publish over WebSocket', err);
         return false;
       }
+    } else {
+      // Buffer message to be sent as soon as connection is ready
+      pendingMessagesRef.current.push({ destination, body });
+      return true;
     }
-    return false;
   };
 
   return { isConnected, sendMessage };
