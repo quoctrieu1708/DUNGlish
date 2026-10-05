@@ -1,7 +1,7 @@
 import React from 'react';
 import { 
   Mic, MicOff, Video, VideoOff, MonitorUp, PhoneOff, 
-  CircleDot, StopCircle, Hand, Palette, Info 
+  CircleDot, StopCircle, Hand, Palette, Info, Settings 
 } from 'lucide-react';
 import { Button } from '../ui/Button';
 
@@ -20,6 +20,7 @@ interface ControlBarProps {
   onToggleRaiseHand?: () => void;
   onToggleWhiteboard?: () => void;
   onOpenInfo?: () => void;
+  onOpenSettings?: () => void;
   onLeave: () => void;
 }
 
@@ -27,7 +28,7 @@ export const ControlBar: React.FC<ControlBarProps> = ({
   isMicOn, isCamOn, isScreenSharing, isRecording, isTeacher,
   isHandRaised, isWhiteboardOpen,
   onToggleMic, onToggleCam, onToggleScreenShare, onToggleRecord,
-  onToggleRaiseHand, onToggleWhiteboard, onOpenInfo, onLeave
+  onToggleRaiseHand, onToggleWhiteboard, onOpenInfo, onOpenSettings, onLeave
 }) => {
   return (
     <div className="h-16 sm:h-20 bg-white/95 backdrop-blur-md border-t border-rose-100 flex items-center justify-between px-3 sm:px-6 shrink-0 z-20 shadow-lg">
@@ -133,6 +134,18 @@ export const ControlBar: React.FC<ControlBarProps> = ({
             title={isRecording ? "Dừng ghi hình" : "Ghi hình cuộc họp"}
           >
             {isRecording ? <StopCircle className="w-4 h-4 sm:w-5 sm:h-5 text-white" /> : <CircleDot className="w-4 h-4 sm:w-5 sm:h-5 text-rose-500" />}
+          </Button>
+        )}
+
+        {/* Device Settings Button */}
+        {onOpenSettings && (
+          <Button 
+            variant="ghost"
+            className="w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center p-0 transition-all bg-rose-50/80 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-rose-200/60 shadow-xs"
+            onClick={onOpenSettings}
+            title="Cài đặt Micro, Loa & Camera"
+          >
+            <Settings className="w-4 h-4 sm:w-5 sm:h-5 text-slate-700 hover:text-rose-600" />
           </Button>
         )}
       </div>

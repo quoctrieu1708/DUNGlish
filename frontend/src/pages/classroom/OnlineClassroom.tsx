@@ -18,6 +18,7 @@ import { attendanceApi } from '../../api/attendanceApi';
 import { recordingApi } from '../../api/recordingApi';
 import { meetSessionApi } from '../../api/meetSessionApi';
 import { MeetSessionModal } from '../../components/classroom/MeetSessionModal';
+import { DeviceSettingsModal } from '../../components/classroom/DeviceSettingsModal';
 import axiosInstance from '../../api/axiosConfig';
 
 const OnlineClassroom = () => {
@@ -36,6 +37,12 @@ const OnlineClassroom = () => {
     isScreenSharing,
     isHandRaised,
     remoteWhiteboardData,
+    selectedAudioInputId,
+    selectedVideoInputId,
+    selectedAudioOutputId,
+    switchCamera,
+    switchMicrophone,
+    switchAudioOutput,
     toggleMic,
     toggleCam,
     toggleRaiseHand,
@@ -46,6 +53,7 @@ const OnlineClassroom = () => {
 
   const [activeSidebar, setActiveSidebar] = useState<'chat' | 'participants' | null>(null);
   const [isWhiteboardOpen, setIsWhiteboardOpen] = useState(false);
+  const [isDeviceSettingsModalOpen, setIsDeviceSettingsModalOpen] = useState(false);
   const [messages, setMessages] = useState<any[]>([]);
   const [isRecording, setIsRecording] = useState(false);
   const [showAutoRecordToast, setShowAutoRecordToast] = useState(false);
@@ -569,6 +577,9 @@ const OnlineClassroom = () => {
                       <VideoPlayer 
                         stream={stream} 
                         name={p?.name || `Thành viên ${id.substring(0, 4)}`}
+                        isMuted={p?.isMicOn === false}
+                        isVideoOff={p?.isCamOn === false}
+                        audioOutputId={selectedAudioOutputId}
                         isHandRaised={p?.isHandRaised}
                         role={p?.role}
                       />
@@ -601,6 +612,9 @@ const OnlineClassroom = () => {
                         key={id} 
                         stream={stream} 
                         name={p?.name || `Thành viên ${id.substring(0, 4)}`} 
+                        isMuted={p?.isMicOn === false}
+                        isVideoOff={p?.isCamOn === false}
+                        audioOutputId={selectedAudioOutputId}
                         isHandRaised={p?.isHandRaised}
                         role={p?.role}
                       />
@@ -629,6 +643,9 @@ const OnlineClassroom = () => {
                   <VideoPlayer 
                     stream={peers[pinnedPeerId]} 
                     name={peerDetails[pinnedPeerId]?.name || `Thành viên ${pinnedPeerId.substring(0, 4)}`} 
+                    isMuted={peerDetails[pinnedPeerId]?.isMicOn === false}
+                    isVideoOff={peerDetails[pinnedPeerId]?.isCamOn === false}
+                    audioOutputId={selectedAudioOutputId}
                     isHandRaised={peerDetails[pinnedPeerId]?.isHandRaised}
                     isPinned={true}
                     onPin={() => setPinnedPeerId(null)}
@@ -665,6 +682,9 @@ const OnlineClassroom = () => {
                       <VideoPlayer 
                         stream={stream} 
                         name={p?.name || `Thành viên ${id.substring(0, 4)}`} 
+                        isMuted={p?.isMicOn === false}
+                        isVideoOff={p?.isCamOn === false}
+                        audioOutputId={selectedAudioOutputId}
                         isHandRaised={p?.isHandRaised}
                         isPinned={false}
                         onPin={() => setPinnedPeerId(id)}
@@ -696,6 +716,9 @@ const OnlineClassroom = () => {
                       key={id} 
                       stream={stream} 
                       name={p?.name || `Thành viên ${id.substring(0, 4)}`} 
+                      isMuted={p?.isMicOn === false}
+                      isVideoOff={p?.isCamOn === false}
+                      audioOutputId={selectedAudioOutputId}
                       isHandRaised={p?.isHandRaised}
                       onPin={() => setPinnedPeerId(id)}
                       role={p?.role}
@@ -747,6 +770,7 @@ const OnlineClassroom = () => {
         onToggleRaiseHand={toggleRaiseHand}
         onToggleWhiteboard={() => setIsWhiteboardOpen(!isWhiteboardOpen)}
         onOpenInfo={() => setIsInfoModalOpen(true)}
+        onOpenSettings={() => setIsDeviceSettingsModalOpen(true)}
         onLeave={handleLeave}
       />
 
@@ -846,6 +870,18 @@ const OnlineClassroom = () => {
         onLeaveOnly={handleLeaveOnly}
         onClose={() => setIsMeetSessionModalOpen(false)}
         isSaving={isSavingSession}
+      />
+
+      {/* 8. Device Settings Modal */}
+      <DeviceSettingsModal
+        isOpen={isDeviceSettingsModalOpen}
+        onClose={() => setIsDeviceSettingsModalOpen(false)}
+        selectedAudioInputId={selectedAudioInputId}
+        selectedAudioOutputId={selectedAudioOutputId}
+        selectedVideoInputId={selectedVideoInputId}
+        onSelectAudioInput={switchMicrophone}
+        onSelectAudioOutput={switchAudioOutput}
+        onSelectVideoInput={switchCamera}
       />
     </div>
   );

@@ -19,7 +19,16 @@ const ICE_SERVERS: RTCConfiguration = {
     { urls: 'stun:stun3.l.google.com:19302' },
     { urls: 'stun:stun4.l.google.com:19302' },
     { urls: 'stun:stun.services.mozilla.com' },
-    { urls: 'stun:global.stun.twilio.com:3478' }
+    { urls: 'stun:global.stun.twilio.com:3478' },
+    {
+      urls: [
+        'turn:openrelay.metered.ca:80',
+        'turn:openrelay.metered.ca:443',
+        'turn:openrelay.metered.ca:443?transport=tcp'
+      ],
+      username: 'openrelay',
+      credential: 'openrelay'
+    }
   ],
   iceCandidatePoolSize: 10
 };
@@ -36,11 +45,15 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
   const [isHandRaised, setIsHandRaised] = useState(false);
   const [remoteWhiteboardData, setRemoteWhiteboardData] = useState<any>(null);
 
+  // Device IDs state
+  const [selectedAudioInputId, setSelectedAudioInputId] = useState<string>(() => localStorage.getItem('webrtc_pref_audio') || '');
+  const [selectedVideoInputId, setSelectedVideoInputId] = useState<string>(() => localStorage.getItem('webrtc_pref_video') || '');
+  const [selectedAudioOutputId, setSelectedAudioOutputId] = useState<string>(() => localStorage.getItem('webrtc_pref_output') || '');
+
   const localStreamRef = useRef<MediaStream | null>(null);
   const screenStreamRef = useRef<MediaStream | null>(null);
   const peerConnections = useRef<Record<string, RTCPeerConnection>>({});
   const iceCandidateQueues = useRef<Record<string, RTCIceCandidateInit[]>>({});
-  const joinedRef = useRef(false);
 
   // Helper to safely compare IDs (number or string)
   const isMe = useCallback((id: any) => String(id) === String(userId), [userId]);
@@ -201,7 +214,7 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
 
     pc = new RTCPeerConnection(ICE_SERVERS);
 
-    // Auto ICE restart on disconnect or failure
+    // Auto ICE restart on failure
     pc.oniceconnectionstatechange = () => {
       if (pc.iceConnectionState === 'failed') {
         console.warn(`[WebRTC] ICE failed with peer ${peerId}, attempting ICE restart...`);
@@ -221,20 +234,20 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     };
 
     pc.ontrack = (event) => {
-      const incomingStream = (event.streams && event.streams[0]) ? event.streams[0] : new MediaStream();
-      if (!event.streams || event.streams.length === 0) {
-        incomingStream.addTrack(event.track);
-      }
-
+      const incomingTrack = event.track;
       setPeers(prev => {
         const existing = prev[peerId];
+        let streamToSave: MediaStream;
         if (existing) {
-          if (!existing.getTracks().some(t => t.id === event.track.id)) {
-            existing.addTrack(event.track);
+          if (!existing.getTracks().some(t => t.id === incomingTrack.id)) {
+            existing.addTrack(incomingTrack);
           }
-          return { ...prev, [peerId]: existing };
+          // Create new MediaStream reference to trigger React re-render
+          streamToSave = new MediaStream(existing.getTracks());
+        } else {
+          streamToSave = (event.streams && event.streams[0]) ? event.streams[0] : new MediaStream([incomingTrack]);
         }
-        return { ...prev, [peerId]: incomingStream };
+        return { ...prev, [peerId]: streamToSave };
       });
     };
 
@@ -286,7 +299,6 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
   };
 
   const handleOffer = async (peerId: string, sdp: RTCSessionDescriptionInit) => {
-    // If connection exists in conflicted state, reset it
     if (peerConnections.current[peerId] && peerConnections.current[peerId].signalingState !== 'stable') {
       try {
         peerConnections.current[peerId].close();
@@ -335,7 +347,6 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
         console.warn(`[WebRTC] Failed to add ICE candidate for peer ${peerId}:`, e);
       }
     } else {
-      // Queue until setRemoteDescription completes
       if (!iceCandidateQueues.current[peerId]) {
         iceCandidateQueues.current[peerId] = [];
       }
@@ -386,23 +397,125 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     }
   }, [localStream]);
 
-  // Initialize media devices once on mount
+  // Seamlessly switch camera device without renegotiation
+  const switchCamera = async (deviceId: string): Promise<boolean> => {
+    setSelectedVideoInputId(deviceId);
+    localStorage.setItem('webrtc_pref_video', deviceId);
+    try {
+      const constraints: MediaStreamConstraints = {
+        video: {
+          deviceId: { exact: deviceId },
+          width: { ideal: 1280, max: 1280 },
+          height: { ideal: 720, max: 720 },
+          frameRate: { ideal: 30, max: 30 }
+        }
+      };
+      const newStream = await navigator.mediaDevices.getUserMedia(constraints);
+      const newVideoTrack = newStream.getVideoTracks()[0];
+      if (!newVideoTrack) return false;
+
+      newVideoTrack.enabled = isCamOn;
+
+      if (localStreamRef.current) {
+        const oldTrack = localStreamRef.current.getVideoTracks()[0];
+        if (oldTrack) {
+          localStreamRef.current.removeTrack(oldTrack);
+          oldTrack.stop();
+        }
+        localStreamRef.current.addTrack(newVideoTrack);
+        setLocalStream(new MediaStream(localStreamRef.current.getTracks()));
+      }
+
+      // Replace track on all active peer connections
+      Object.values(peerConnections.current).forEach(pc => {
+        if (pc.signalingState !== 'closed') {
+          const sender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
+          if (sender) {
+            sender.replaceTrack(newVideoTrack).catch(console.warn);
+          }
+        }
+      });
+      return true;
+    } catch (err) {
+      console.warn('[WebRTC] Failed to switch camera device:', err);
+      return false;
+    }
+  };
+
+  // Seamlessly switch microphone device without renegotiation
+  const switchMicrophone = async (deviceId: string): Promise<boolean> => {
+    setSelectedAudioInputId(deviceId);
+    localStorage.setItem('webrtc_pref_audio', deviceId);
+    try {
+      const constraints: MediaStreamConstraints = {
+        audio: {
+          deviceId: { exact: deviceId },
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+          sampleRate: 48000
+        }
+      };
+      const newStream = await navigator.mediaDevices.getUserMedia(constraints);
+      const newAudioTrack = newStream.getAudioTracks()[0];
+      if (!newAudioTrack) return false;
+
+      newAudioTrack.enabled = isMicOn;
+
+      if (localStreamRef.current) {
+        const oldTrack = localStreamRef.current.getAudioTracks()[0];
+        if (oldTrack) {
+          localStreamRef.current.removeTrack(oldTrack);
+          oldTrack.stop();
+        }
+        localStreamRef.current.addTrack(newAudioTrack);
+        setLocalStream(new MediaStream(localStreamRef.current.getTracks()));
+      }
+
+      // Replace track on all active peer connections
+      Object.values(peerConnections.current).forEach(pc => {
+        if (pc.signalingState !== 'closed') {
+          const sender = pc.getSenders().find(s => s.track && s.track.kind === 'audio');
+          if (sender) {
+            sender.replaceTrack(newAudioTrack).catch(console.warn);
+          }
+        }
+      });
+      return true;
+    } catch (err) {
+      console.warn('[WebRTC] Failed to switch microphone device:', err);
+      return false;
+    }
+  };
+
+  const switchAudioOutput = (deviceId: string) => {
+    setSelectedAudioOutputId(deviceId);
+    localStorage.setItem('webrtc_pref_output', deviceId);
+  };
+
+  // Initialize media devices once on mount using saved preferences if available
   useEffect(() => {
     let activeStream: MediaStream | null = null;
     let isCancelled = false;
 
-    const mediaConstraints = {
-      audio: {
+    const mediaConstraints: MediaStreamConstraints = {
+      audio: selectedAudioInputId ? {
+        deviceId: { exact: selectedAudioInputId },
         echoCancellation: true,
         noiseSuppression: true,
-        autoGainControl: true,
-        channelCount: 1,
-        sampleRate: 48000
+        autoGainControl: true
+      } : {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true
       },
-      video: {
+      video: selectedVideoInputId ? {
+        deviceId: { exact: selectedVideoInputId },
         width: { ideal: 1280, max: 1280 },
-        height: { ideal: 720, max: 720 },
-        frameRate: { ideal: 30, max: 30 }
+        height: { ideal: 720, max: 720 }
+      } : {
+        width: { ideal: 1280, max: 1280 },
+        height: { ideal: 720, max: 720 }
       }
     };
 
@@ -414,21 +527,30 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
           setLocalStream(activeStream);
         }
       } catch (err1) {
-        console.warn('[WebRTC] Full media constraints failed, fallback to audio only...', err1);
+        console.warn('[WebRTC] Preferred media constraints failed, fallback to default audio/video...', err1);
         try {
-          activeStream = await navigator.mediaDevices.getUserMedia({
-            audio: { echoCancellation: true, noiseSuppression: true }
-          });
+          activeStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
           if (!isCancelled) {
             localStreamRef.current = activeStream;
             setLocalStream(activeStream);
-            setIsCamOn(false);
           }
         } catch (err2) {
-          console.warn('[WebRTC] No media devices accessible, continuing in receive-only mode:', err2);
-          if (!isCancelled) {
-            setIsCamOn(false);
-            setIsMicOn(false);
+          console.warn('[WebRTC] Video failed, fallback to audio only...', err2);
+          try {
+            activeStream = await navigator.mediaDevices.getUserMedia({
+              audio: { echoCancellation: true, noiseSuppression: true }
+            });
+            if (!isCancelled) {
+              localStreamRef.current = activeStream;
+              setLocalStream(activeStream);
+              setIsCamOn(false);
+            }
+          } catch (err3) {
+            console.warn('[WebRTC] No media devices accessible, continuing in receive-only mode:', err3);
+            if (!isCancelled) {
+              setIsCamOn(false);
+              setIsMicOn(false);
+            }
           }
         }
       }
@@ -456,11 +578,10 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
         senderName: userName || 'Thành viên',
         senderRole: userRole
       });
-      joinedRef.current = true;
     }
   }, [isConnected, roomId, userId, userName, userRole, sendMessage]);
 
-  // Periodic heartbeat / peer discovery (every 8 seconds when room is empty or to ensure sync)
+  // Periodic peer state sync
   useEffect(() => {
     if (!isConnected || !roomId || !userId) return;
 
@@ -585,6 +706,12 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     isScreenSharing,
     isHandRaised,
     remoteWhiteboardData,
+    selectedAudioInputId,
+    selectedVideoInputId,
+    selectedAudioOutputId,
+    switchCamera,
+    switchMicrophone,
+    switchAudioOutput,
     toggleMic,
     toggleCam,
     toggleRaiseHand,

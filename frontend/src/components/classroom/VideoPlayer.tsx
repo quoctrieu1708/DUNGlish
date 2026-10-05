@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { MicOff, Hand, Pin } from 'lucide-react';
 import { cn } from '../../utils/cn';
 
@@ -11,38 +11,91 @@ interface VideoPlayerProps {
   isHandRaised?: boolean;
   isPinned?: boolean;
   role?: string;
+  audioOutputId?: string;
   onPin?: () => void;
 }
 
 export const VideoPlayer: React.FC<VideoPlayerProps> = ({ 
-  stream, name, isMuted, isVideoOff, isLocal, isHandRaised, isPinned, role, onPin 
+  stream, name, isMuted, isVideoOff, isLocal, isHandRaised, isPinned, role, audioOutputId, onPin 
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const [hasVideoTrack, setHasVideoTrack] = useState(false);
 
+  // Check if stream actually contains an active video track
   useEffect(() => {
-    if (videoRef.current && stream) {
-      videoRef.current.srcObject = stream;
+    if (!stream) {
+      setHasVideoTrack(false);
+      return;
     }
+
+    const checkTracks = () => {
+      const vTracks = stream.getVideoTracks();
+      const hasActive = vTracks.length > 0 && vTracks.some(t => t.readyState === 'live' && t.enabled);
+      setHasVideoTrack(hasActive);
+    };
+
+    checkTracks();
+    stream.addEventListener('addtrack', checkTracks);
+    stream.addEventListener('removetrack', checkTracks);
+
+    return () => {
+      stream.removeEventListener('addtrack', checkTracks);
+      stream.removeEventListener('removetrack', checkTracks);
+    };
   }, [stream]);
 
+  // Attach stream to video element and handle audio output / autoplay
+  useEffect(() => {
+    if (videoRef.current) {
+      if (stream) {
+        videoRef.current.srcObject = stream;
+        videoRef.current.play().catch((err) => {
+          console.warn('[VideoPlayer] Autoplay blocked, will retry on click:', err);
+        });
+      } else {
+        videoRef.current.srcObject = null;
+      }
+
+      // Audio output device routing (setSinkId)
+      if ((videoRef.current as any).setSinkId && audioOutputId) {
+        (videoRef.current as any).setSinkId(audioOutputId).catch(console.warn);
+      }
+    }
+
+    // Backup dedicated audio element for remote stream
+    if (!isLocal && audioRef.current) {
+      if (stream) {
+        audioRef.current.srcObject = stream;
+        audioRef.current.play().catch(() => {});
+        if ((audioRef.current as any).setSinkId && audioOutputId) {
+          (audioRef.current as any).setSinkId(audioOutputId).catch(console.warn);
+        }
+      } else {
+        audioRef.current.srcObject = null;
+      }
+    }
+  }, [stream, isLocal, audioOutputId]);
+
   const isTeacher = role === 'TEACHER';
+  const showAvatar = isVideoOff || !hasVideoTrack || !stream;
 
   return (
     <div className={cn(
-      "relative bg-rose-50/40 rounded-2xl overflow-hidden aspect-video shadow-md h-full w-full group flex items-center justify-center border transition-all duration-300",
+      "relative bg-slate-900 rounded-2xl overflow-hidden aspect-video shadow-md h-full w-full group flex items-center justify-center border transition-all duration-300",
       isHandRaised ? "border-amber-400 ring-2 ring-amber-400/50 shadow-amber-500/10" : 
-      isPinned ? "border-rose-400 ring-2 ring-rose-400/40 shadow-rose-500/10" : "border-rose-100/90 hover:border-rose-200"
+      isPinned ? "border-purple-500 ring-2 ring-purple-500/40 shadow-purple-500/10" : "border-slate-800 hover:border-purple-300"
     )}>
       {/* Top Controls Overlay on Hover */}
-      <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between z-10 opacity-0 group-hover:opacity-100 transition-opacity">
+      <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between z-20 opacity-0 group-hover:opacity-100 transition-opacity">
         {onPin ? (
           <button
             onClick={onPin}
             className={cn(
               "p-1.5 rounded-lg text-xs font-semibold backdrop-blur-md transition-all flex items-center gap-1 shadow-sm",
               isPinned 
-                ? "bg-rose-500 text-white shadow-rose-500/20" 
-                : "bg-white/90 text-slate-700 hover:bg-white hover:text-rose-600 border border-rose-100"
+                ? "bg-purple-600 text-white shadow-purple-600/20" 
+                : "bg-white/90 text-slate-700 hover:bg-white hover:text-purple-600 border border-slate-200"
             )}
             title={isPinned ? "Bỏ ghim tiêu điểm" : "Ghim video này làm tiêu điểm"}
           >
@@ -62,46 +115,64 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
       {/* Persistent Hand Indicator when not hovered */}
       {isHandRaised && (
-        <div className="group-hover:hidden absolute top-2.5 right-2.5 bg-amber-500 text-white font-bold px-2 py-0.5 rounded-full text-[11px] flex items-center gap-1 shadow-md shadow-amber-500/20 animate-bounce z-10">
+        <div className="group-hover:hidden absolute top-2.5 right-2.5 bg-amber-500 text-white font-bold px-2 py-0.5 rounded-full text-[11px] flex items-center gap-1 shadow-md shadow-amber-500/20 animate-bounce z-20">
           <Hand className="w-3 h-3" />
           <span>Giơ tay</span>
         </div>
       )}
 
-      {/* Video Content */}
-      {isVideoOff || !stream ? (
-        <div className="flex flex-col items-center justify-center gap-2.5 select-none p-4">
-          <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-tr from-rose-200 via-pink-100 to-rose-100 rounded-full flex items-center justify-center text-rose-700 font-bold text-xl sm:text-2xl shadow-sm ring-4 ring-rose-100/80">
+      {/* Avatar Placeholder: ALWAYS rendered behind or when video is off */}
+      {showAvatar && (
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2.5 select-none p-4 bg-slate-900">
+          <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-tr from-purple-600 to-indigo-600 rounded-full flex items-center justify-center text-white font-bold text-xl sm:text-2xl shadow-lg ring-4 ring-purple-500/20">
             {name ? name.substring(0, 2).toUpperCase() : 'U'}
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-slate-400"></span>
-            <p className="text-slate-500 text-xs font-medium">Camera đang tắt</p>
+            <span className="w-2 h-2 rounded-full bg-slate-500"></span>
+            <p className="text-slate-400 text-xs font-medium">Camera đang tắt</p>
           </div>
         </div>
-      ) : (
-        <video
-          ref={videoRef}
+      )}
+
+      {/* 
+        Video Element: ALWAYS in DOM to keep media pipelines active and audio playing!
+        Never unmount this element.
+      */}
+      <video
+        ref={videoRef}
+        autoPlay
+        playsInline
+        muted={isLocal}
+        className={cn(
+          "w-full h-full object-cover bg-black transition-opacity duration-300",
+          isLocal && "scale-x-[-1]",
+          showAvatar ? "opacity-0 absolute pointer-events-none" : "opacity-100 relative z-0"
+        )}
+      />
+
+      {/* Backup unmuted audio element for remote stream to guarantee audio delivery */}
+      {!isLocal && stream && (
+        <audio
+          ref={audioRef}
           autoPlay
           playsInline
-          muted={isLocal}
-          className={cn("w-full h-full object-cover bg-black", isLocal && "scale-x-[-1]")}
+          className="hidden"
         />
       )}
       
       {/* Participant Label & Role */}
-      <div className="absolute bottom-2.5 left-2.5 bg-white/90 backdrop-blur-md px-2.5 py-1.5 rounded-xl text-slate-800 text-xs font-semibold flex items-center gap-2 border border-rose-100 shadow-md max-w-[85%] truncate">
+      <div className="absolute bottom-2.5 left-2.5 z-20 bg-black/60 backdrop-blur-md px-2.5 py-1.5 rounded-xl text-white text-xs font-semibold flex items-center gap-2 border border-white/10 shadow-md max-w-[85%] truncate">
         <span className="truncate">{name} {isLocal && '(Bạn)'}</span>
         {isTeacher ? (
-          <span className="bg-rose-100 text-rose-700 border border-rose-200 px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0">
+          <span className="bg-purple-600 text-white px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0">
             GV
           </span>
         ) : (
-          <span className="bg-slate-100 text-slate-600 px-1 py-0.5 rounded text-[9px] shrink-0 font-medium">
+          <span className="bg-white/20 text-slate-200 px-1 py-0.5 rounded text-[9px] shrink-0 font-medium">
             HV
           </span>
         )}
-        {isMuted && <MicOff className="w-3.5 h-3.5 text-danger-500 shrink-0" />}
+        {isMuted && <MicOff className="w-3.5 h-3.5 text-danger-400 shrink-0" />}
       </div>
     </div>
   );
