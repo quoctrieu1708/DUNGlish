@@ -12,7 +12,7 @@ import { ScreenShare } from '../../components/classroom/ScreenShare';
 import { Whiteboard } from '../../components/classroom/Whiteboard';
 import { 
   MessageSquare, Users, Link, Check, Radio, Clock, 
-  Palette, LayoutGrid, Maximize2, Shield, Info, X 
+  Palette, LayoutGrid, Maximize2, Shield, Info, X, AlertTriangle 
 } from 'lucide-react';
 import { attendanceApi } from '../../api/attendanceApi';
 import { recordingApi } from '../../api/recordingApi';
@@ -32,6 +32,8 @@ const OnlineClassroom = () => {
     screenStream,
     peers,
     peerDetails,
+    peerConnectionStates,
+    reconnectPeer,
     isMicOn,
     isCamOn,
     isScreenSharing,
@@ -72,6 +74,10 @@ const OnlineClassroom = () => {
   const [isSavingSession, setIsSavingSession] = useState(false);
   const [pinnedPeerId, setPinnedPeerId] = useState<string | null>(null);
   const [unreadChatCount, setUnreadChatCount] = useState(0);
+
+  // Discover all remote peers (via signaling info or media tracks)
+  const allRemotePeerIds = Array.from(new Set([...Object.keys(peerDetails), ...Object.keys(peers)]));
+  const isInsecureContext = !window.isSecureContext && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1';
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const recordedChunksRef = useRef<Blob[]>([]);
@@ -135,11 +141,11 @@ const OnlineClassroom = () => {
 
   // Track max participant count
   useEffect(() => {
-    const count = 1 + Object.keys(peers).length;
+    const count = 1 + allRemotePeerIds.length;
     if (count > maxParticipantCountRef.current) {
       maxParticipantCountRef.current = count;
     }
-  }, [peers]);
+  }, [allRemotePeerIds.length]);
 
   // Keyboard Shortcuts (Ctrl+Space to mute, Ctrl+V to cam)
   useEffect(() => {
@@ -427,7 +433,7 @@ const OnlineClassroom = () => {
       isCamOn,
       isHandRaised
     },
-    ...Object.keys(peers).map(peerId => {
+    ...allRemotePeerIds.map(peerId => {
       const details = peerDetails[peerId];
       return {
         id: peerId,
@@ -435,16 +441,29 @@ const OnlineClassroom = () => {
         isTeacher: details?.role === 'TEACHER',
         isMicOn: details?.isMicOn ?? true,
         isCamOn: details?.isCamOn ?? true,
-        isHandRaised: details?.isHandRaised ?? false
+        isHandRaised: details?.isHandRaised ?? false,
+        connectionState: peerConnectionStates[peerId]
       };
     })
   ];
 
-  const totalVideos = 1 + Object.keys(peers).length;
+  const totalVideos = 1 + allRemotePeerIds.length;
 
   return (
     <div className="fixed inset-0 bg-slate-50 flex flex-col z-50 overflow-hidden font-sans text-slate-800">
       
+      {/* Insecure Context (HTTP across different machines) Warning Banner */}
+      {isInsecureContext && (
+        <div className="bg-amber-500 text-white text-xs px-4 py-2 flex items-center justify-between z-40 shrink-0 shadow-sm">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0 animate-bounce" />
+            <span>
+              <strong>Lưu ý kết nối:</strong> Trình duyệt đang mở phòng học qua HTTP không mã hóa ({window.location.hostname}). Chrome/Safari có thể chặn camera & micro trên thiết bị từ xa. Vui lòng truy cập qua HTTPS hoặc cấu hình cờ <code className="bg-amber-600 px-1 py-0.5 rounded text-[11px]">chrome://flags/#unsafely-treat-insecure-origin-as-secure</code>.
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* 1. Modern Meet Header Bar - Light Pastel Theme */}
       <header className="h-14 bg-white/95 backdrop-blur-md border-b border-rose-100 flex items-center justify-between px-3 sm:px-4 z-30 shrink-0 text-slate-800 shadow-xs">
         {/* Left: Branding & Status */}
@@ -572,8 +591,9 @@ const OnlineClassroom = () => {
                     role={user?.role}
                   />
                 </div>
-                {Object.entries(peers).map(([id, stream]) => {
+                {allRemotePeerIds.map(id => {
                   const p = peerDetails[id];
+                  const stream = peers[id] || null;
                   return (
                     <div key={id} className="w-48 h-full shrink-0">
                       <VideoPlayer 
@@ -584,6 +604,8 @@ const OnlineClassroom = () => {
                         audioOutputId={selectedAudioOutputId}
                         isHandRaised={p?.isHandRaised}
                         role={p?.role}
+                        connectionState={peerConnectionStates[id]}
+                        onReconnect={() => reconnectPeer(id)}
                       />
                     </div>
                   );
@@ -607,8 +629,9 @@ const OnlineClassroom = () => {
                     isHandRaised={isHandRaised}
                     role={user?.role}
                   />
-                  {Object.entries(peers).map(([id, stream]) => {
+                  {allRemotePeerIds.map(id => {
                     const p = peerDetails[id];
+                    const stream = peers[id] || null;
                     return (
                       <VideoPlayer 
                         key={id} 
@@ -619,6 +642,8 @@ const OnlineClassroom = () => {
                         audioOutputId={selectedAudioOutputId}
                         isHandRaised={p?.isHandRaised}
                         role={p?.role}
+                        connectionState={peerConnectionStates[id]}
+                        onReconnect={() => reconnectPeer(id)}
                       />
                     );
                   })}
@@ -641,9 +666,9 @@ const OnlineClassroom = () => {
                     onPin={() => setPinnedPeerId(null)}
                     role={user?.role}
                   />
-                ) : peers[pinnedPeerId] ? (
+                ) : (pinnedPeerId && (peerDetails[pinnedPeerId] || peers[pinnedPeerId])) ? (
                   <VideoPlayer 
-                    stream={peers[pinnedPeerId]} 
+                    stream={peers[pinnedPeerId] || null} 
                     name={peerDetails[pinnedPeerId]?.name || `Thành viên ${pinnedPeerId.substring(0, 4)}`} 
                     isMuted={peerDetails[pinnedPeerId]?.isMicOn === false}
                     isVideoOff={peerDetails[pinnedPeerId]?.isCamOn === false}
@@ -652,6 +677,8 @@ const OnlineClassroom = () => {
                     isPinned={true}
                     onPin={() => setPinnedPeerId(null)}
                     role={peerDetails[pinnedPeerId]?.role}
+                    connectionState={peerConnectionStates[pinnedPeerId]}
+                    onReconnect={() => reconnectPeer(pinnedPeerId)}
                   />
                 ) : (
                   <div className="h-full flex items-center justify-center text-slate-500">
@@ -676,9 +703,10 @@ const OnlineClassroom = () => {
                     />
                   </div>
                 )}
-                {Object.entries(peers).map(([id, stream]) => {
+                {allRemotePeerIds.map(id => {
                   if (id === pinnedPeerId) return null;
                   const p = peerDetails[id];
+                  const stream = peers[id] || null;
                   return (
                     <div key={id} className="w-44 sm:w-48 h-full shrink-0">
                       <VideoPlayer 
@@ -691,6 +719,8 @@ const OnlineClassroom = () => {
                         isPinned={false}
                         onPin={() => setPinnedPeerId(id)}
                         role={p?.role}
+                        connectionState={peerConnectionStates[id]}
+                        onReconnect={() => reconnectPeer(id)}
                       />
                     </div>
                   );
@@ -711,8 +741,9 @@ const OnlineClassroom = () => {
                   onPin={() => setPinnedPeerId('local')}
                   role={user?.role}
                 />
-                {Object.entries(peers).map(([id, stream]) => {
+                {allRemotePeerIds.map(id => {
                   const p = peerDetails[id];
+                  const stream = peers[id] || null;
                   return (
                     <VideoPlayer 
                       key={id} 
@@ -724,6 +755,8 @@ const OnlineClassroom = () => {
                       isHandRaised={p?.isHandRaised}
                       onPin={() => setPinnedPeerId(id)}
                       role={p?.role}
+                      connectionState={peerConnectionStates[id]}
+                      onReconnect={() => reconnectPeer(id)}
                     />
                   );
                 })}

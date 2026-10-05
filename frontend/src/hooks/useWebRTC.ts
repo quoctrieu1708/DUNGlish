@@ -2,37 +2,78 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useWebSocket } from './useWebSocket';
 
 export interface PeerInfo {
-  id: string;
+  id: string; // unique client sessionId
+  userId?: string; // underlying db userId
   name: string;
   role?: string;
   isMicOn?: boolean;
   isCamOn?: boolean;
   isHandRaised?: boolean;
   stream?: MediaStream;
+  connectionState?: RTCIceConnectionState;
 }
 
 export type MicMode = 'voice_isolation' | 'standard' | 'wide_spectrum';
 
-const ICE_SERVERS: RTCConfiguration = {
-  iceServers: [
+export const getIceServers = (): RTCConfiguration => {
+  const customTurnUrl = (import.meta.env.VITE_TURN_URL || '').trim();
+  const customTurnUser = (import.meta.env.VITE_TURN_USERNAME || '').trim();
+  const customTurnCred = (import.meta.env.VITE_TURN_CREDENTIAL || '').trim();
+
+  const servers: RTCIceServer[] = [
+    // 1. Google High-Availability Global STUN Pool
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
     { urls: 'stun:stun2.l.google.com:19302' },
     { urls: 'stun:stun3.l.google.com:19302' },
     { urls: 'stun:stun4.l.google.com:19302' },
+
+    // 2. Cloudflare & Mozilla & Twilio Global Anycast STUN
+    { urls: 'stun:stun.cloudflare.com:3478' },
     { urls: 'stun:stun.services.mozilla.com' },
     { urls: 'stun:global.stun.twilio.com:3478' },
+
+    // 3. Metered Relay STUN
+    { urls: 'stun:relay.metered.ca:80' },
+    { urls: 'stun:openrelay.metered.ca:80' },
+
+    // 4. Primary TURN Relay Pool (UDP 80 & 443, TCP 443, TURNS TLS 443)
+    {
+      urls: [
+        'turn:relay.metered.ca:80',
+        'turn:relay.metered.ca:443',
+        'turn:relay.metered.ca:443?transport=tcp',
+        'turns:relay.metered.ca:443?transport=tcp'
+      ],
+      username: 'openrelay',
+      credential: 'openrelay'
+    },
+    // 5. Secondary Backup TURN Relay Pool
     {
       urls: [
         'turn:openrelay.metered.ca:80',
         'turn:openrelay.metered.ca:443',
-        'turn:openrelay.metered.ca:443?transport=tcp'
+        'turn:openrelay.metered.ca:443?transport=tcp',
+        'turns:openrelay.metered.ca:443?transport=tcp'
       ],
       username: 'openrelay',
       credential: 'openrelay'
     }
-  ],
-  iceCandidatePoolSize: 10
+  ];
+
+  if (customTurnUrl) {
+    servers.unshift({
+      urls: customTurnUrl.split(',').map((u: string) => u.trim()),
+      username: customTurnUser,
+      credential: customTurnCred
+    });
+  }
+
+  return {
+    iceServers: servers,
+    iceCandidatePoolSize: 2,
+    bundlePolicy: 'max-bundle'
+  };
 };
 
 export const useWebRTC = (roomId: string, userId: string, userName?: string, userRole?: string) => {
@@ -60,8 +101,17 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
   const iceCandidateQueues = useRef<Record<string, RTCIceCandidateInit[]>>({});
   const hasAnnouncedJoinRef = useRef(false);
 
-  // Helper to safely compare IDs (number or string)
-  const isMe = useCallback((id: any) => String(id) === String(userId), [userId]);
+  // Generate unique client sessionId per tab/device to allow same-account multi-device testing
+  const sessionIdRef = useRef<string>(
+    `${userId || 'guest'}_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 7)}`
+  );
+  const mySessionId = sessionIdRef.current;
+
+  // Track connection states per peer
+  const [peerConnectionStates, setPeerConnectionStates] = useState<Record<string, RTCIceConnectionState>>({});
+
+  // Helper to safely check if a signal originated from this client instance
+  const isMe = useCallback((id: any) => String(id) === mySessionId, [mySessionId]);
 
   // Handle incoming signaling message
   const handleSignalMessage = useCallback(async (msg: any) => {
@@ -81,6 +131,7 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
             ...prev,
             [senderId]: {
               id: senderId,
+              userId: String(msg.userId || senderId),
               name: msg.senderName,
               role: msg.senderRole,
               isMicOn: true,
@@ -93,7 +144,8 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
         // Send back our current state so the joiner immediately knows about us
         sendMessage(`/app/room/${roomId}/signal`, {
           type: 'INFO',
-          senderId: userId,
+          senderId: mySessionId,
+          userId: userId,
           targetId: senderId,
           senderName: userName || 'Thành viên',
           senderRole: userRole,
@@ -112,6 +164,7 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
           ...prev,
           [senderId]: {
             id: senderId,
+            userId: String(msg.userId || prev[senderId]?.userId || senderId),
             name: msg.senderName || prev[senderId]?.name || `Thành viên ${senderId.substring(0, 4)}`,
             role: msg.senderRole || prev[senderId]?.role,
             isMicOn: msg.isMicOn ?? prev[senderId]?.isMicOn ?? true,
@@ -119,6 +172,15 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
             isHandRaised: msg.isHandRaised ?? prev[senderId]?.isHandRaised ?? false
           }
         }));
+
+        // Auto-recovery: If no peer connection exists or connection is in failed state and we have higher ID, renegotiate
+        const existingPc = peerConnections.current[senderId];
+        if (!existingPc || existingPc.iceConnectionState === 'failed' || existingPc.iceConnectionState === 'disconnected') {
+          if (mySessionId > senderId) {
+            console.log(`[WebRTC] Recovering connection with peer ${senderId}...`);
+            await handlePeerJoin(senderId);
+          }
+        }
         break;
       }
 
@@ -185,7 +247,7 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
       default:
         break;
     }
-  }, [roomId, userId, userName, userRole, isMicOn, isCamOn, isHandRaised, isMe]);
+  }, [roomId, userId, userName, userRole, isMicOn, isCamOn, isHandRaised, isMe, mySessionId]);
 
   // Signaling via WebSocket with persistent connection
   const { isConnected, sendMessage } = useWebSocket(`/topic/room/${roomId}`, handleSignalMessage);
@@ -196,7 +258,9 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     if (queue && queue.length > 0) {
       for (const cand of queue) {
         try {
-          await pc.addIceCandidate(new RTCIceCandidate(cand));
+          if (cand && cand.candidate) {
+            await pc.addIceCandidate(new RTCIceCandidate(cand));
+          }
         } catch (e) {
           console.warn(`[WebRTC] Error adding queued ICE candidate for peer ${peerId}:`, e);
         }
@@ -217,21 +281,59 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
       try { pc.close(); } catch {}
     }
 
-    pc = new RTCPeerConnection(ICE_SERVERS);
+    pc = new RTCPeerConnection(getIceServers());
 
-    // Auto ICE restart on failure
-    pc.oniceconnectionstatechange = () => {
-      if (pc.iceConnectionState === 'failed') {
-        console.warn(`[WebRTC] ICE failed with peer ${peerId}, attempting ICE restart...`);
-        pc.restartIce();
+    // Ensure audio & video transceivers exist (Unified Plan for high reliability across NAT/Firewall)
+    try {
+      if (pc.getTransceivers().length === 0) {
+        pc.addTransceiver('audio', { direction: 'sendrecv' });
+        pc.addTransceiver('video', { direction: 'sendrecv' });
+      }
+    } catch (e) {
+      console.warn('[WebRTC] Transceivers setup:', e);
+    }
+
+    // Auto ICE restart on failure with active renegotiation
+    pc.oniceconnectionstatechange = async () => {
+      const state = pc.iceConnectionState;
+      console.log(`[WebRTC] Peer ${peerId} ICE state: ${state}`);
+      setPeerConnectionStates(prev => ({ ...prev, [peerId]: state }));
+
+      if (state === 'failed') {
+        console.warn(`[WebRTC] ICE failed with peer ${peerId}. Triggering ICE restart renegotiation with TURN...`);
+        try {
+          pc.restartIce();
+          const offer = await pc.createOffer({ iceRestart: true });
+          await pc.setLocalDescription(offer);
+          sendMessage(`/app/room/${roomId}/signal`, {
+            type: 'OFFER',
+            senderId: mySessionId,
+            userId: userId,
+            targetId: peerId,
+            sdp: offer
+          });
+        } catch (err) {
+          console.error(`[WebRTC] ICE restart failed for peer ${peerId}:`, err);
+        }
+      }
+    };
+
+    pc.onconnectionstatechange = () => {
+      const state = pc.connectionState;
+      console.log(`[WebRTC] Peer ${peerId} connection state: ${state}`);
+      if (state === 'connected') {
+        setPeerConnectionStates(prev => ({ ...prev, [peerId]: 'connected' }));
+      } else if (state === 'failed') {
+        setPeerConnectionStates(prev => ({ ...prev, [peerId]: 'failed' }));
       }
     };
 
     pc.onicecandidate = (event) => {
-      if (event.candidate) {
+      if (event.candidate && event.candidate.candidate) {
         sendMessage(`/app/room/${roomId}/signal`, {
           type: 'ICE_CANDIDATE',
-          senderId: userId,
+          senderId: mySessionId,
+          userId: userId,
           targetId: peerId,
           candidate: event.candidate
         });
@@ -318,7 +420,8 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
       await pc.setLocalDescription(offer);
       sendMessage(`/app/room/${roomId}/signal`, {
         type: 'OFFER',
-        senderId: userId,
+        senderId: mySessionId,
+        userId: userId,
         targetId: peerId,
         sdp: offer
       });
@@ -346,7 +449,8 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
 
       sendMessage(`/app/room/${roomId}/signal`, {
         type: 'ANSWER',
-        senderId: userId,
+        senderId: mySessionId,
+        userId: userId,
         targetId: peerId,
         sdp: answer
       });
@@ -399,6 +503,11 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
       return copy;
     });
     setPeerDetails(prev => {
+      const copy = { ...prev };
+      delete copy[peerId];
+      return copy;
+    });
+    setPeerConnectionStates(prev => {
       const copy = { ...prev };
       delete copy[peerId];
       return copy;
@@ -659,9 +768,9 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
       Object.values(peerConnections.current).forEach(pc => {
         try { pc.close(); } catch {}
       });
-      sendMessage(`/app/room/${roomId}/signal`, { type: 'LEAVE', senderId: userId });
+      sendMessage(`/app/room/${roomId}/signal`, { type: 'LEAVE', senderId: mySessionId, userId: userId });
     };
-  }, [roomId, userId]);
+  }, [roomId, userId, mySessionId]);
 
   // Announce JOIN when WebSocket is connected AND media initialization has completed (only once per connection)
   useEffect(() => {
@@ -674,12 +783,13 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
       hasAnnouncedJoinRef.current = true;
       sendMessage(`/app/room/${roomId}/signal`, { 
         type: 'JOIN', 
-        senderId: userId,
+        senderId: mySessionId,
+        userId: userId,
         senderName: userName || 'Thành viên',
         senderRole: userRole
       });
     }
-  }, [isConnected, isMediaReady, roomId, userId, userName, userRole, sendMessage]);
+  }, [isConnected, isMediaReady, roomId, userId, userName, userRole, mySessionId, sendMessage]);
 
   // Periodic peer state sync
   useEffect(() => {
@@ -688,7 +798,8 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     const interval = setInterval(() => {
       sendMessage(`/app/room/${roomId}/signal`, {
         type: 'INFO',
-        senderId: userId,
+        senderId: mySessionId,
+        userId: userId,
         senderName: userName || 'Thành viên',
         senderRole: userRole,
         isMicOn,
@@ -698,7 +809,7 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     }, 8000);
 
     return () => clearInterval(interval);
-  }, [isConnected, roomId, userId, userName, userRole, isMicOn, isCamOn, isHandRaised, sendMessage]);
+  }, [isConnected, roomId, userId, userName, userRole, isMicOn, isCamOn, isHandRaised, mySessionId, sendMessage]);
 
   const toggleMic = () => {
     const stream = localStreamRef.current || localStream;
@@ -710,7 +821,8 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
       setIsMicOn(nextState);
       sendMessage(`/app/room/${roomId}/signal`, {
         type: 'STATUS_CHANGE',
-        senderId: userId,
+        senderId: mySessionId,
+        userId: userId,
         isMicOn: nextState
       });
     }
@@ -726,7 +838,8 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
       setIsCamOn(nextState);
       sendMessage(`/app/room/${roomId}/signal`, {
         type: 'STATUS_CHANGE',
-        senderId: userId,
+        senderId: mySessionId,
+        userId: userId,
         isCamOn: nextState
       });
     }
@@ -737,7 +850,8 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     setIsHandRaised(nextState);
     sendMessage(`/app/room/${roomId}/signal`, {
       type: 'RAISE_HAND',
-      senderId: userId,
+      senderId: mySessionId,
+      userId: userId,
       isHandRaised: nextState
     });
   };
@@ -746,7 +860,8 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     setIsHandRaised(false);
     sendMessage(`/app/room/${roomId}/signal`, {
       type: 'RAISE_HAND',
-      senderId: userId,
+      senderId: mySessionId,
+      userId: userId,
       isHandRaised: false
     });
     setPeerDetails(prev => {
@@ -761,9 +876,24 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
   const sendWhiteboardSignal = (drawData: any) => {
     sendMessage(`/app/room/${roomId}/signal`, {
       type: 'WHITEBOARD',
-      senderId: userId,
+      senderId: mySessionId,
+      userId: userId,
       data: drawData
     });
+  };
+
+  const reconnectPeer = async (peerId?: string) => {
+    const targetPeerIds = peerId ? [peerId] : Object.keys(peerConnections.current);
+    for (const pId of targetPeerIds) {
+      console.log(`[WebRTC] Manually reconnecting peer ${pId}...`);
+      const pc = peerConnections.current[pId];
+      if (pc) {
+        try { pc.close(); } catch {}
+        delete peerConnections.current[pId];
+      }
+      setPeerConnectionStates(prev => ({ ...prev, [pId]: 'checking' }));
+      await handlePeerJoin(pId);
+    }
   };
 
   const toggleScreenShare = async () => {
@@ -801,6 +931,8 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     screenStream,
     peers,
     peerDetails,
+    peerConnectionStates,
+    reconnectPeer,
     isMicOn,
     isCamOn,
     isScreenSharing,

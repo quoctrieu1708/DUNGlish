@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useState } from 'react';
-import { MicOff, Hand, Pin } from 'lucide-react';
+import { MicOff, Hand, Pin, RefreshCw } from 'lucide-react';
 import { cn } from '../../utils/cn';
 
 interface VideoPlayerProps {
@@ -12,11 +12,13 @@ interface VideoPlayerProps {
   isPinned?: boolean;
   role?: string;
   audioOutputId?: string;
+  connectionState?: RTCIceConnectionState | string;
   onPin?: () => void;
+  onReconnect?: () => void;
 }
 
 export const VideoPlayer: React.FC<VideoPlayerProps> = ({ 
-  stream, name, isMuted, isVideoOff, isLocal, isHandRaised, isPinned, role, audioOutputId, onPin 
+  stream, name, isMuted, isVideoOff, isLocal, isHandRaised, isPinned, role, audioOutputId, connectionState, onPin, onReconnect 
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -98,7 +100,9 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   }, [stream, isLocal, audioOutputId]);
 
   const isTeacher = role === 'TEACHER';
-  const showAvatar = isVideoOff || !hasVideoTrack || !stream;
+  const isConnecting = !isLocal && (connectionState === 'checking' || connectionState === 'new' || (!stream && connectionState !== 'connected' && connectionState !== 'failed'));
+  const isConnectionFailed = !isLocal && connectionState === 'failed';
+  const showAvatar = isVideoOff || !hasVideoTrack || !stream || isConnecting || isConnectionFailed;
 
   return (
     <div className={cn(
@@ -143,14 +147,47 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
       {/* Avatar Placeholder: ALWAYS rendered behind or when video is off */}
       {showAvatar && (
-        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2.5 select-none p-4 bg-slate-900">
-          <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-tr from-purple-600 to-indigo-600 rounded-full flex items-center justify-center text-white font-bold text-xl sm:text-2xl shadow-lg ring-4 ring-purple-500/20">
-            {name ? name.substring(0, 2).toUpperCase() : 'U'}
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2.5 select-none p-4 bg-slate-900 text-center">
+          <div className="relative">
+            <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-tr from-purple-600 to-indigo-600 rounded-full flex items-center justify-center text-white font-bold text-xl sm:text-2xl shadow-lg ring-4 ring-purple-500/20">
+              {name ? name.substring(0, 2).toUpperCase() : 'U'}
+            </div>
+            {isConnecting && (
+              <span className="absolute -bottom-1 -right-1 flex h-4 w-4">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-4 w-4 bg-amber-500"></span>
+              </span>
+            )}
           </div>
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-slate-500"></span>
-            <p className="text-slate-400 text-xs font-medium">Camera đang tắt</p>
-          </div>
+
+          {isConnectionFailed ? (
+            <div className="flex flex-col items-center gap-2 max-w-[220px]">
+              <div className="flex items-center gap-1.5 text-rose-400 text-xs font-semibold">
+                <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+                <span>Gián đoạn P2P (NAT/Firewall)</span>
+              </div>
+              {onReconnect && (
+                <button
+                  type="button"
+                  onClick={onReconnect}
+                  className="px-2.5 py-1 bg-purple-600 hover:bg-purple-700 active:scale-95 text-white text-[11px] font-semibold rounded-lg shadow-sm transition-all flex items-center gap-1 cursor-pointer"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  <span>Kết nối lại qua Relay</span>
+                </button>
+              )}
+            </div>
+          ) : isConnecting ? (
+            <div className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+              <p className="text-amber-300 text-xs font-medium">Đang kết nối qua Relay...</p>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-slate-500"></span>
+              <p className="text-slate-400 text-xs font-medium">Camera đang tắt</p>
+            </div>
+          )}
         </div>
       )}
 
@@ -182,6 +219,22 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       
       {/* Participant Label & Role */}
       <div className="absolute bottom-2.5 left-2.5 z-20 bg-black/60 backdrop-blur-md px-2.5 py-1.5 rounded-xl text-white text-xs font-semibold flex items-center gap-2 border border-white/10 shadow-md max-w-[85%] truncate">
+        {/* Connection status indicator for remote peers */}
+        {!isLocal && (
+          <span
+            className={cn(
+              "w-2 h-2 rounded-full shrink-0",
+              isConnectionFailed ? "bg-rose-500" :
+              isConnecting ? "bg-amber-400 animate-pulse" :
+              "bg-emerald-400"
+            )}
+            title={
+              isConnectionFailed ? "Gián đoạn mạng (NAT)" :
+              isConnecting ? "Đang thiết lập kết nối Relay" :
+              "Kết nối ổn định"
+            }
+          />
+        )}
         <span className="truncate">{name} {isLocal && '(Bạn)'}</span>
         {isTeacher ? (
           <span className="bg-purple-600 text-white px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0">
