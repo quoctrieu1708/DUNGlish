@@ -59,7 +59,7 @@ public class DatabaseConfig {
 
         String jdbcUrl = dbUrl.trim();
 
-        // If URL is in standard cloud URI format (postgres://, postgresql://, or mysql://)
+        // 1. If URL is in standard cloud URI format (postgres://, postgresql://, or mysql://)
         if (jdbcUrl.startsWith("postgres://") || jdbcUrl.startsWith("postgresql://") || jdbcUrl.startsWith("mysql://")) {
             try {
                 URI uri = new URI(jdbcUrl);
@@ -81,9 +81,10 @@ public class DatabaseConfig {
                     }
                 }
 
+                // Never target system schema 'sys' or 'mysql' or root '/'
                 String path = uri.getPath();
-                if (path == null || path.isBlank()) {
-                    path = "/etm_db";
+                if (path == null || path.isBlank() || path.equals("/") || path.equalsIgnoreCase("/sys") || path.equalsIgnoreCase("/mysql")) {
+                    path = "/test"; // Default database on TiDB Cloud Serverless with full user permissions
                 }
 
                 String query = uri.getQuery();
@@ -94,8 +95,6 @@ public class DatabaseConfig {
 
                 if (query != null && !query.isBlank()) {
                     formattedUrl.append("?").append(query);
-                } else if ("mysql".equals(driverPrefix)) {
-                    formattedUrl.append("?useSSL=true&verifyServerCertificate=true&serverTimezone=UTC");
                 }
 
                 jdbcUrl = formattedUrl.toString();
@@ -108,13 +107,44 @@ public class DatabaseConfig {
                 }
             }
         } else if (!jdbcUrl.startsWith("jdbc:")) {
-            // If user forgot 'jdbc:' prefix, auto-prepend it
+            // Auto-prepend 'jdbc:' prefix if omitted
             if (jdbcUrl.contains("postgres")) {
                 jdbcUrl = "jdbc:postgresql://" + jdbcUrl;
             } else {
                 jdbcUrl = "jdbc:mysql://" + jdbcUrl;
             }
             log.info("Auto-prepended jdbc prefix to: {}", jdbcUrl);
+        }
+
+        // 2. Prevent falling into MySQL/TiDB system schema 'sys' or empty path
+        if (jdbcUrl.contains("/sys?") || jdbcUrl.endsWith("/sys")) {
+            jdbcUrl = jdbcUrl.replace("/sys?", "/test?").replaceAll("/sys$", "/test");
+            log.info("Redirected away from system schema 'sys' to 'test'");
+        }
+        if (jdbcUrl.contains("/mysql?") || jdbcUrl.endsWith("/mysql")) {
+            jdbcUrl = jdbcUrl.replace("/mysql?", "/test?").replaceAll("/mysql$", "/test");
+            log.info("Redirected away from system schema 'mysql' to 'test'");
+        }
+        // If port has no database name specified (e.g. :4000? or :4000/ or :4000)
+        jdbcUrl = jdbcUrl.replaceAll(":(\\d+)/?\\?", ":$1/test?");
+        if (jdbcUrl.matches(".*:\\d+/?$")) {
+            jdbcUrl = jdbcUrl.replaceAll("/?$", "/test");
+        }
+
+        // 3. Ensure cloud compatibility parameters for MySQL / TiDB
+        if (jdbcUrl.startsWith("jdbc:mysql")) {
+            if (!jdbcUrl.contains("createDatabaseIfNotExist=")) {
+                jdbcUrl += (jdbcUrl.contains("?") ? "&" : "?") + "createDatabaseIfNotExist=true";
+            }
+            if (!jdbcUrl.contains("allowPublicKeyRetrieval=")) {
+                jdbcUrl += "&allowPublicKeyRetrieval=true";
+            }
+            if (!jdbcUrl.contains("useSSL=")) {
+                jdbcUrl += "&useSSL=true";
+            }
+            if (!jdbcUrl.contains("serverTimezone=")) {
+                jdbcUrl += "&serverTimezone=UTC";
+            }
         }
 
         HikariConfig config = new HikariConfig();
@@ -132,7 +162,7 @@ public class DatabaseConfig {
         config.setConnectionTimeout(20000);
         config.setMaxLifetime(1200000);
 
-        log.info("HikariDataSource initialized with JDBC URL: {}", jdbcUrl);
+        log.info("HikariDataSource initialized with sanitized JDBC URL: {}", jdbcUrl);
         return new HikariDataSource(config);
     }
 }
