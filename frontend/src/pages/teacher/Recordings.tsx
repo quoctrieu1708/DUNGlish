@@ -185,21 +185,29 @@ const TeacherRecordings = () => {
           size="lg"
         >
           <div className="space-y-4">
-            <div className="bg-black rounded-xl overflow-hidden aspect-video flex items-center justify-center">
+            <div className="bg-black rounded-xl overflow-hidden aspect-video flex items-center justify-center shadow-inner">
               <video
                 controls
                 autoPlay
+                preload="metadata"
+                playsInline
                 className="w-full h-full"
                 src={recordingApi.getRecordingStreamUrl(playingRecording.id)}
               >
                 Trình duyệt của bạn không hỗ trợ phát video.
               </video>
             </div>
-            <div className="flex items-center justify-between text-sm text-slate-500">
-              <span>Ngày tạo: {new Date(playingRecording.createdAt).toLocaleString('vi-VN')}</span>
-              {playingRecording.fileSize && (
-                <span>Kích thước: {(playingRecording.fileSize / 1024 / 1024).toFixed(1)} MB</span>
-              )}
+            <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
+              <span>Ngày tạo: {new Date(playingRecording.createdAt).toLocaleString('vi-VN')} {playingRecording.fileSize ? `• ${(playingRecording.fileSize / 1024 / 1024).toFixed(1)} MB` : ''}</span>
+              <a
+                href={recordingApi.getRecordingStreamUrl(playingRecording.id)}
+                download={`recording-${playingRecording.id}.webm`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-purple-600 hover:text-purple-700 font-semibold underline shrink-0"
+              >
+                Tải video xuống
+              </a>
             </div>
           </div>
         </Modal>

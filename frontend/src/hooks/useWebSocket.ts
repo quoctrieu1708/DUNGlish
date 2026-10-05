@@ -18,10 +18,18 @@ export const useWebSocket = (topic?: string, onMessage?: (message: any) => void)
     if (!token) return;
 
     const getWsEndpoint = (): string => {
-      const wsEnv = import.meta.env.VITE_WS_URL;
-      if (wsEnv) return wsEnv;
-      const apiEnv = import.meta.env.VITE_API_URL;
+      let wsEnv = (import.meta.env.VITE_WS_URL || '').trim();
+      if (wsEnv) {
+        if (!wsEnv.startsWith('http://') && !wsEnv.startsWith('https://') && !wsEnv.startsWith('/')) {
+          wsEnv = `https://${wsEnv}`;
+        }
+        return wsEnv;
+      }
+      let apiEnv = (import.meta.env.VITE_API_URL || '').trim();
       if (apiEnv) {
+        if (!apiEnv.startsWith('http://') && !apiEnv.startsWith('https://') && !apiEnv.startsWith('/')) {
+          apiEnv = `https://${apiEnv}`;
+        }
         const clean = apiEnv.replace(/\/api\/?$/, '');
         return `${clean}/ws`;
       }

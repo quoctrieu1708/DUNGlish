@@ -44,6 +44,7 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
   const [isScreenSharing, setIsScreenSharing] = useState(false);
   const [isHandRaised, setIsHandRaised] = useState(false);
   const [remoteWhiteboardData, setRemoteWhiteboardData] = useState<any>(null);
+  const [isMediaReady, setIsMediaReady] = useState(false);
 
   // Device IDs state
   const [selectedAudioInputId, setSelectedAudioInputId] = useState<string>(() => localStorage.getItem('webrtc_pref_audio') || '');
@@ -251,36 +252,54 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
       });
     };
 
-    // Attach local media stream
-    const activeStream = localStreamRef.current || localStream;
-    if (activeStream) {
-      activeStream.getTracks().forEach(track => {
-        try {
-          pc.addTrack(track, activeStream);
-        } catch (e) {
-          console.warn('[WebRTC] Error adding local track to peer connection:', e);
-        }
-      });
-    }
-
-    // Attach active screen share if present
-    const activeScreen = screenStreamRef.current || screenStream;
-    if (activeScreen) {
-      activeScreen.getTracks().forEach(track => {
-        try {
-          pc.addTrack(track, activeScreen);
-        } catch (e) {
-          console.warn('[WebRTC] Error adding screen track to peer connection:', e);
-        }
-      });
-    }
+    // Attach local media tracks to peer connection safely
+    attachTracksToPeer(pc);
 
     peerConnections.current[peerId] = pc;
     return pc;
   };
 
+  // Helper to ensure all local media tracks are attached to an RTCPeerConnection
+  const attachTracksToPeer = (pc: RTCPeerConnection) => {
+    const stream = localStreamRef.current || localStream;
+    if (stream) {
+      const senders = pc.getSenders();
+      stream.getTracks().forEach(track => {
+        const alreadyHas = senders.some(s => s.track && s.track.id === track.id);
+        if (!alreadyHas) {
+          const sameKind = senders.find(s => s.track && s.track.kind === track.kind);
+          if (sameKind) {
+            sameKind.replaceTrack(track).catch(console.warn);
+          } else {
+            try {
+              pc.addTrack(track, stream);
+            } catch (e) {
+              console.warn('[WebRTC] Error adding local track:', e);
+            }
+          }
+        }
+      });
+    }
+
+    const screen = screenStreamRef.current || screenStream;
+    if (screen) {
+      const senders = pc.getSenders();
+      screen.getTracks().forEach(track => {
+        const alreadyHas = senders.some(s => s.track && s.track.id === track.id);
+        if (!alreadyHas) {
+          try {
+            pc.addTrack(track, screen);
+          } catch (e) {
+            console.warn('[WebRTC] Error adding screen track:', e);
+          }
+        }
+      });
+    }
+  };
+
   const handlePeerJoin = async (peerId: string) => {
     const pc = getOrCreatePeerConnection(peerId);
+    attachTracksToPeer(pc);
     try {
       const offer = await pc.createOffer({
         offerToReceiveAudio: true,
@@ -307,6 +326,7 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     }
 
     const pc = getOrCreatePeerConnection(peerId);
+    attachTracksToPeer(pc);
     try {
       await pc.setRemoteDescription(new RTCSessionDescription(sdp));
       await processQueuedIceCandidates(peerId, pc);
@@ -525,6 +545,11 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
         if (!isCancelled) {
           localStreamRef.current = activeStream;
           setLocalStream(activeStream);
+          Object.values(peerConnections.current).forEach(pc => {
+            if (pc.signalingState !== 'closed') {
+              attachTracksToPeer(pc);
+            }
+          });
         }
       } catch (err1) {
         console.warn('[WebRTC] Preferred media constraints failed, fallback to default audio/video...', err1);
@@ -533,6 +558,11 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
           if (!isCancelled) {
             localStreamRef.current = activeStream;
             setLocalStream(activeStream);
+            Object.values(peerConnections.current).forEach(pc => {
+              if (pc.signalingState !== 'closed') {
+                attachTracksToPeer(pc);
+              }
+            });
           }
         } catch (err2) {
           console.warn('[WebRTC] Video failed, fallback to audio only...', err2);
@@ -544,6 +574,11 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
               localStreamRef.current = activeStream;
               setLocalStream(activeStream);
               setIsCamOn(false);
+              Object.values(peerConnections.current).forEach(pc => {
+                if (pc.signalingState !== 'closed') {
+                  attachTracksToPeer(pc);
+                }
+              });
             }
           } catch (err3) {
             console.warn('[WebRTC] No media devices accessible, continuing in receive-only mode:', err3);
@@ -552,6 +587,10 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
               setIsMicOn(false);
             }
           }
+        }
+      } finally {
+        if (!isCancelled) {
+          setIsMediaReady(true);
         }
       }
     };
@@ -569,9 +608,9 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     };
   }, [roomId, userId]);
 
-  // Announce JOIN when WebSocket is connected
+  // Announce JOIN when WebSocket is connected AND media initialization has completed
   useEffect(() => {
-    if (isConnected && roomId && userId) {
+    if (isConnected && isMediaReady && roomId && userId) {
       sendMessage(`/app/room/${roomId}/signal`, { 
         type: 'JOIN', 
         senderId: userId,
@@ -579,7 +618,7 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
         senderRole: userRole
       });
     }
-  }, [isConnected, roomId, userId, userName, userRole, sendMessage]);
+  }, [isConnected, isMediaReady, roomId, userId, userName, userRole, sendMessage]);
 
   // Periodic peer state sync
   useEffect(() => {

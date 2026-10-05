@@ -6,6 +6,7 @@ interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   footer?: React.ReactNode;
   headerGradient?: string;
   hoverEffect?: boolean;
+  noPadding?: boolean;
 }
 
 export const Card: React.FC<CardProps> = ({
@@ -15,8 +16,11 @@ export const Card: React.FC<CardProps> = ({
   footer,
   headerGradient,
   hoverEffect,
+  noPadding,
   ...props
 }) => {
+  const hasCustomPadding = noPadding || /(^|\s)p[xytrbl]?-/.test(className || '');
+
   return (
     <div 
       className={cn(
@@ -34,9 +38,11 @@ export const Card: React.FC<CardProps> = ({
           {header}
         </div>
       )}
-      <div className="p-6">
-        {children}
-      </div>
+      {hasCustomPadding ? children : (
+        <div className="p-6">
+          {children}
+        </div>
+      )}
       {footer && (
         <div className="px-6 py-4 border-t border-slate-100 bg-slate-50">
           {footer}

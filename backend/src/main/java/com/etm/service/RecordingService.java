@@ -143,31 +143,37 @@ public class RecordingService {
             mediaType = MediaType.parseMediaType("video/webm");
         }
 
-        long chunkSize = 1024 * 1024; // 1MB chunk size
+        long chunkSize = 2 * 1024 * 1024; // 2MB chunk size
         ResourceRegion region;
 
         if (rangeHeader != null && rangeHeader.startsWith("bytes=")) {
-            List<HttpRange> ranges = HttpRange.parseRanges(rangeHeader);
-            if (!ranges.isEmpty()) {
-                HttpRange range = ranges.get(0);
-                long start = range.getRangeStart(contentLength);
-                long end = range.getRangeEnd(contentLength);
-                long rangeLength = Math.min(chunkSize, end - start + 1);
-                region = new ResourceRegion(videoResource, start, rangeLength);
+            try {
+                List<HttpRange> ranges = HttpRange.parseRanges(rangeHeader);
+                if (!ranges.isEmpty()) {
+                    HttpRange range = ranges.get(0);
+                    long start = range.getRangeStart(contentLength);
+                    long end = range.getRangeEnd(contentLength);
+                    long rangeLength = Math.min(chunkSize, end - start + 1);
+                    region = new ResourceRegion(videoResource, start, rangeLength);
 
-                return ResponseEntity.status(HttpStatus.PARTIAL_CONTENT)
-                        .header("Accept-Ranges", "bytes")
-                        .header("Content-Range", String.format("bytes %d-%d/%d", start, start + rangeLength - 1, contentLength))
-                        .contentType(mediaType)
-                        .body(region);
+                    return ResponseEntity.status(HttpStatus.PARTIAL_CONTENT)
+                            .header(HttpHeaders.ACCEPT_RANGES, "bytes")
+                            .header(HttpHeaders.CONTENT_RANGE, String.format("bytes %d-%d/%d", start, start + rangeLength - 1, contentLength))
+                            .header(HttpHeaders.CONTENT_LENGTH, String.valueOf(rangeLength))
+                            .contentType(mediaType)
+                            .body(region);
+                }
+            } catch (Exception e) {
+                // In case of invalid range header, fall through to default initial chunk
             }
         }
 
         long rangeLength = Math.min(chunkSize, contentLength);
         region = new ResourceRegion(videoResource, 0, rangeLength);
         return ResponseEntity.status(HttpStatus.PARTIAL_CONTENT)
-                .header("Accept-Ranges", "bytes")
-                .header("Content-Range", String.format("bytes 0-%d/%d", rangeLength - 1, contentLength))
+                .header(HttpHeaders.ACCEPT_RANGES, "bytes")
+                .header(HttpHeaders.CONTENT_RANGE, String.format("bytes 0-%d/%d", rangeLength - 1, contentLength))
+                .header(HttpHeaders.CONTENT_LENGTH, String.valueOf(rangeLength))
                 .contentType(mediaType)
                 .body(region);
     }

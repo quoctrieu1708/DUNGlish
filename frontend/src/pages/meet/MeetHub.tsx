@@ -393,10 +393,10 @@ const MeetHub = () => {
       </div>
 
       {/* 2. Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200">
+      <div className="flex items-center gap-2 border-b border-slate-200 overflow-x-auto scrollbar-hide whitespace-nowrap pb-px">
         <button
           onClick={() => setActiveTab('schedules')}
-          className={`pb-3.5 px-4 text-sm font-semibold border-b-2 transition-all flex items-center gap-2 ${activeTab === 'schedules' ? 'border-primary-600 text-primary-600' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+          className={`pb-3.5 px-4 text-sm font-semibold border-b-2 transition-all shrink-0 flex items-center gap-2 ${activeTab === 'schedules' ? 'border-primary-600 text-primary-600' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
         >
           <Calendar className="w-4 h-4" />
           <span>Lịch học trực tuyến</span>
@@ -409,7 +409,7 @@ const MeetHub = () => {
 
         <button
           onClick={() => setActiveTab('classes')}
-          className={`pb-3.5 px-4 text-sm font-semibold border-b-2 transition-all flex items-center gap-2 ${activeTab === 'classes' ? 'border-primary-600 text-primary-600' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+          className={`pb-3.5 px-4 text-sm font-semibold border-b-2 transition-all shrink-0 flex items-center gap-2 ${activeTab === 'classes' ? 'border-primary-600 text-primary-600' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
         >
           <Presentation className="w-4 h-4" />
           <span>Phòng Meet theo lớp ({classes.length})</span>
@@ -417,7 +417,7 @@ const MeetHub = () => {
 
         <button
           onClick={() => setActiveTab('recordings')}
-          className={`pb-3.5 px-4 text-sm font-semibold border-b-2 transition-all flex items-center gap-2 ${activeTab === 'recordings' ? 'border-primary-600 text-primary-600' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+          className={`pb-3.5 px-4 text-sm font-semibold border-b-2 transition-all shrink-0 flex items-center gap-2 ${activeTab === 'recordings' ? 'border-primary-600 text-primary-600' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
         >
           <Play className="w-4 h-4" />
           <span>Bản ghi bài học</span>
@@ -821,17 +821,29 @@ const MeetHub = () => {
           size="lg"
         >
           <div className="space-y-4">
-            <div className="aspect-video bg-black rounded-xl overflow-hidden shadow-inner">
+            <div className="aspect-video bg-black rounded-xl overflow-hidden shadow-inner flex items-center justify-center">
               <video
                 controls
                 autoPlay
+                preload="metadata"
+                playsInline
                 className="w-full h-full"
                 src={recordingApi.getRecordingStreamUrl(selectedRecording.id)}
-              />
+              >
+                Trình duyệt không hỗ trợ phát video.
+              </video>
             </div>
-            <div className="text-xs text-slate-500 flex items-center justify-between">
-              <span>Lớp: {selectedRecording.classroomName}</span>
-              <span>Ngày ghi: {new Date(selectedRecording.recordedAt || selectedRecording.createdAt).toLocaleString('vi-VN')}</span>
+            <div className="text-xs text-slate-500 flex items-center justify-between pt-1">
+              <span>Lớp: {selectedRecording.classroomName || 'Phòng Meet'} • Ngày ghi: {new Date(selectedRecording.recordedAt || selectedRecording.createdAt).toLocaleString('vi-VN')}</span>
+              <a
+                href={recordingApi.getRecordingStreamUrl(selectedRecording.id)}
+                download={`recording-${selectedRecording.id}.webm`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-primary-600 hover:text-primary-700 font-semibold underline shrink-0"
+              >
+                Tải video xuống
+              </a>
             </div>
           </div>
         </Modal>

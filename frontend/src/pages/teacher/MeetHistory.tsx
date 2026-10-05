@@ -179,18 +179,18 @@ export const MeetHistory: React.FC = () => {
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           placeholder="Tìm kiếm theo tên bài học, lớp học, mã phòng hoặc ghi chú..."
-          className="w-full bg-white border border-slate-200 rounded-2xl pl-10 pr-4 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-400 shadow-sm"
+          className="w-full bg-white border border-slate-200 rounded-2xl pl-10 pr-4 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-400 shadow-sm"
         />
       </div>
 
       {/* Sessions Grid */}
       {isLoading ? (
         <div className="flex justify-center items-center h-64">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-rose-500"></div>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600"></div>
         </div>
       ) : filteredSessions.length === 0 ? (
         <Card className="flex flex-col items-center justify-center p-12 text-center border-dashed border-2 bg-slate-50/50">
-          <div className="w-16 h-16 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mb-4">
+          <div className="w-16 h-16 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center mb-4">
             <Calendar className="w-8 h-8" />
           </div>
           <h3 className="text-lg font-bold text-slate-800 mb-1">Chưa có lịch sử buổi Meet nào</h3>
@@ -203,12 +203,12 @@ export const MeetHistory: React.FC = () => {
           {filteredSessions.map((session) => (
             <Card 
               key={session.id} 
-              className="p-5 flex flex-col justify-between hover:shadow-lg transition-all border border-slate-200/90 rounded-2xl group"
+              className="p-5 flex flex-col justify-between hover:shadow-lg transition-all border border-slate-200/90 rounded-2xl group h-full"
             >
-              <div className="space-y-3">
+              <div className="space-y-3 min-w-0">
                 {/* Badges row */}
-                <div className="flex items-center justify-between gap-2">
-                  <Badge variant="default" className="text-xs bg-rose-50 text-rose-700 border-rose-200 font-semibold truncate max-w-[160px]">
+                <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0">
+                  <Badge variant="default" className="text-xs bg-purple-50 text-purple-700 border-purple-200 font-semibold truncate max-w-[150px]">
                     {session.classroomName || 'Phòng Meet trực tuyến'}
                   </Badge>
                   <span className="text-[11px] font-medium text-slate-500 shrink-0">
@@ -217,8 +217,8 @@ export const MeetHistory: React.FC = () => {
                 </div>
 
                 {/* Title */}
-                <div>
-                  <h3 className="font-bold text-slate-900 text-sm line-clamp-2 group-hover:text-rose-600 transition-colors">
+                <div className="min-w-0">
+                  <h3 className="font-bold text-slate-900 text-sm line-clamp-2 group-hover:text-purple-600 transition-colors">
                     {session.title}
                   </h3>
                   {session.lessonTitle && (
@@ -228,11 +228,11 @@ export const MeetHistory: React.FC = () => {
 
                 {/* Stat pills */}
                 <div className="grid grid-cols-2 gap-2 pt-1 text-xs text-slate-600">
-                  <div className="flex items-center gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-100">
+                  <div className="flex items-center gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-100 min-w-0">
                     <Clock className="w-3.5 h-3.5 text-sky-500 shrink-0" />
                     <span className="truncate">{formatDuration(session.durationSeconds)}</span>
                   </div>
-                  <div className="flex items-center gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-100">
+                  <div className="flex items-center gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-100 min-w-0">
                     <Users className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                     <span className="truncate">{session.participantCount || 0} học viên</span>
                   </div>
@@ -249,14 +249,14 @@ export const MeetHistory: React.FC = () => {
 
               {/* Card Footer action button */}
               <div className="pt-4 mt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                <span className="text-[11px] font-mono text-slate-400">
+                <span className="text-[11px] font-mono text-slate-400 truncate max-w-[120px]">
                   Phòng: {session.roomId}
                 </span>
 
                 <Button
                   size="sm"
                   onClick={() => handleOpenDetail(session.id)}
-                  className="rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 text-white font-medium text-xs gap-1.5 shadow-sm"
+                  className="rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-medium text-xs gap-1.5 shadow-sm shrink-0"
                 >
                   <span>Xem chi tiết</span>
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -298,17 +298,17 @@ export const MeetHistory: React.FC = () => {
                 </div>
                 <div>
                   <p className="text-slate-400 text-[11px]">Học viên</p>
-                  <p className="font-bold text-rose-600">{sessionDetail.attendances?.length || sessionDetail.participantCount || 0} người</p>
+                  <p className="font-bold text-purple-600">{sessionDetail.attendances?.length || sessionDetail.participantCount || 0} người</p>
                 </div>
               </div>
 
               {/* Navigation Tabs inside Modal */}
-              <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2">
+              <div className="flex items-center gap-2 border-b border-slate-200 pb-2 overflow-x-auto scrollbar-hide whitespace-nowrap">
                 <button
                   onClick={() => setDetailTab('attendance')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors shrink-0 ${
                     detailTab === 'attendance'
-                      ? 'bg-rose-500 text-white shadow-xs'
+                      ? 'bg-purple-600 text-white shadow-xs'
                       : 'text-slate-600 hover:bg-slate-100'
                   }`}
                 >
@@ -318,9 +318,9 @@ export const MeetHistory: React.FC = () => {
 
                 <button
                   onClick={() => setDetailTab('chat')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors shrink-0 ${
                     detailTab === 'chat'
-                      ? 'bg-rose-500 text-white shadow-xs'
+                      ? 'bg-purple-600 text-white shadow-xs'
                       : 'text-slate-600 hover:bg-slate-100'
                   }`}
                 >
@@ -330,9 +330,9 @@ export const MeetHistory: React.FC = () => {
 
                 <button
                   onClick={() => setDetailTab('notes')}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors shrink-0 ${
                     detailTab === 'notes'
-                      ? 'bg-rose-500 text-white shadow-xs'
+                      ? 'bg-purple-600 text-white shadow-xs'
                       : 'text-slate-600 hover:bg-slate-100'
                   }`}
                 >
@@ -343,7 +343,7 @@ export const MeetHistory: React.FC = () => {
                 {sessionDetail.recordingId && (
                   <button
                     onClick={() => setDetailTab('recording')}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors shrink-0 ${
                       detailTab === 'recording'
                         ? 'bg-indigo-600 text-white shadow-sm'
                         : 'text-slate-600 hover:bg-slate-100'

@@ -102,17 +102,17 @@ const ProfilePage: React.FC = () => {
       case 'ADMIN':
         return {
           label: t('roles.admin'),
-          bg: 'bg-rose-100 text-rose-800 border-rose-200'
+          bg: 'bg-indigo-100 text-indigo-700 border-indigo-200'
         };
       case 'TEACHER':
         return {
           label: t('roles.teacher'),
-          bg: 'bg-pink-100 text-pink-800 border-pink-200'
+          bg: 'bg-purple-100 text-purple-700 border-purple-200'
         };
       default:
         return {
           label: t('roles.student'),
-          bg: 'bg-rose-50 text-rose-700 border-rose-200'
+          bg: 'bg-slate-100 text-slate-700 border-slate-200'
         };
     }
   };
@@ -123,11 +123,11 @@ const ProfilePage: React.FC = () => {
   return (
     <div className="max-w-5xl mx-auto space-y-6">
       {/* Profile Header Banner */}
-      <div className="relative rounded-2xl overflow-hidden bg-white border border-rose-100 shadow-sm">
-        <div className="h-32 sm:h-44 bg-gradient-to-r from-rose-400 via-pink-400 to-rose-300"></div>
+      <div className="relative rounded-2xl overflow-hidden bg-white border border-slate-200 shadow-sm">
+        <div className="h-32 sm:h-44 bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-500"></div>
         <div className="px-6 pb-6 pt-0 sm:pt-2 flex flex-col sm:flex-row items-center sm:items-end gap-5 -mt-16 sm:-mt-20">
           <div className="relative">
-            <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl bg-gradient-to-tr from-rose-500 to-pink-500 border-4 border-white shadow-md flex items-center justify-center text-white text-4xl sm:text-5xl font-bold">
+            <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 border-4 border-white shadow-md flex items-center justify-center text-white text-4xl sm:text-5xl font-bold">
               {userInitial}
             </div>
           </div>
@@ -158,13 +158,13 @@ const ProfilePage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Navigation / Summary */}
         <div className="lg:col-span-4 space-y-4">
-          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-rose-100 shadow-sm space-y-2">
+          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-2">
             <button
               onClick={() => setActiveTab('info')}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-colors text-left ${
                 activeTab === 'info'
-                  ? 'bg-rose-500 text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-rose-50 hover:text-rose-600'
+                  ? 'bg-purple-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:bg-purple-50 hover:text-purple-600'
               }`}
             >
               <UserIcon className="w-5 h-5 flex-shrink-0" />
@@ -175,8 +175,8 @@ const ProfilePage: React.FC = () => {
               onClick={() => setActiveTab('password')}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm transition-colors text-left ${
                 activeTab === 'password'
-                  ? 'bg-rose-500 text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-rose-50 hover:text-rose-600'
+                  ? 'bg-purple-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:bg-purple-50 hover:text-purple-600'
               }`}
             >
               <KeyRound className="w-5 h-5 flex-shrink-0" />
@@ -185,9 +185,9 @@ const ProfilePage: React.FC = () => {
           </div>
 
           {/* Quick Account Information Card */}
-          <div className="bg-white rounded-2xl p-5 border border-rose-100 shadow-sm space-y-4">
+          <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
             <h3 className="font-semibold text-slate-800 text-sm flex items-center gap-2">
-              <Shield className="w-4 h-4 text-rose-500" />
+              <Shield className="w-4 h-4 text-purple-600" />
               Thông tin hệ thống
             </h3>
             
@@ -198,7 +198,7 @@ const ProfilePage: React.FC = () => {
               </div>
               <div className="flex justify-between items-center py-2 border-b border-slate-100">
                 <span className="text-slate-500">{t('profile.role')}</span>
-                <span className="font-medium text-rose-600">{roleInfo.label}</span>
+                <span className="font-medium text-purple-600">{roleInfo.label}</span>
               </div>
               <div className="flex justify-between items-center py-2 border-b border-slate-100">
                 <span className="text-slate-500">Trạng thái</span>
@@ -218,10 +218,10 @@ const ProfilePage: React.FC = () => {
         {/* Right Form Container */}
         <div className="lg:col-span-8">
           {activeTab === 'info' ? (
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-rose-100 shadow-sm space-y-6">
+            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
               <div>
                 <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-                  <UserIcon className="w-5 h-5 text-rose-500" />
+                  <UserIcon className="w-5 h-5 text-purple-600" />
                   {t('profile.personalInfo')}
                 </h2>
                 <p className="text-sm text-slate-500 mt-1">
@@ -256,7 +256,7 @@ const ProfilePage: React.FC = () => {
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Nguyễn Văn A"
-                      className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-100 text-sm text-slate-800 transition-all"
+                      className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-100 text-sm text-slate-800 transition-all"
                     />
                   </div>
                 </div>
@@ -272,7 +272,7 @@ const ProfilePage: React.FC = () => {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="email@example.com"
-                      className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-100 text-sm text-slate-800 transition-all"
+                      className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-100 text-sm text-slate-800 transition-all"
                     />
                   </div>
                 </div>
@@ -288,7 +288,7 @@ const ProfilePage: React.FC = () => {
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="0912345678"
-                      className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-100 text-sm text-slate-800 transition-all"
+                      className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-100 text-sm text-slate-800 transition-all"
                     />
                   </div>
                 </div>
@@ -297,7 +297,7 @@ const ProfilePage: React.FC = () => {
                   <button
                     type="submit"
                     disabled={infoLoading}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl font-medium text-sm text-white bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 shadow-sm transition-all disabled:opacity-50"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl font-medium text-sm text-white bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 shadow-md shadow-purple-600/20 transition-all disabled:opacity-50"
                   >
                     <Save className="w-4 h-4" />
                     {infoLoading ? t('common.loading') : t('profile.saveChanges')}
@@ -306,10 +306,10 @@ const ProfilePage: React.FC = () => {
               </form>
             </div>
           ) : (
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-rose-100 shadow-sm space-y-6">
+            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
               <div>
                 <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-                  <KeyRound className="w-5 h-5 text-rose-500" />
+                  <KeyRound className="w-5 h-5 text-purple-600" />
                   {t('profile.changePassword')}
                 </h2>
                 <p className="text-sm text-slate-500 mt-1">
@@ -344,7 +344,7 @@ const ProfilePage: React.FC = () => {
                       value={currentPassword}
                       onChange={(e) => setCurrentPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full pl-11 pr-11 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-100 text-sm text-slate-800 transition-all"
+                      className="w-full pl-11 pr-11 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-100 text-sm text-slate-800 transition-all"
                     />
                     <button
                       type="button"
@@ -368,7 +368,7 @@ const ProfilePage: React.FC = () => {
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full pl-11 pr-11 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-100 text-sm text-slate-800 transition-all"
+                      className="w-full pl-11 pr-11 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-100 text-sm text-slate-800 transition-all"
                     />
                     <button
                       type="button"
@@ -393,7 +393,7 @@ const ProfilePage: React.FC = () => {
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full pl-11 pr-11 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-100 text-sm text-slate-800 transition-all"
+                      className="w-full pl-11 pr-11 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-100 text-sm text-slate-800 transition-all"
                     />
                     <button
                       type="button"
@@ -409,7 +409,7 @@ const ProfilePage: React.FC = () => {
                   <button
                     type="submit"
                     disabled={pwdLoading}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl font-medium text-sm text-white bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 shadow-sm transition-all disabled:opacity-50"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl font-medium text-sm text-white bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 shadow-md shadow-purple-600/20 transition-all disabled:opacity-50"
                   >
                     <KeyRound className="w-4 h-4" />
                     {pwdLoading ? t('common.loading') : t('profile.updatePassword')}

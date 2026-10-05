@@ -2,8 +2,11 @@ import axios from 'axios';
 import { useAuthStore } from '../store/authStore';
 
 const getBaseUrl = (): string => {
-  const envUrl = import.meta.env.VITE_API_URL;
+  let envUrl = (import.meta.env.VITE_API_URL || '').trim();
   if (!envUrl) return '/api';
+  if (!envUrl.startsWith('http://') && !envUrl.startsWith('https://') && !envUrl.startsWith('/')) {
+    envUrl = `https://${envUrl}`;
+  }
   return envUrl.endsWith('/api') ? envUrl : `${envUrl.replace(/\/$/, '')}/api`;
 };
 
