@@ -183,6 +183,8 @@ class ClassroomServiceTest {
 
     @Test
     void testRemoveStudent() {
+        Classroom classroom = Classroom.builder().id(1L).build();
+        when(classroomRepository.findById(1L)).thenReturn(Optional.of(classroom));
         ClassEnrollment enrollment = ClassEnrollment.builder().id(1L).status(EnrollmentStatus.ACTIVE).build();
         when(enrollmentRepository.findByClassroomIdAndStudentId(1L, 2L)).thenReturn(Optional.of(enrollment));
 

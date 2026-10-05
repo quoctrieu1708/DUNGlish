@@ -9,6 +9,7 @@ import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
+import { RecordingPlayerModal } from '../../components/recording/RecordingPlayerModal';
 import { 
   Video, Plus, Keyboard, Calendar, Link, Check, 
   Users, Clock, Radio, Copy, ExternalLink, Mic, 
@@ -813,41 +814,11 @@ const MeetHub = () => {
       </Modal>
 
       {/* MODAL: Video Player for Recordings */}
-      {selectedRecording && (
-        <Modal
-          isOpen={true}
-          onClose={() => setSelectedRecording(null)}
-          title={selectedRecording.title}
-          size="lg"
-        >
-          <div className="space-y-4">
-            <div className="aspect-video bg-black rounded-xl overflow-hidden shadow-inner flex items-center justify-center">
-              <video
-                controls
-                autoPlay
-                preload="metadata"
-                playsInline
-                className="w-full h-full"
-                src={recordingApi.getRecordingStreamUrl(selectedRecording.id)}
-              >
-                Trình duyệt không hỗ trợ phát video.
-              </video>
-            </div>
-            <div className="text-xs text-slate-500 flex items-center justify-between pt-1">
-              <span>Lớp: {selectedRecording.classroomName || 'Phòng Meet'} • Ngày ghi: {new Date(selectedRecording.recordedAt || selectedRecording.createdAt).toLocaleString('vi-VN')}</span>
-              <a
-                href={recordingApi.getRecordingStreamUrl(selectedRecording.id)}
-                download={`recording-${selectedRecording.id}.webm`}
-                target="_blank"
-                rel="noreferrer"
-                className="text-primary-600 hover:text-primary-700 font-semibold underline shrink-0"
-              >
-                Tải video xuống
-              </a>
-            </div>
-          </div>
-        </Modal>
-      )}
+      <RecordingPlayerModal
+        isOpen={!!selectedRecording}
+        recording={selectedRecording}
+        onClose={() => setSelectedRecording(null)}
+      />
 
     </div>
   );

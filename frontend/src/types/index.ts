@@ -86,17 +86,19 @@ export interface GradeSubmissionRequest { answers: GradeAnswerRequest[]; teacher
 
 export interface Recording {
   id: number;
-  scheduleId: number;
-  classroomId: number;
+  scheduleId?: number;
+  classroomId?: number;
   classroomName?: string;
   lessonTitle?: string;
   title: string;
   description?: string;
   originalFileName?: string;
+  fileName?: string;
   durationSeconds?: number;
   fileSize?: number;
   recordedAt?: string;
   createdAt: string;
+  streamUrl?: string;
 }
 
 export type { MeetSession, SaveMeetSessionRequest } from '../api/meetSessionApi';

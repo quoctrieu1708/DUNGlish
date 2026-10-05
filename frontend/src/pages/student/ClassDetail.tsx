@@ -7,6 +7,7 @@ import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
+import { RecordingPlayerModal } from '../../components/recording/RecordingPlayerModal';
 import { classApi } from '../../api/classApi';
 import { lessonApi } from '../../api/lessonApi';
 import { examApi } from '../../api/examApi';
@@ -318,27 +319,11 @@ const StudentClassDetail = () => {
       <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
 
       {/* Video Player Modal */}
-      {playingRecording && (
-        <Modal
-          isOpen={true}
-          onClose={() => setPlayingRecording(null)}
-          title={playingRecording.title}
-          size="lg"
-        >
-          <div className="space-y-4">
-            <div className="bg-black rounded-xl overflow-hidden aspect-video flex items-center justify-center">
-              <video
-                controls
-                autoPlay
-                className="w-full h-full"
-                src={recordingApi.getRecordingStreamUrl(playingRecording.id)}
-              >
-                Trình duyệt của bạn không hỗ trợ phát video.
-              </video>
-            </div>
-          </div>
-        </Modal>
-      )}
+      <RecordingPlayerModal
+        isOpen={!!playingRecording}
+        recording={playingRecording}
+        onClose={() => setPlayingRecording(null)}
+      />
     </div>
   );
 };

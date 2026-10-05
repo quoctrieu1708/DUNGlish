@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Video, Trash2, Play, AlertCircle, Film, X } from 'lucide-react';
+import { Video, Trash2, Play, AlertCircle, Film } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
-import { Modal } from '../../components/ui/Modal';
+import { RecordingPlayerModal } from '../../components/recording/RecordingPlayerModal';
 import { recordingApi, Recording } from '../../api/recordingApi';
 import { classApi } from '../../api/classApi';
 import { Classroom } from '../../types';
@@ -177,41 +177,11 @@ const TeacherRecordings = () => {
       )}
 
       {/* Video Player Modal */}
-      {playingRecording && (
-        <Modal
-          isOpen={true}
-          onClose={() => setPlayingRecording(null)}
-          title={playingRecording.title}
-          size="lg"
-        >
-          <div className="space-y-4">
-            <div className="bg-black rounded-xl overflow-hidden aspect-video flex items-center justify-center shadow-inner">
-              <video
-                controls
-                autoPlay
-                preload="metadata"
-                playsInline
-                className="w-full h-full"
-                src={recordingApi.getRecordingStreamUrl(playingRecording.id)}
-              >
-                Trình duyệt của bạn không hỗ trợ phát video.
-              </video>
-            </div>
-            <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
-              <span>Ngày tạo: {new Date(playingRecording.createdAt).toLocaleString('vi-VN')} {playingRecording.fileSize ? `• ${(playingRecording.fileSize / 1024 / 1024).toFixed(1)} MB` : ''}</span>
-              <a
-                href={recordingApi.getRecordingStreamUrl(playingRecording.id)}
-                download={`recording-${playingRecording.id}.webm`}
-                target="_blank"
-                rel="noreferrer"
-                className="text-purple-600 hover:text-purple-700 font-semibold underline shrink-0"
-              >
-                Tải video xuống
-              </a>
-            </div>
-          </div>
-        </Modal>
-      )}
+      <RecordingPlayerModal
+        isOpen={!!playingRecording}
+        recording={playingRecording}
+        onClose={() => setPlayingRecording(null)}
+      />
     </div>
   );
 };

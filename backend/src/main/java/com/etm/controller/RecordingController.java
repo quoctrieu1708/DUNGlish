@@ -41,10 +41,16 @@ public class RecordingController {
     }
 
     @GetMapping("/recordings/stream/{id}")
-    public ResponseEntity<ResourceRegion> streamRecording(
+    public ResponseEntity<?> streamRecording(
             @PathVariable Long id,
             @RequestHeader(value = "Range", required = false) String rangeHeader) throws IOException {
         return recordingService.getVideoStream(id, rangeHeader);
+    }
+
+    @GetMapping("/recordings/download/{id}")
+    public ResponseEntity<org.springframework.core.io.Resource> downloadRecording(
+            @PathVariable Long id) throws IOException {
+        return recordingService.downloadRecording(id);
     }
 
     @GetMapping("/classes/{classId}/recordings")

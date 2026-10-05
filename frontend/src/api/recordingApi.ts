@@ -3,14 +3,19 @@ import { PageResponse } from '../types';
 
 export interface Recording {
   id: number;
-  scheduleId: number;
-  classroomId: number;
+  scheduleId?: number;
+  classroomId?: number;
+  classroomName?: string;
+  lessonTitle?: string;
   title: string;
-  description: string;
-  originalFileName: string;
-  durationSeconds: number;
-  fileSize: number;
+  description?: string;
+  originalFileName?: string;
+  fileName?: string;
+  durationSeconds?: number;
+  fileSize?: number;
   createdAt: string;
+  recordedAt?: string;
+  streamUrl?: string;
 }
 
 export const recordingApi = {
@@ -47,7 +52,22 @@ export const recordingApi = {
   deleteRecording: async (id: number): Promise<void> => {
     await axiosInstance.delete(`/recordings/${id}`);
   },
-  getRecordingStreamUrl: (id: number): string => {
-    return `${axiosInstance.defaults.baseURL}/recordings/stream/${id}`;
+  getRecordingStreamUrl: (id: number, directStreamUrl?: string): string => {
+    if (directStreamUrl) {
+      if (typeof window !== 'undefined' && window.location.protocol === 'https:' && directStreamUrl.startsWith('http://')) {
+        return directStreamUrl.replace('http://', 'https://');
+      }
+      if (directStreamUrl.startsWith('http://') || directStreamUrl.startsWith('https://')) {
+        return directStreamUrl;
+      }
+    }
+    const base = axiosInstance.defaults.baseURL || '/api';
+    const cleanBase = base.replace(/\/$/, '');
+    return `${cleanBase}/recordings/stream/${id}`;
+  },
+  getRecordingDownloadUrl: (id: number): string => {
+    const base = axiosInstance.defaults.baseURL || '/api';
+    const cleanBase = base.replace(/\/$/, '');
+    return `${cleanBase}/recordings/download/${id}`;
   }
 };

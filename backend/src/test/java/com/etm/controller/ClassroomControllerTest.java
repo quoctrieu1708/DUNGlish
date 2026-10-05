@@ -10,6 +10,7 @@ import com.etm.model.User;
 import com.etm.repository.UserRepository;
 import com.etm.service.ClassroomService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -44,6 +45,12 @@ class ClassroomControllerTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @BeforeEach
+    void setUp() {
+        User admin = User.builder().id(1L).username("admin").role(Role.ADMIN).build();
+        when(userRepository.findByUsername(any())).thenReturn(Optional.of(admin));
+    }
 
     @Test
     @WithMockUser(roles = "ADMIN")

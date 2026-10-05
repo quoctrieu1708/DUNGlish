@@ -131,21 +131,35 @@ public class RecordingService {
         return mapToResponse(recording);
     }
 
-    public ResponseEntity<ResourceRegion> getVideoStream(Long id, String rangeHeader) throws IOException {
+    public ResponseEntity<?> getVideoStream(Long id, String rangeHeader) throws IOException {
         Recording recording = recordingRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Recording not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Bản ghi bài học không tồn tại với ID: " + id));
 
-        Resource videoResource = storageService.loadAsResource(recording.getFilePath());
+        Resource videoResource;
+        try {
+            videoResource = storageService.loadAsResource(recording.getFilePath());
+            if (!videoResource.exists() || !videoResource.isReadable()) {
+                throw new ResourceNotFoundException("Tệp video không tồn tại trên hệ thống lưu trữ");
+            }
+        } catch (ResourceNotFoundException rnfe) {
+            throw rnfe;
+        } catch (Exception e) {
+            throw new ResourceNotFoundException("Không thể đọc tệp video: " + e.getMessage());
+        }
+
         long contentLength = videoResource.contentLength();
 
         MediaType mediaType = MediaType.parseMediaType("video/mp4");
-        if (recording.getFileName() != null && recording.getFileName().endsWith(".webm")) {
+        String fileName = (recording.getFileName() != null ? recording.getFileName() : recording.getFilePath()).toLowerCase();
+        if (fileName.endsWith(".webm")) {
             mediaType = MediaType.parseMediaType("video/webm");
+        } else if (fileName.endsWith(".mkv")) {
+            mediaType = MediaType.parseMediaType("video/x-matroska");
         }
 
-        long chunkSize = 2 * 1024 * 1024; // 2MB chunk size
-        ResourceRegion region;
+        long chunkSize = 2 * 1024 * 1024; // 2MB chunk
 
+        // 1. Partial Content request (RFC 7233) when Range header is provided
         if (rangeHeader != null && rangeHeader.startsWith("bytes=")) {
             try {
                 List<HttpRange> ranges = HttpRange.parseRanges(rangeHeader);
@@ -154,28 +168,50 @@ public class RecordingService {
                     long start = range.getRangeStart(contentLength);
                     long end = range.getRangeEnd(contentLength);
                     long rangeLength = Math.min(chunkSize, end - start + 1);
-                    region = new ResourceRegion(videoResource, start, rangeLength);
+                    ResourceRegion region = new ResourceRegion(videoResource, start, rangeLength);
 
                     return ResponseEntity.status(HttpStatus.PARTIAL_CONTENT)
                             .header(HttpHeaders.ACCEPT_RANGES, "bytes")
-                            .header(HttpHeaders.CONTENT_RANGE, String.format("bytes %d-%d/%d", start, start + rangeLength - 1, contentLength))
-                            .header(HttpHeaders.CONTENT_LENGTH, String.valueOf(rangeLength))
                             .contentType(mediaType)
                             .body(region);
                 }
             } catch (Exception e) {
-                // In case of invalid range header, fall through to default initial chunk
+                // In case of invalid range header, fall through to full resource
             }
         }
 
-        long rangeLength = Math.min(chunkSize, contentLength);
-        region = new ResourceRegion(videoResource, 0, rangeLength);
-        return ResponseEntity.status(HttpStatus.PARTIAL_CONTENT)
+        // 2. Full content response (200 OK) for initial metadata probe or direct streaming
+        return ResponseEntity.ok()
                 .header(HttpHeaders.ACCEPT_RANGES, "bytes")
-                .header(HttpHeaders.CONTENT_RANGE, String.format("bytes 0-%d/%d", rangeLength - 1, contentLength))
-                .header(HttpHeaders.CONTENT_LENGTH, String.valueOf(rangeLength))
+                .header(HttpHeaders.CONTENT_LENGTH, String.valueOf(contentLength))
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + (recording.getFileName() != null ? recording.getFileName() : "video.webm") + "\"")
                 .contentType(mediaType)
-                .body(region);
+                .body(videoResource);
+    }
+
+    public ResponseEntity<Resource> downloadRecording(Long id) throws IOException {
+        Recording recording = recordingRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Bản ghi bài học không tồn tại với ID: " + id));
+
+        Resource videoResource;
+        try {
+            videoResource = storageService.loadAsResource(recording.getFilePath());
+            if (!videoResource.exists() || !videoResource.isReadable()) {
+                throw new ResourceNotFoundException("Tệp video không tồn tại trên hệ thống lưu trữ");
+            }
+        } catch (ResourceNotFoundException rnfe) {
+            throw rnfe;
+        } catch (Exception e) {
+            throw new ResourceNotFoundException("Không thể đọc tệp video: " + e.getMessage());
+        }
+
+        String fileName = recording.getFileName() != null ? recording.getFileName() : "recording-" + id + ".webm";
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + fileName + "\"")
+                .header(HttpHeaders.CONTENT_LENGTH, String.valueOf(videoResource.contentLength()))
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .body(videoResource);
     }
 
     private RecordingResponse mapToResponse(Recording r) {
