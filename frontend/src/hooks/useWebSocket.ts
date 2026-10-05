@@ -11,7 +11,18 @@ export const useWebSocket = (topic?: string, onMessage?: (message: any) => void)
   useEffect(() => {
     if (!token) return;
 
-    const wsUrl = `http://localhost:8080/ws?token=${encodeURIComponent(token)}`;
+    const getWsEndpoint = (): string => {
+      const wsEnv = import.meta.env.VITE_WS_URL;
+      if (wsEnv) return wsEnv;
+      const apiEnv = import.meta.env.VITE_API_URL;
+      if (apiEnv) {
+        const clean = apiEnv.replace(/\/api\/?$/, '');
+        return `${clean}/ws`;
+      }
+      return '/ws';
+    };
+
+    const wsUrl = `${getWsEndpoint()}?token=${encodeURIComponent(token)}`;
 
     const client = new Client({
       webSocketFactory: () => new SockJS(wsUrl),

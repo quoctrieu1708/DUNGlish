@@ -476,7 +476,7 @@ export const MeetHistory: React.FC = () => {
                       controls
                       autoPlay
                       className="w-full h-full"
-                      src={`http://localhost:8080/api/recordings/stream/${sessionDetail.recordingId}`}
+                      src={`${import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '') : ''}/api/recordings/stream/${sessionDetail.recordingId}`}
                     />
                   </div>
                 </div>
