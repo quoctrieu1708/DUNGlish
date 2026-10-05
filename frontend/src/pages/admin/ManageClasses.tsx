@@ -11,6 +11,8 @@ import { Modal } from '../../components/ui/Modal';
 import { classApi } from '../../api/classApi';
 import { userApi } from '../../api/userApi';
 import { Classroom, User, Enrollment } from '../../types';
+import { toast } from '../../store/toastStore';
+import { confirmDialog } from '../../store/confirmStore';
 
 const ManageClasses = () => {
   const { t } = useTranslation();
@@ -162,25 +164,32 @@ const ManageClasses = () => {
   const handleRestoreClass = async (cls: Classroom) => {
     try {
       await classApi.updateClass(cls.id, { status: 'ACTIVE' });
+      toast.success('Đã khôi phục lớp học thành công!');
       fetchClasses();
       if (currentClass?.id === cls.id) {
         setCurrentClass({ ...currentClass, status: 'ACTIVE' });
       }
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Không thể khôi phục lớp học này.');
+      toast.error(err.response?.data?.message || 'Không thể khôi phục lớp học này.');
     }
   };
 
   const handleDeleteClass = async (cls: Classroom) => {
-    if (!window.confirm(`Bạn có chắc chắn muốn lưu trữ/xóa lớp học "${cls.name}" (${cls.code})?`)) {
-      return;
-    }
+    const confirmed = await confirmDialog({
+      title: 'Lưu trữ lớp học',
+      message: `Bạn có chắc chắn muốn lưu trữ/xóa lớp học "${cls.name}" (${cls.code})?`,
+      confirmText: 'Lưu trữ lớp',
+      type: 'danger'
+    });
+
+    if (!confirmed) return;
 
     try {
       await classApi.deleteClass(cls.id);
+      toast.success('Đã chuyển lớp học vào kho lưu trữ!');
       fetchClasses();
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Không thể xóa lớp học này.');
+      toast.error(err.response?.data?.message || 'Không thể xóa lớp học này.');
     }
   };
 
@@ -210,10 +219,11 @@ const ManageClasses = () => {
     try {
       await classApi.enrollStudents(currentClass.id, [Number(selectedStudentIdToAdd)]);
       setSelectedStudentIdToAdd('');
+      toast.success('Đã thêm học sinh vào lớp!');
       await reloadStudentsData(currentClass.id);
       fetchClasses();
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Không thể thêm học sinh vào lớp.');
+      toast.error(err.response?.data?.message || 'Không thể thêm học sinh vào lớp.');
     } finally {
       setIsStudentActionLoading(false);
     }
@@ -221,15 +231,23 @@ const ManageClasses = () => {
 
   const handleRemoveStudent = async (studentId: number) => {
     if (!currentClass) return;
-    if (!window.confirm('Bạn có chắc chắn muốn bỏ học sinh này khỏi lớp?')) return;
+    const confirmed = await confirmDialog({
+      title: 'Xóa học sinh khỏi lớp',
+      message: 'Bạn có chắc chắn muốn bỏ học sinh này khỏi lớp?',
+      confirmText: 'Xóa khỏi lớp',
+      type: 'danger'
+    });
+
+    if (!confirmed) return;
 
     setIsStudentActionLoading(true);
     try {
       await classApi.removeStudent(currentClass.id, studentId);
+      toast.success('Đã xóa học sinh khỏi lớp!');
       await reloadStudentsData(currentClass.id);
       fetchClasses();
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Không thể xóa học sinh khỏi lớp.');
+      toast.error(err.response?.data?.message || 'Không thể xóa học sinh khỏi lớp.');
     } finally {
       setIsStudentActionLoading(false);
     }

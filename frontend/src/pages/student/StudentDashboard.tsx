@@ -10,9 +10,11 @@ import { lessonApi } from '../../api/lessonApi';
 import { examApi } from '../../api/examApi';
 import { Schedule, Submission } from '../../types';
 import { formatDateTime } from '../../utils/formatters';
+import { StatCardSkeleton } from '../../components/ui/Skeleton';
+import { EmptyState } from '../../components/ui/EmptyState';
 
 const StatCard = ({ title, value, icon: Icon, colorClass, gradientClass, onClick }: any) => (
-  <Card hoverEffect className="relative overflow-hidden group cursor-pointer" onClick={onClick}>
+  <Card hoverEffect className="relative overflow-hidden group cursor-pointer border border-slate-200/80 bg-white" onClick={onClick}>
     <div className={`absolute top-0 right-0 w-32 h-32 -mr-8 -mt-8 rounded-full opacity-10 transition-transform group-hover:scale-150 duration-500 ${gradientClass}`} />
     <div className="flex items-center gap-4">
       <div className={`p-4 rounded-2xl ${colorClass}`}>
@@ -58,74 +60,81 @@ const StudentDashboard = () => {
 
   return (
     <div className="space-y-6">
-      <div className="bg-gradient-to-r from-sky-600 to-blue-600 rounded-2xl p-8 text-white shadow-lg relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-white opacity-10 rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2"></div>
+      {/* Banner */}
+      <div className="bg-gradient-to-r from-purple-700 via-purple-600 to-indigo-600 rounded-3xl p-8 text-white shadow-lg shadow-purple-500/10 relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2"></div>
         <h1 className="text-3xl font-bold mb-2 relative z-10">{t('dashboard.studentTitle')}</h1>
-        <p className="text-sky-100 relative z-10 opacity-90 max-w-xl">
+        <p className="text-purple-100 relative z-10 opacity-95 max-w-xl text-sm leading-relaxed">
           Chào mừng bạn quay lại. Hãy tiếp tục học tập và đạt kết quả tốt nhé!
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard
-          title={t('sidebar.myClasses')}
-          value={isLoading ? '...' : (stats?.enrolledClassesCount ?? 0)}
-          icon={Presentation}
-          colorClass="bg-sky-100 text-sky-600"
-          gradientClass="bg-sky-500"
-          onClick={() => navigate('/student/classes')}
-        />
-        <StatCard
-          title="Bài học đã học"
-          value={isLoading ? '...' : (stats?.completedLessonsCount ?? 0)}
-          icon={Calendar}
-          colorClass="bg-indigo-100 text-indigo-600"
-          gradientClass="bg-indigo-500"
-          onClick={() => navigate('/student/classes')}
-        />
-        <StatCard
-          title="Bài thi đã nộp"
-          value={isLoading ? '...' : (stats?.examsTakenCount ?? 0)}
-          icon={FileText}
-          colorClass="bg-amber-100 text-amber-600"
-          gradientClass="bg-amber-500"
-          onClick={() => navigate('/student/exams')}
-        />
-        <StatCard
-          title={t('dashboard.averageScore')}
-          value={isLoading ? '...' : (stats?.averageScore ? stats.averageScore.toFixed(1) : '--')}
-          icon={TrendingUp}
-          colorClass="bg-emerald-100 text-emerald-600"
-          gradientClass="bg-emerald-500"
-          onClick={() => navigate('/student/progress')}
-        />
-      </div>
+      {/* Stats Cards */}
+      {isLoading ? (
+        <StatCardSkeleton count={4} />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <StatCard
+            title={t('sidebar.myClasses')}
+            value={stats?.enrolledClassesCount ?? 0}
+            icon={Presentation}
+            colorClass="bg-purple-100 text-purple-700"
+            gradientClass="bg-purple-500"
+            onClick={() => navigate('/student/classes')}
+          />
+          <StatCard
+            title="Bài học đã học"
+            value={stats?.completedLessonsCount ?? 0}
+            icon={Calendar}
+            colorClass="bg-indigo-100 text-indigo-700"
+            gradientClass="bg-indigo-500"
+            onClick={() => navigate('/student/classes')}
+          />
+          <StatCard
+            title="Bài thi đã nộp"
+            value={stats?.examsTakenCount ?? 0}
+            icon={FileText}
+            colorClass="bg-violet-100 text-violet-700"
+            gradientClass="bg-violet-500"
+            onClick={() => navigate('/student/exams')}
+          />
+          <StatCard
+            title={t('dashboard.averageScore')}
+            value={stats?.averageScore ? stats.averageScore.toFixed(1) : '--'}
+            icon={TrendingUp}
+            colorClass="bg-fuchsia-100 text-fuchsia-700"
+            gradientClass="bg-fuchsia-500"
+            onClick={() => navigate('/student/progress')}
+          />
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Upcoming Live Schedules */}
-        <Card header={<h3 className="font-semibold text-lg text-slate-800">Lịch học trực tuyến sắp tới</h3>}>
+        <Card header={<h3 className="font-semibold text-lg text-slate-800">Lịch học trực tuyến sắp tới</h3>} className="border border-slate-200/80 bg-white">
           {upcomingSchedules.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-48 text-center text-slate-500">
-              <Calendar className="w-12 h-12 text-slate-300 mb-3" />
-              <p>Hôm nay bạn không có lịch học.</p>
-            </div>
+            <EmptyState
+              icon={Calendar}
+              title="Hôm nay bạn không có lịch học"
+              description="Hiện chưa có buổi học trực tuyến nào được lên lịch cho bạn."
+              className="py-8 border-none"
+            />
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-3 p-1">
               {upcomingSchedules.slice(0, 4).map(sched => (
-                <div key={sched.id} className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between">
+                <div key={sched.id} className="p-3.5 bg-purple-50/40 border border-purple-100/70 rounded-2xl flex items-center justify-between hover:bg-purple-50/70 transition-colors">
                   <div>
                     <p className="font-semibold text-slate-800 text-sm">{sched.lessonTitle}</p>
                     <p className="text-xs text-slate-500">Lớp: {sched.classroomName}</p>
-                    <div className="flex items-center gap-1 text-xs text-slate-600 mt-1">
-                      <Clock className="w-3.5 h-3.5 text-slate-400" />
+                    <div className="flex items-center gap-1 text-xs text-purple-700 font-medium mt-1">
+                      <Clock className="w-3.5 h-3.5 text-purple-500" />
                       <span>{formatDateTime(sched.startTime)}</span>
                     </div>
                   </div>
                   <Button
                     size="sm"
-                    variant="primary"
                     onClick={() => navigate(`/classroom/${sched.meetingRoomId}`)}
-                    className="flex items-center gap-1.5"
+                    className="flex items-center gap-1.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white shadow-xs"
                   >
                     <Video className="w-3.5 h-3.5" />
                     Vào lớp ngay
@@ -137,36 +146,40 @@ const StudentDashboard = () => {
         </Card>
 
         {/* Recent Exam Submissions */}
-        <Card header={<h3 className="font-semibold text-lg text-slate-800">Kết quả bài thi gần đây</h3>}>
+        <Card header={<h3 className="font-semibold text-lg text-slate-800">Kết quả bài thi gần đây</h3>} className="border border-slate-200/80 bg-white">
           {recentSubmissions.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-48 text-center text-slate-500">
-              <FileText className="w-12 h-12 text-slate-300 mb-3" />
-              <p>Bạn chưa hoàn thành bài kiểm tra nào.</p>
-              <Button size="sm" variant="outline" className="mt-3" onClick={() => navigate('/student/exams')}>
-                Xem danh sách bài thi
-              </Button>
-            </div>
+            <EmptyState
+              icon={Award}
+              title="Chưa có bài thi nào"
+              description="Bạn chưa nộp bài kiểm tra nào gần đây."
+              actionText="Xem danh sách bài thi"
+              onAction={() => navigate('/student/exams')}
+              className="py-8 border-none"
+            />
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-3 p-1">
               {recentSubmissions.map(sub => (
-                <div key={sub.id} className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between">
+                <div key={sub.id} className="p-3.5 bg-purple-50/30 border border-purple-100/60 rounded-2xl flex items-center justify-between hover:bg-purple-50/60 transition-colors">
                   <div>
-                    <p className="font-semibold text-slate-800 text-sm">{sub.examTitle || 'Bài kiểm tra'}</p>
-                    <p className="text-xs text-slate-500">
-                      Nộp lúc: {sub.submittedAt ? new Date(sub.submittedAt).toLocaleDateString('vi-VN') : 'Đang làm'}
-                    </p>
-                    <div className="mt-1">
-                      <Badge variant={sub.status === 'GRADED' ? 'success' : 'info'} size="sm">
-                        {sub.status === 'GRADED' ? `Điểm: ${sub.totalScore}/${sub.maxScore}` : 'Chờ chấm'}
+                    <p className="font-semibold text-slate-800 text-sm">{sub.examTitle}</p>
+                    <div className="flex items-center gap-2 mt-1">
+                      <Badge variant={sub.status === 'GRADED' ? 'success' : 'default'} className="text-[11px]">
+                        {sub.status === 'GRADED' ? 'Đã chấm điểm' : 'Đã nộp bài'}
                       </Badge>
+                      {sub.status === 'GRADED' && (
+                        <span className="text-xs font-bold text-purple-700">
+                          {sub.totalScore} / {sub.maxScore} điểm
+                        </span>
+                      )}
                     </div>
                   </div>
                   <Button
                     size="sm"
-                    variant="outline"
-                    onClick={() => navigate(`/student/exams/results/${sub.id}`)}
+                    variant="ghost"
+                    onClick={() => navigate(`/student/submissions/${sub.id}`)}
+                    className="text-purple-600 hover:bg-purple-100/60"
                   >
-                    Xem chi tiết
+                    <ChevronRight className="w-4 h-4" />
                   </Button>
                 </div>
               ))}

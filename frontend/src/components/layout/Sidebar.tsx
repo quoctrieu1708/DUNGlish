@@ -56,7 +56,7 @@ const Sidebar = () => {
   const navItems = getNavItems();
 
   const getAccentColor = () => {
-    return 'from-rose-500 to-pink-500';
+    return 'from-purple-600 to-indigo-600';
   };
 
   return (

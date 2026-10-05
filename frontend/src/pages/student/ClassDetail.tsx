@@ -59,8 +59,15 @@ const StudentClassDetail = () => {
 
   if (isLoading || !cls) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-sky-500"></div>
+      <div className="space-y-6">
+        <div className="h-6 w-48 bg-slate-200 animate-pulse rounded-lg" />
+        <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden">
+          <div className="h-28 bg-purple-100/60 animate-pulse" />
+          <div className="p-8 space-y-4">
+            <div className="h-8 w-64 bg-slate-200 animate-pulse rounded-lg" />
+            <div className="h-4 w-96 bg-slate-100 animate-pulse rounded-lg" />
+          </div>
+        </div>
       </div>
     );
   }
@@ -277,17 +284,17 @@ const StudentClassDetail = () => {
       </div>
 
       {/* Class Info Header */}
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-        <div className="h-24 bg-gradient-to-r from-sky-500 to-blue-500" />
+      <div className="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div className="h-28 bg-gradient-to-r from-purple-700 via-purple-600 to-indigo-600" />
         <div className="px-6 sm:px-8 pb-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-10 mb-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-12 mb-4">
             <div className="bg-white p-2 rounded-2xl shadow-md inline-block">
-              <div className="w-20 h-20 bg-sky-50 rounded-xl flex items-center justify-center text-sky-600 font-bold text-2xl">
+              <div className="w-20 h-20 bg-purple-50 rounded-xl flex items-center justify-center text-purple-700 font-bold text-2xl border border-purple-100">
                 {cls.name.substring(0, 2).toUpperCase()}
               </div>
             </div>
             <div className="flex gap-2">
-              <Badge variant="info" className="text-sm px-3 py-1">{cls.code}</Badge>
+              <Badge variant="default" className="bg-purple-50 text-purple-700 border border-purple-200 font-mono text-sm px-3 py-1">{cls.code}</Badge>
             </div>
           </div>
           

@@ -15,17 +15,17 @@ const Header = () => {
   const [dropdownOpen, setDropdownOpen] = React.useState(false);
 
   return (
-    <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 sm:px-6 z-10 sticky top-0">
+    <header className="h-16 bg-white border-b border-purple-100/80 flex items-center justify-between px-4 sm:px-6 z-10 sticky top-0 shadow-2xs">
       <div className="flex items-center gap-4">
         <button
           onClick={toggleSidebar}
-          className="p-2 -ml-2 text-slate-500 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors focus:outline-none lg:hidden"
+          className="p-2 -ml-2 text-slate-500 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition-colors focus:outline-none lg:hidden"
         >
           <Menu className="w-6 h-6" />
         </button>
         <div className="hidden sm:block">
           <h2 className="text-lg font-semibold text-slate-800">
-            {t('common.welcome')}, <span className="text-primary-600">{user?.fullName}</span>
+            {t('common.welcome')}, <span className="text-purple-600 font-bold">{user?.fullName}</span>
           </h2>
         </div>
       </div>
@@ -40,7 +40,7 @@ const Header = () => {
             onClick={() => setDropdownOpen(!dropdownOpen)}
             className="flex items-center gap-2 focus:outline-none"
           >
-            <div className="w-10 h-10 rounded-full bg-gradient-to-r from-primary-500 to-primary-600 flex items-center justify-center text-white font-medium shadow-sm">
+            <div className="w-10 h-10 rounded-full bg-gradient-to-r from-purple-600 to-indigo-600 flex items-center justify-center text-white font-medium shadow-sm">
               {(user?.fullName?.charAt(0) || user?.username?.charAt(0) || 'U').toUpperCase()}
             </div>
           </button>

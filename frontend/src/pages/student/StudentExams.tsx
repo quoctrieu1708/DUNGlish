@@ -9,6 +9,8 @@ import { Badge } from '../../components/ui/Badge';
 import { classApi } from '../../api/classApi';
 import { examApi } from '../../api/examApi';
 import { Classroom, Exam, Submission } from '../../types';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { CardGridSkeleton } from '../../components/ui/Skeleton';
 
 const StudentExams = () => {
   const navigate = useNavigate();
@@ -102,15 +104,13 @@ const StudentExams = () => {
       </Card>
 
       {isLoading ? (
-        <div className="flex justify-center items-center h-48">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
-        </div>
+        <CardGridSkeleton count={3} />
       ) : filteredExams.length === 0 ? (
-        <Card className="flex flex-col items-center justify-center p-12 text-center border-dashed border-2">
-          <FileText className="w-12 h-12 text-slate-300 mb-4" />
-          <h3 className="text-lg font-medium text-slate-900 mb-1">Hiện không có bài kiểm tra nào</h3>
-          <p className="text-sm text-slate-500">Các bài kiểm tra do giáo viên giao sẽ xuất hiện tại đây.</p>
-        </Card>
+        <EmptyState
+          icon={FileText}
+          title="Hiện không có bài kiểm tra nào"
+          description="Các bài kiểm tra do giáo viên giao sẽ xuất hiện tại đây."
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredExams.map(exam => {

@@ -5,6 +5,8 @@ import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Table, Column } from '../../components/ui/Table';
 import { Award, TrendingUp, CalendarCheck, FileText, ArrowRight } from 'lucide-react';
+import { StatCardSkeleton } from '../../components/ui/Skeleton';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { statisticsApi, StudentStats } from '../../api/statisticsApi';
 import { examApi } from '../../api/examApi';
 import { Submission } from '../../types';
@@ -87,67 +89,75 @@ const MyProgress = () => {
         <p className="text-sm text-slate-500">Xem điểm số trung bình, tỷ lệ chuyên cần và lịch sử làm bài thi</p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="bg-gradient-to-br from-primary-500 to-indigo-600 text-white border-none p-5">
-          <div className="flex items-center gap-4">
-            <div className="p-3 bg-white/20 rounded-xl"><Award className="w-8 h-8" /></div>
-            <div>
-              <p className="text-primary-100 text-xs">Điểm trung bình</p>
-              <h3 className="text-3xl font-bold">
-                {isLoading ? '...' : (stats?.averageScore ? stats.averageScore.toFixed(1) : '--')}
-              </h3>
+      {isLoading ? (
+        <StatCardSkeleton count={4} />
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <Card className="bg-gradient-to-br from-purple-600 to-indigo-600 text-white border-none p-5 shadow-sm">
+            <div className="flex items-center gap-4">
+              <div className="p-3 bg-white/20 rounded-xl"><Award className="w-8 h-8" /></div>
+              <div>
+                <p className="text-purple-100 text-xs">Điểm trung bình</p>
+                <h3 className="text-3xl font-bold">
+                  {stats?.averageScore ? stats.averageScore.toFixed(1) : '--'}
+                </h3>
+              </div>
             </div>
-          </div>
-        </Card>
-        
-        <Card className="bg-gradient-to-br from-emerald-500 to-teal-600 text-white border-none p-5">
-          <div className="flex items-center gap-4">
-            <div className="p-3 bg-white/20 rounded-xl"><CalendarCheck className="w-8 h-8" /></div>
-            <div>
-              <p className="text-emerald-100 text-xs">Chuyên cần</p>
-              <h3 className="text-3xl font-bold">
-                {isLoading ? '...' : (stats?.attendanceRate ? `${Math.round(stats.attendanceRate)}%` : '100%')}
-              </h3>
+          </Card>
+          
+          <Card className="bg-gradient-to-br from-emerald-500 to-teal-600 text-white border-none p-5 shadow-sm">
+            <div className="flex items-center gap-4">
+              <div className="p-3 bg-white/20 rounded-xl"><CalendarCheck className="w-8 h-8" /></div>
+              <div>
+                <p className="text-emerald-100 text-xs">Chuyên cần</p>
+                <h3 className="text-3xl font-bold">
+                  {stats?.attendanceRate ? `${Math.round(stats.attendanceRate)}%` : '100%'}
+                </h3>
+              </div>
             </div>
-          </div>
-        </Card>
-        
-        <Card className="bg-gradient-to-br from-amber-500 to-orange-600 text-white border-none p-5">
-          <div className="flex items-center gap-4">
-            <div className="p-3 bg-white/20 rounded-xl"><FileText className="w-8 h-8" /></div>
-            <div>
-              <p className="text-amber-100 text-xs">Bài thi đã làm</p>
-              <h3 className="text-3xl font-bold">
-                {isLoading ? '...' : (stats?.examsTakenCount ?? 0)}
-              </h3>
+          </Card>
+          
+          <Card className="bg-gradient-to-br from-amber-500 to-orange-600 text-white border-none p-5 shadow-sm">
+            <div className="flex items-center gap-4">
+              <div className="p-3 bg-white/20 rounded-xl"><FileText className="w-8 h-8" /></div>
+              <div>
+                <p className="text-amber-100 text-xs">Bài thi đã làm</p>
+                <h3 className="text-3xl font-bold">
+                  {stats?.examsTakenCount ?? 0}
+                </h3>
+              </div>
             </div>
-          </div>
-        </Card>
+          </Card>
 
-        <Card className="bg-gradient-to-br from-sky-500 to-blue-600 text-white border-none p-5">
-          <div className="flex items-center gap-4">
-            <div className="p-3 bg-white/20 rounded-xl"><TrendingUp className="w-8 h-8" /></div>
-            <div>
-              <p className="text-sky-100 text-xs">Bài học đã hoàn thành</p>
-              <h3 className="text-3xl font-bold">
-                {isLoading ? '...' : (stats?.completedLessonsCount ?? 0)}
-              </h3>
+          <Card className="bg-gradient-to-br from-violet-500 to-purple-700 text-white border-none p-5 shadow-sm">
+            <div className="flex items-center gap-4">
+              <div className="p-3 bg-white/20 rounded-xl"><TrendingUp className="w-8 h-8" /></div>
+              <div>
+                <p className="text-violet-100 text-xs">Bài học đã hoàn thành</p>
+                <h3 className="text-3xl font-bold">
+                  {stats?.completedLessonsCount ?? 0}
+                </h3>
+              </div>
             </div>
-          </div>
-        </Card>
-      </div>
+          </Card>
+        </div>
+      )}
 
-      <Card className="p-0 overflow-hidden">
+      <Card className="p-0 overflow-hidden border border-slate-200">
         <div className="p-4 border-b border-slate-100 flex items-center justify-between">
           <h3 className="font-semibold text-slate-800">Lịch sử bài kiểm tra đã làm</h3>
           <span className="text-xs text-slate-500">{submissions.length} bài thi</span>
         </div>
-        {submissions.length === 0 ? (
-          <div className="p-12 text-center text-slate-500">
-            Bạn chưa hoàn thành bài kiểm tra nào.
+        {!isLoading && submissions.length === 0 ? (
+          <div className="p-8">
+            <EmptyState
+              icon={FileText}
+              title="Chưa có bài kiểm tra nào"
+              description="Bạn chưa hoàn thành bài kiểm tra nào trong các lớp học."
+            />
           </div>
         ) : (
-          <Table columns={columns} data={submissions} keyExtractor={i => i.id} />
+          <Table columns={columns} data={submissions} isLoading={isLoading} keyExtractor={i => i.id} />
         )}
       </Card>
     </div>

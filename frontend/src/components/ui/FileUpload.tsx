@@ -1,6 +1,7 @@
 import React, { useCallback } from 'react';
 import { UploadCloud, File as FileIcon, X } from 'lucide-react';
 import { cn } from '../../utils/cn';
+import { toast } from '../../store/toastStore';
 
 interface FileUploadProps {
   onFileSelect: (file: File) => void;
@@ -33,7 +34,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
 
   const handleFile = (file: File) => {
     if (file.size > maxSize * 1024 * 1024) {
-      alert(`File size should not exceed ${maxSize}MB`);
+      toast.warning(`Kích thước file không được vượt quá ${maxSize}MB`);
       return;
     }
     onFileSelect(file);

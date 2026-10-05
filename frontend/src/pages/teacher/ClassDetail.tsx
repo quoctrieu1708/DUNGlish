@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight, Users, BookOpen, FileText, Video, Edit, Plus, Play, Trash2, Clock, UserPlus, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { ChevronRight, Users, BookOpen, FileText, Video, Edit, Plus, Play, Trash2, Clock, UserPlus, AlertCircle } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Table, Column } from '../../components/ui/Table';
@@ -14,8 +14,11 @@ import { userApi } from '../../api/userApi';
 import { examApi } from '../../api/examApi';
 import { recordingApi, Recording } from '../../api/recordingApi';
 import { lessonApi } from '../../api/lessonApi';
+import { toast } from '../../store/toastStore';
+import { confirmDialog } from '../../store/confirmStore';
 import { Classroom, Enrollment, Exam, Lesson, User } from '../../types';
 import { formatDate } from '../../utils/formatters';
+import { EmptyState } from '../../components/ui/EmptyState';
 
 const TeacherClassDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -48,18 +51,12 @@ const TeacherClassDetail = () => {
   const [selectedStudentId, setSelectedStudentId] = useState<number | ''>('');
   const [isEnrollingSubmitting, setIsEnrollingSubmitting] = useState(false);
   const [enrollError, setEnrollError] = useState('');
-  const [notification, setNotification] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
   useEffect(() => {
     if (id) {
       fetchClassData(Number(id));
     }
   }, [id]);
-
-  const showNotification = (message: string, type: 'success' | 'error' = 'success') => {
-    setNotification({ message, type });
-    setTimeout(() => setNotification(null), 4000);
-  };
 
   const fetchClassData = async (classId: number) => {
     setIsLoading(true);
@@ -78,6 +75,7 @@ const TeacherClassDetail = () => {
       setLessons(lessonsData.content || []);
     } catch (error) {
       console.error('Failed to load class details', error);
+      toast.error('Không thể tải dữ liệu chi tiết lớp học');
     } finally {
       setIsLoading(false);
     }
@@ -119,9 +117,11 @@ const TeacherClassDetail = () => {
       });
       setCls(updated);
       setIsEditModalOpen(false);
-      showNotification('Cập nhật lớp học thành công!');
+      toast.success('Cập nhật lớp học thành công!');
     } catch (err: any) {
-      setEditFormError(err.response?.data?.message || 'Có lỗi xảy ra khi cập nhật lớp học.');
+      const msg = err.response?.data?.message || 'Có lỗi xảy ra khi cập nhật lớp học.';
+      setEditFormError(msg);
+      toast.error(msg);
     } finally {
       setIsEditingSubmitting(false);
     }
@@ -151,10 +151,12 @@ const TeacherClassDetail = () => {
     try {
       await classApi.enrollStudents(cls.id, [Number(selectedStudentId)]);
       setIsEnrollModalOpen(false);
-      showNotification('Thêm học sinh vào lớp thành công!');
+      toast.success('Thêm học sinh vào lớp thành công!');
       fetchClassData(cls.id);
     } catch (err: any) {
-      setEnrollError(err.response?.data?.message || 'Không thể thêm học sinh vào lớp.');
+      const msg = err.response?.data?.message || 'Không thể thêm học sinh vào lớp.';
+      setEnrollError(msg);
+      toast.error(msg);
     } finally {
       setIsEnrollingSubmitting(false);
     }
@@ -162,16 +164,21 @@ const TeacherClassDetail = () => {
 
   const handleRemoveStudent = async (studentId: number, studentName: string) => {
     if (!cls) return;
-    if (!window.confirm(`Bạn có chắc chắn muốn bỏ học sinh "${studentName}" khỏi lớp?`)) {
-      return;
-    }
+    const confirmed = await confirmDialog({
+      title: 'Bỏ học sinh khỏi lớp',
+      message: `Bạn có chắc chắn muốn bỏ học sinh "${studentName}" khỏi lớp học này?`,
+      confirmText: 'Xóa khỏi lớp',
+      type: 'danger'
+    });
+
+    if (!confirmed) return;
 
     try {
       await classApi.removeStudent(cls.id, studentId);
-      showNotification('Đã xóa học sinh khỏi lớp');
+      toast.success('Đã xóa học sinh khỏi lớp');
       fetchClassData(cls.id);
     } catch (err: any) {
-      showNotification(err.response?.data?.message || 'Không thể xóa học sinh', 'error');
+      toast.error(err.response?.data?.message || 'Không thể xóa học sinh');
     }
   };
 
@@ -179,9 +186,9 @@ const TeacherClassDetail = () => {
     try {
       await examApi.publishExam(examId);
       if (id) fetchClassData(Number(id));
-      showNotification('Đã xuất bản bài thi thành công!');
+      toast.success('Đã xuất bản bài thi thành công!');
     } catch (err: any) {
-      showNotification('Xuất bản thất bại: ' + (err.response?.data?.message || err.message), 'error');
+      toast.error('Xuất bản thất bại: ' + (err.response?.data?.message || err.message));
     }
   };
 
@@ -189,27 +196,42 @@ const TeacherClassDetail = () => {
     try {
       await examApi.closeExam(examId);
       if (id) fetchClassData(Number(id));
-      showNotification('Đã đóng bài thi');
+      toast.info('Đã đóng bài thi');
     } catch (err: any) {
-      showNotification('Đóng bài thi thất bại: ' + (err.response?.data?.message || err.message), 'error');
+      toast.error('Đóng bài thi thất bại: ' + (err.response?.data?.message || err.message));
     }
   };
 
   const handleDeleteRecording = async (recId: number) => {
-    if (!window.confirm('Bạn có chắc muốn xóa bản ghi này?')) return;
+    const confirmed = await confirmDialog({
+      title: 'Xóa bản ghi',
+      message: 'Bạn có chắc muốn xóa bản ghi này? Hành động này không thể hoàn tác.',
+      confirmText: 'Xóa bản ghi',
+      type: 'danger'
+    });
+
+    if (!confirmed) return;
+
     try {
       await recordingApi.deleteRecording(recId);
       if (id) fetchClassData(Number(id));
-      showNotification('Đã xóa bản ghi');
+      toast.success('Đã xóa bản ghi video');
     } catch (err: any) {
-      showNotification('Xóa bản ghi thất bại: ' + (err.response?.data?.message || err.message), 'error');
+      toast.error('Xóa bản ghi thất bại: ' + (err.response?.data?.message || err.message));
     }
   };
 
   if (isLoading || !cls) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-rose-500"></div>
+      <div className="space-y-6">
+        <div className="h-6 w-48 bg-slate-200 animate-pulse rounded-lg" />
+        <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden">
+          <div className="h-28 bg-purple-100/60 animate-pulse" />
+          <div className="p-8 space-y-4">
+            <div className="h-8 w-64 bg-slate-200 animate-pulse rounded-lg" />
+            <div className="h-4 w-96 bg-slate-100 animate-pulse rounded-lg" />
+          </div>
+        </div>
       </div>
     );
   }
@@ -220,7 +242,7 @@ const TeacherClassDetail = () => {
       header: 'Học sinh',
       render: (enroll) => (
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-rose-100 flex items-center justify-center font-semibold text-rose-700 text-xs">
+          <div className="w-8 h-8 rounded-full bg-purple-100 flex items-center justify-center font-semibold text-purple-700 text-xs">
             {enroll.student.fullName ? enroll.student.fullName.charAt(0) : 'S'}
           </div>
           <div>
@@ -271,28 +293,25 @@ const TeacherClassDetail = () => {
         <Button
           onClick={() => navigate(`/teacher/classes/${cls.id}/exams/create`)}
           leftIcon={<Plus className="w-4 h-4" />}
-          className="bg-rose-500 hover:bg-rose-600 text-white"
+          className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white"
         >
           {t('exams.createExam')}
         </Button>
       </div>
 
       {exams.length === 0 ? (
-        <div className="flex flex-col items-center justify-center p-12 text-center bg-slate-50 rounded-xl border border-dashed border-slate-300">
-          <FileText className="w-12 h-12 text-slate-400 mb-3" />
-          <h3 className="text-lg font-medium text-slate-900 mb-1">{t('exams.noExams')}</h3>
-          <p className="text-sm text-slate-500 mb-4">Hãy tạo bài kiểm tra đầu tiên cho lớp học này.</p>
-          <Button
-            onClick={() => navigate(`/teacher/classes/${cls.id}/exams/create`)}
-            className="bg-rose-500 hover:bg-rose-600 text-white"
-          >
-            {t('exams.createExam')}
-          </Button>
-        </div>
+        <EmptyState
+          icon={FileText}
+          title={t('exams.noExams')}
+          description="Hãy tạo bài kiểm tra đầu tiên cho lớp học này."
+          actionText={t('exams.createExam')}
+          onAction={() => navigate(`/teacher/classes/${cls.id}/exams/create`)}
+          actionIcon={<Plus className="w-4 h-4" />}
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {exams.map(exam => (
-            <Card key={exam.id} className="p-5 border border-slate-200 hover:shadow-md transition-shadow">
+            <Card key={exam.id} className="p-5 border border-slate-200/80 hover:shadow-md transition-shadow bg-white rounded-2xl">
               <div className="flex justify-between items-start gap-2 mb-2">
                 <h4 className="font-bold text-slate-800 text-base">{exam.title}</h4>
                 <Badge variant={exam.status === 'PUBLISHED' ? 'success' : exam.status === 'CLOSED' ? 'default' : 'warning'}>
@@ -303,7 +322,7 @@ const TeacherClassDetail = () => {
               
               <div className="flex items-center gap-4 text-xs text-slate-600 mb-4 py-2 border-y border-slate-100">
                 <span className="flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5 text-slate-400" /> {exam.durationMinutes} phút
+                  <Clock className="w-3.5 h-3.5 text-purple-500" /> {exam.durationMinutes} phút
                 </span>
                 <span>• {exam.totalPoints || 100} điểm</span>
                 <span>• {exam.questionCount || 0} câu hỏi</span>
@@ -321,9 +340,8 @@ const TeacherClassDetail = () => {
                   {exam.status === 'DRAFT' && (
                     <Button
                       size="sm"
-                      variant="primary"
                       onClick={() => handlePublishExam(exam.id)}
-                      className="bg-rose-500 hover:bg-rose-600 text-white"
+                      className="bg-purple-600 hover:bg-purple-700 text-white"
                     >
                       Xuất bản
                     </Button>
@@ -357,22 +375,22 @@ const TeacherClassDetail = () => {
       </div>
 
       {recordings.length === 0 ? (
-        <div className="flex flex-col items-center justify-center p-12 text-center bg-slate-50 rounded-xl border border-dashed border-slate-300">
-          <Video className="w-12 h-12 text-slate-400 mb-3" />
-          <h3 className="text-lg font-medium text-slate-900 mb-1">Chưa có bản ghi nào</h3>
-          <p className="text-sm text-slate-500">Bản ghi sẽ tự động xuất hiện tại đây khi bạn quay lại buổi học trực tuyến.</p>
-        </div>
+        <EmptyState
+          icon={Video}
+          title="Chưa có bản ghi nào"
+          description="Bản ghi sẽ tự động xuất hiện tại đây khi bạn quay lại buổi học trực tuyến."
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {recordings.map(rec => (
-            <Card key={rec.id} className="p-0 overflow-hidden border border-slate-200 hover:shadow-md transition-shadow">
+            <Card key={rec.id} className="p-0 overflow-hidden border border-slate-200/80 hover:shadow-md transition-shadow rounded-2xl bg-white">
               <div 
                 className="aspect-video bg-slate-900 relative group flex items-center justify-center cursor-pointer"
                 onClick={() => setPlayingRecording(rec)}
               >
                 <Video className="w-10 h-10 text-slate-600" />
                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                  <div className="w-12 h-12 rounded-full bg-rose-500 text-white flex items-center justify-center shadow-lg">
+                  <div className="w-12 h-12 rounded-full bg-purple-600 text-white flex items-center justify-center shadow-lg">
                     <Play className="w-5 h-5 ml-0.5" />
                   </div>
                 </div>
@@ -381,7 +399,7 @@ const TeacherClassDetail = () => {
                 <h4 className="font-semibold text-slate-800 text-sm truncate mb-1" title={rec.title}>{rec.title}</h4>
                 <p className="text-xs text-slate-500 mb-3">{new Date(rec.createdAt).toLocaleDateString('vi-VN')}</p>
                 <div className="flex items-center justify-between border-t border-slate-100 pt-2">
-                  <Button size="sm" variant="ghost" className="text-rose-600 p-0 h-auto text-xs" onClick={() => setPlayingRecording(rec)}>
+                  <Button size="sm" variant="ghost" className="text-purple-600 hover:bg-purple-50 p-0 h-auto text-xs font-medium" onClick={() => setPlayingRecording(rec)}>
                     <Play className="w-3.5 h-3.5 mr-1" /> Xem video
                   </Button>
                   <Button size="sm" variant="ghost" className="text-slate-400 hover:text-rose-500 p-0 h-auto text-xs" onClick={() => handleDeleteRecording(rec.id)}>
@@ -402,37 +420,35 @@ const TeacherClassDetail = () => {
       label: t('classes.lessons'),
       icon: <BookOpen className="w-4 h-4" />,
       content: (
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-4">
-          <div className="flex justify-between items-center">
+        <div className="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 className="text-lg font-semibold text-slate-800">Bài học & Buổi học trực tuyến</h3>
               <p className="text-slate-500 text-sm">Quản lý các bài học, tài liệu giảng dạy và lịch học của lớp.</p>
             </div>
             <Button
               onClick={() => navigate(`/teacher/classes/${cls.id}/lessons`)}
-              className="bg-rose-500 hover:bg-rose-600 text-white"
+              className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white self-start sm:self-auto"
             >
               Quản lý chi tiết bài học
             </Button>
           </div>
 
           {lessons.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-12 text-center bg-slate-50 rounded-xl border border-dashed border-slate-300">
-              <BookOpen className="w-12 h-12 text-slate-300 mb-4" />
-              <p className="text-slate-500 mb-3">Chưa có bài học nào trong lớp.</p>
-              <Button
-                onClick={() => navigate(`/teacher/classes/${cls.id}/lessons`)}
-                className="bg-rose-500 hover:bg-rose-600 text-white"
-              >
-                Thêm bài học
-              </Button>
-            </div>
+            <EmptyState
+              icon={BookOpen}
+              title="Chưa có bài học nào trong lớp"
+              description="Hãy thêm bài học đầu tiên để học sinh có thể theo dõi chương trình học."
+              actionText="Thêm bài học"
+              onAction={() => navigate(`/teacher/classes/${cls.id}/lessons`)}
+              actionIcon={<Plus className="w-4 h-4" />}
+            />
           ) : (
             <div className="space-y-3 pt-2">
               {lessons.map((lesson) => (
-                <div key={lesson.id} className="p-4 border border-slate-200 rounded-xl flex items-center justify-between hover:bg-slate-50 transition-colors">
+                <div key={lesson.id} className="p-4 border border-slate-200/80 rounded-2xl flex items-center justify-between hover:bg-purple-50/30 transition-colors">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-rose-100 text-rose-700 flex items-center justify-center font-bold text-sm">
+                    <div className="w-8 h-8 rounded-full bg-purple-100 text-purple-700 flex items-center justify-center font-bold text-sm">
                       {lesson.orderIndex}
                     </div>
                     <div>
@@ -445,9 +461,8 @@ const TeacherClassDetail = () => {
                       <Button
                         key={sched.id}
                         size="sm"
-                        variant="primary"
                         onClick={() => navigate(`/classroom/${sched.meetingRoomId}`)}
-                        className="flex items-center gap-1 text-xs bg-rose-500 hover:bg-rose-600 text-white"
+                        className="flex items-center gap-1 text-xs bg-purple-600 hover:bg-purple-700 text-white"
                       >
                         <Video className="w-3.5 h-3.5" />
                         Vào lớp
@@ -466,19 +481,19 @@ const TeacherClassDetail = () => {
       label: 'Học sinh',
       icon: <Users className="w-4 h-4" />,
       content: (
-        <Card className="p-0 overflow-hidden">
+        <Card className="p-0 overflow-hidden border border-slate-200/80 rounded-3xl bg-white">
           <div className="p-4 bg-slate-50/70 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 className="font-semibold text-slate-800 text-base">Học sinh trong lớp</h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Sĩ số hiện tại: <span className="font-semibold text-rose-600">{students.length}</span> / {cls.maxStudents} học sinh
+                Sĩ số hiện tại: <span className="font-semibold text-purple-700">{students.length}</span> / {cls.maxStudents} học sinh
               </p>
             </div>
             <Button
               size="sm"
               onClick={handleOpenEnrollModal}
               leftIcon={<UserPlus className="w-4 h-4" />}
-              className="bg-rose-500 hover:bg-rose-600 text-white self-start sm:self-auto"
+              className="bg-purple-600 hover:bg-purple-700 text-white self-start sm:self-auto"
             >
               Thêm học sinh
             </Button>
@@ -499,41 +514,25 @@ const TeacherClassDetail = () => {
     <div className="space-y-6">
       {/* Breadcrumb */}
       <div className="flex items-center text-sm text-slate-500 gap-2">
-        <button onClick={() => navigate('/teacher/classes')} className="hover:text-rose-600 transition-colors">
+        <button onClick={() => navigate('/teacher/classes')} className="hover:text-purple-600 transition-colors">
           {t('classes.myClasses')}
         </button>
         <ChevronRight className="w-4 h-4" />
         <span className="text-slate-900 font-medium">{cls.name}</span>
       </div>
 
-      {/* Notification */}
-      {notification && (
-        <div className={`flex items-center gap-2 p-4 rounded-xl border text-sm animate-in fade-in ${
-          notification.type === 'success'
-            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-            : 'bg-rose-50 border-rose-200 text-rose-800'
-        }`}>
-          {notification.type === 'success' ? (
-            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-          ) : (
-            <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
-          )}
-          <span>{notification.message}</span>
-        </div>
-      )}
-
       {/* Class Banner */}
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-        <div className="h-28 bg-gradient-to-r from-rose-500 via-pink-500 to-rose-400 relative" />
+      <div className="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div className="h-28 bg-gradient-to-r from-purple-700 via-purple-600 to-indigo-600 relative" />
         <div className="px-6 sm:px-8 pb-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-12 mb-4">
             <div className="bg-white p-2 rounded-2xl shadow-md inline-block">
-              <div className="w-20 h-20 bg-rose-50 rounded-xl flex items-center justify-center text-rose-600 font-bold text-2xl border border-rose-100">
+              <div className="w-20 h-20 bg-purple-50 rounded-xl flex items-center justify-center text-purple-700 font-bold text-2xl border border-purple-100">
                 {cls.name.substring(0, 2).toUpperCase()}
               </div>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
-              <Badge variant="default" className="bg-rose-50 text-rose-700 border-rose-200 font-mono text-sm px-3 py-1">
+              <Badge variant="default" className="bg-purple-50 text-purple-700 border-purple-200 font-mono text-sm px-3 py-1">
                 Mã: {cls.code}
               </Badge>
               <Badge variant={cls.status === 'ACTIVE' ? 'success' : 'default'} className="text-sm px-3 py-1">
@@ -555,8 +554,8 @@ const TeacherClassDetail = () => {
           <p className="text-slate-600 max-w-3xl mb-6">{cls.description || 'Không có mô tả chi tiết cho lớp học này.'}</p>
           
           <div className="flex flex-wrap items-center gap-4 text-sm">
-            <div className="flex items-center gap-2 text-slate-600 bg-slate-50 px-4 py-2 rounded-lg border border-slate-100">
-              <Users className="w-5 h-5 text-rose-500" />
+            <div className="flex items-center gap-2 text-slate-600 bg-slate-50 px-4 py-2 rounded-xl border border-slate-100">
+              <Users className="w-5 h-5 text-purple-600" />
               <span>Sĩ số: <strong className="font-semibold text-slate-900">{students.length}</strong> / {cls.maxStudents} Học sinh</span>
             </div>
           </div>
@@ -584,7 +583,7 @@ const TeacherClassDetail = () => {
             <Button
               onClick={handleEditClassSubmit}
               disabled={isEditingSubmitting}
-              className="bg-rose-500 hover:bg-rose-600 text-white"
+              className="bg-purple-600 hover:bg-purple-700 text-white"
             >
               {isEditingSubmitting ? 'Đang lưu...' : t('common.save')}
             </Button>
@@ -601,7 +600,7 @@ const TeacherClassDetail = () => {
 
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">
-              {t('classes.className')} <span className="text-rose-500">*</span>
+              {t('classes.className')} <span className="text-purple-600">*</span>
             </label>
             <Input
               value={editFormData.name}
@@ -617,14 +616,14 @@ const TeacherClassDetail = () => {
               value={editFormData.description}
               onChange={(e) => setEditFormData({ ...editFormData, description: e.target.value })}
               rows={3}
-              className="w-full px-4 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-rose-500 focus:border-rose-500 text-sm outline-none transition-colors"
+              className="w-full px-4 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-purple-400 focus:border-purple-500 text-sm outline-none transition-colors"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">
-                {t('classes.maxStudents')} <span className="text-rose-500">*</span>
+                {t('classes.maxStudents')} <span className="text-purple-600">*</span>
               </label>
               <Input
                 type="number"
@@ -641,7 +640,7 @@ const TeacherClassDetail = () => {
               <select
                 value={editFormData.status}
                 onChange={(e) => setEditFormData({ ...editFormData, status: e.target.value as 'ACTIVE' | 'ARCHIVED' })}
-                className="w-full h-11 px-3 border border-slate-300 rounded-xl bg-white text-sm focus:ring-2 focus:ring-rose-500 focus:border-rose-500 outline-none"
+                className="w-full h-11 px-3 border border-slate-300 rounded-xl bg-white text-sm focus:ring-2 focus:ring-purple-400 focus:border-purple-500 outline-none"
               >
                 <option value="ACTIVE">{t('classes.active')}</option>
                 <option value="ARCHIVED">{t('classes.archived')}</option>
@@ -669,7 +668,7 @@ const TeacherClassDetail = () => {
             <Button
               onClick={handleEnrollStudentSubmit}
               disabled={isEnrollingSubmitting || !selectedStudentId}
-              className="bg-rose-500 hover:bg-rose-600 text-white"
+              className="bg-purple-600 hover:bg-purple-700 text-white"
             >
               {isEnrollingSubmitting ? 'Đang thêm...' : 'Ghi danh học sinh'}
             </Button>
@@ -686,7 +685,7 @@ const TeacherClassDetail = () => {
 
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">
-              Chọn học sinh cần thêm <span className="text-rose-500">*</span>
+              Chọn học sinh cần thêm <span className="text-purple-600">*</span>
             </label>
             {availableStudents.length === 0 ? (
               <p className="text-sm text-slate-500 py-3 bg-slate-50 px-4 rounded-xl border border-slate-200">
@@ -696,7 +695,7 @@ const TeacherClassDetail = () => {
               <select
                 value={selectedStudentId}
                 onChange={(e) => setSelectedStudentId(Number(e.target.value) || '')}
-                className="w-full h-11 px-3 border border-slate-300 rounded-xl bg-white text-sm focus:ring-2 focus:ring-rose-500 focus:border-rose-500 outline-none"
+                className="w-full h-11 px-3 border border-slate-300 rounded-xl bg-white text-sm focus:ring-2 focus:ring-purple-400 focus:border-purple-500 outline-none"
               >
                 <option value="">-- Chọn học sinh --</option>
                 {availableStudents.map(student => (

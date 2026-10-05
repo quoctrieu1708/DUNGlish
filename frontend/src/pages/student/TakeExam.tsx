@@ -15,6 +15,7 @@ import { OrderingQuestion } from '../../components/exam/OrderingQuestion';
 import { ListeningQuestion } from '../../components/exam/ListeningQuestion';
 import { examApi } from '../../api/examApi';
 import { Exam, Question, Submission } from '../../types';
+import { toast } from '../../store/toastStore';
 
 const TakeExam = () => {
   const { examId } = useParams<{ examId: string }>();
@@ -92,7 +93,7 @@ const TakeExam = () => {
       setQuestions(qs);
       setHasStarted(true);
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Không thể bắt đầu làm bài.');
+      toast.error(err.response?.data?.message || 'Không thể bắt đầu làm bài.');
     } finally {
       setIsLoading(false);
     }
@@ -128,8 +129,9 @@ const TakeExam = () => {
       await examApi.submitExam(submission.id);
       setIsSubmitModalOpen(false);
       setIsSubmitted(true);
+      toast.success('Nộp bài kiểm tra thành công!');
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Có lỗi xảy ra khi nộp bài.');
+      toast.error(err.response?.data?.message || 'Có lỗi xảy ra khi nộp bài.');
     } finally {
       setIsSubmitting(false);
     }

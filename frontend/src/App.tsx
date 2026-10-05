@@ -4,6 +4,8 @@ import { useAuthStore } from './store/authStore';
 import LoginPage from './pages/auth/LoginPage';
 import AppLayout from './components/layout/AppLayout';
 import ProtectedRoute from './components/layout/ProtectedRoute';
+import { ToastContainer } from './components/ui/ToastContainer';
+import { ConfirmModal } from './components/ui/ConfirmModal';
 
 // Admin Pages (Lazy Loaded)
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
@@ -117,6 +119,8 @@ const App: React.FC = () => {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
+      <ToastContainer />
+      <ConfirmModal />
     </BrowserRouter>
   );
 };

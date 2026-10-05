@@ -37,8 +37,9 @@ const ExamResults = () => {
 
   if (isLoading || !submission) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
+      <div className="max-w-3xl mx-auto space-y-6">
+        <div className="h-8 w-40 bg-purple-100/60 rounded-lg animate-pulse" />
+        <div className="h-80 bg-slate-100/80 rounded-2xl animate-pulse" />
       </div>
     );
   }

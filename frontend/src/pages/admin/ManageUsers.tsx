@@ -12,6 +12,8 @@ import { Tabs } from '../../components/ui/Tabs';
 import { userApi } from '../../api/userApi';
 import { User, Role } from '../../types';
 import { ROLE_LABELS, ROLE_COLORS } from '../../utils/constants';
+import { toast } from '../../store/toastStore';
+import { confirmDialog } from '../../store/confirmStore';
 
 const ManageUsers = () => {
   const { t } = useTranslation();
@@ -157,15 +159,21 @@ const ManageUsers = () => {
   };
 
   const handleDeleteUser = async (user: User) => {
-    if (!window.confirm(`Bạn có chắc chắn muốn xóa người dùng "${user.fullName}" (${user.username})?`)) {
-      return;
-    }
+    const confirmed = await confirmDialog({
+      title: 'Xóa người dùng',
+      message: `Bạn có chắc chắn muốn xóa người dùng "${user.fullName}" (${user.username})?`,
+      confirmText: 'Xóa người dùng',
+      type: 'danger'
+    });
+
+    if (!confirmed) return;
 
     try {
       await userApi.deleteUser(user.id);
+      toast.success('Đã xóa người dùng thành công!');
       fetchUsers();
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Không thể xóa người dùng này.');
+      toast.error(err.response?.data?.message || 'Không thể xóa người dùng này.');
     }
   };
 

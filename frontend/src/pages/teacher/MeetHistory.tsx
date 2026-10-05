@@ -11,6 +11,7 @@ import { Modal } from '../../components/ui/Modal';
 import { meetSessionApi, MeetSession } from '../../api/meetSessionApi';
 import { classApi } from '../../api/classApi';
 import { Classroom } from '../../types';
+import { toast } from '../../store/toastStore';
 
 export const MeetHistory: React.FC = () => {
   const [sessions, setSessions] = useState<MeetSession[]>([]);
@@ -93,9 +94,10 @@ export const MeetHistory: React.FC = () => {
       // update in session list as well
       setSessions(prev => prev.map(s => s.id === selectedSessionId ? { ...s, notes: updated.notes } : s));
       setNotesSuccess(true);
+      toast.success('Đã lưu ghi chú buổi học thành công!');
       setTimeout(() => setNotesSuccess(false), 3000);
-    } catch (err) {
-      alert('Không thể lưu ghi chú: ' + err);
+    } catch (err: any) {
+      toast.error('Không thể lưu ghi chú: ' + (err.message || err));
     } finally {
       setIsSavingNotes(false);
     }

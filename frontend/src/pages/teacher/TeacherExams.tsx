@@ -10,6 +10,8 @@ import { Table, Column } from '../../components/ui/Table';
 import { classApi } from '../../api/classApi';
 import { examApi } from '../../api/examApi';
 import { Classroom, Exam } from '../../types';
+import { toast } from '../../store/toastStore';
+import { confirmDialog } from '../../store/confirmStore';
 
 const TeacherExams = () => {
   const navigate = useNavigate();
@@ -60,32 +62,56 @@ const TeacherExams = () => {
   };
 
   const handlePublish = async (examId: number) => {
-    if (!window.confirm('Bạn có chắc chắn muốn xuất bản đề thi này? Học sinh trong lớp sẽ có thể xem và làm bài thi.')) return;
+    const confirmed = await confirmDialog({
+      title: 'Xuất bản đề thi',
+      message: 'Bạn có chắc chắn muốn xuất bản đề thi này? Học sinh trong lớp sẽ có thể xem và làm bài thi.',
+      confirmText: 'Xuất bản ngay',
+      type: 'info'
+    });
+    if (!confirmed) return;
+
     try {
       await examApi.publishExam(examId);
+      toast.success('Đã xuất bản đề thi thành công');
       if (selectedClassId) fetchExams(Number(selectedClassId));
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Không thể xuất bản đề thi');
+      toast.error(err.response?.data?.message || 'Không thể xuất bản đề thi');
     }
   };
 
   const handleClose = async (examId: number) => {
-    if (!window.confirm('Bạn có chắc muốn đóng đề thi này? Học sinh sẽ không thể nộp bài thêm.')) return;
+    const confirmed = await confirmDialog({
+      title: 'Đóng đề thi',
+      message: 'Bạn có chắc muốn đóng đề thi này? Học sinh sẽ không thể nộp bài thêm.',
+      confirmText: 'Đóng đề thi',
+      type: 'warning'
+    });
+    if (!confirmed) return;
+
     try {
       await examApi.closeExam(examId);
+      toast.success('Đã đóng đề thi');
       if (selectedClassId) fetchExams(Number(selectedClassId));
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Không thể đóng đề thi');
+      toast.error(err.response?.data?.message || 'Không thể đóng đề thi');
     }
   };
 
   const handleDelete = async (examId: number) => {
-    if (!window.confirm('Bạn có chắc chắn muốn xóa đề thi này?')) return;
+    const confirmed = await confirmDialog({
+      title: 'Xóa đề thi',
+      message: 'Bạn có chắc chắn muốn xóa đề thi này? Tất cả các câu hỏi và bài làm liên quan sẽ bị xóa vĩnh viễn.',
+      confirmText: 'Xác nhận xóa',
+      type: 'danger'
+    });
+    if (!confirmed) return;
+
     try {
       await examApi.deleteExam(examId);
+      toast.success('Đã xóa đề thi');
       if (selectedClassId) fetchExams(Number(selectedClassId));
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Không thể xóa đề thi');
+      toast.error(err.response?.data?.message || 'Không thể xóa đề thi');
     }
   };
 

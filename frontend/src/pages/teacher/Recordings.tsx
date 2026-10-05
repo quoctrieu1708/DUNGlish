@@ -7,6 +7,10 @@ import { Modal } from '../../components/ui/Modal';
 import { recordingApi, Recording } from '../../api/recordingApi';
 import { classApi } from '../../api/classApi';
 import { Classroom } from '../../types';
+import { toast } from '../../store/toastStore';
+import { confirmDialog } from '../../store/confirmStore';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { CardGridSkeleton } from '../../components/ui/Skeleton';
 
 const TeacherRecordings = () => {
   const { t } = useTranslation();
@@ -68,16 +72,24 @@ const TeacherRecordings = () => {
   };
 
   const handleDelete = async (id: number) => {
-    if (!window.confirm('Bạn có chắc chắn muốn xóa bản ghi này?')) return;
+    const confirmed = await confirmDialog({
+      title: 'Xóa bản ghi hình',
+      message: 'Bạn có chắc chắn muốn xóa bản ghi này? Hành động này không thể hoàn tác.',
+      confirmText: 'Xác nhận xóa',
+      type: 'danger'
+    });
+    if (!confirmed) return;
+
     try {
       await recordingApi.deleteRecording(id);
+      toast.success('Đã xóa bản ghi hình');
       if (selectedClassId === 'all') {
         loadAllRecordings();
       } else if (selectedClassId) {
         loadRecordings(selectedClassId);
       }
     } catch (err: any) {
-      alert('Xóa bản ghi thất bại: ' + (err.response?.data?.message || err.message));
+      toast.error('Xóa bản ghi thất bại: ' + (err.response?.data?.message || err.message));
     }
   };
 
@@ -105,15 +117,13 @@ const TeacherRecordings = () => {
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center items-center h-64">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
-        </div>
+        <CardGridSkeleton count={3} />
       ) : recordings.length === 0 ? (
-        <Card className="flex flex-col items-center justify-center p-12 text-center border-dashed border-2">
-          <Film className="w-12 h-12 text-slate-300 mb-4" />
-          <h3 className="text-lg font-medium text-slate-900 mb-1">Chưa có bản ghi hình nào</h3>
-          <p className="text-sm text-slate-500">Khi bạn ghi hình trong lớp học trực tuyến, video sẽ xuất hiện tại đây.</p>
-        </Card>
+        <EmptyState
+          icon={Film}
+          title="Chưa có bản ghi hình nào"
+          description="Khi bạn ghi hình trong lớp học trực tuyến, video bài giảng sẽ xuất hiện tại đây."
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {recordings.map(rec => (

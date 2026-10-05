@@ -12,6 +12,10 @@ import { lessonApi } from '../../api/lessonApi';
 import { classApi } from '../../api/classApi';
 import { Lesson, Classroom, LessonStatus } from '../../types';
 import { formatDateTime } from '../../utils/formatters';
+import { toast } from '../../store/toastStore';
+import { confirmDialog } from '../../store/confirmStore';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { CardGridSkeleton } from '../../components/ui/Skeleton';
 
 const LessonManager = () => {
   const { classId } = useParams<{ classId: string }>();
@@ -95,7 +99,7 @@ const LessonManager = () => {
 
   const handleSaveLesson = async () => {
     if (!lessonForm.title.trim()) {
-      alert('Vui lòng nhập tiêu đề bài học');
+      toast.warning('Vui lòng nhập tiêu đề bài học');
       return;
     }
     if (!classId) return;
@@ -110,6 +114,7 @@ const LessonManager = () => {
           orderIndex: Number(lessonForm.orderIndex),
           status: lessonForm.status
         });
+        toast.success('Cập nhật bài học thành công');
       } else {
         await lessonApi.createLesson(Number(classId), {
           title: lessonForm.title,
@@ -117,25 +122,32 @@ const LessonManager = () => {
           content: lessonForm.content || undefined,
           orderIndex: Number(lessonForm.orderIndex)
         });
+        toast.success('Tạo bài học mới thành công');
       }
       setIsLessonModalOpen(false);
       await fetchData(Number(classId));
     } catch (error: any) {
-      alert('Lưu bài học thất bại: ' + (error.response?.data?.message || error.message));
+      toast.error('Lưu bài học thất bại: ' + (error.response?.data?.message || error.message));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleDeleteLesson = async (lessonId: number) => {
-    if (!window.confirm('Bạn có chắc chắn muốn xóa bài học này cùng tất cả tài liệu và lịch học liên quan?')) {
-      return;
-    }
+    const confirmed = await confirmDialog({
+      title: 'Xóa bài học',
+      message: 'Bạn có chắc chắn muốn xóa bài học này cùng tất cả tài liệu và lịch học liên quan?',
+      confirmText: 'Xác nhận xóa',
+      type: 'danger'
+    });
+    if (!confirmed) return;
+
     try {
       await lessonApi.deleteLesson(lessonId);
+      toast.success('Đã xóa bài học');
       if (classId) fetchData(Number(classId));
     } catch (error: any) {
-      alert('Xóa bài học thất bại: ' + (error.response?.data?.message || error.message));
+      toast.error('Xóa bài học thất bại: ' + (error.response?.data?.message || error.message));
     }
   };
 
@@ -158,11 +170,11 @@ const LessonManager = () => {
 
   const handleSaveSchedule = async () => {
     if (!currentLesson || !scheduleForm.startTime || !scheduleForm.endTime) {
-      alert('Vui lòng chọn thời gian bắt đầu và kết thúc');
+      toast.warning('Vui lòng chọn thời gian bắt đầu và kết thúc');
       return;
     }
     if (new Date(scheduleForm.startTime) >= new Date(scheduleForm.endTime)) {
-      alert('Thời gian kết thúc phải sau thời gian bắt đầu');
+      toast.warning('Thời gian kết thúc phải sau thời gian bắt đầu');
       return;
     }
 
@@ -173,10 +185,11 @@ const LessonManager = () => {
         startTime: new Date(scheduleForm.startTime).toISOString(),
         endTime: new Date(scheduleForm.endTime).toISOString()
       });
+      toast.success('Lên lịch học thành công');
       setIsScheduleModalOpen(false);
       if (classId) await fetchData(Number(classId));
     } catch (error: any) {
-      alert('Tạo lịch học thất bại: ' + (error.response?.data?.message || error.message));
+      toast.error('Tạo lịch học thất bại: ' + (error.response?.data?.message || error.message));
     } finally {
       setIsSubmitting(false);
     }
@@ -185,26 +198,36 @@ const LessonManager = () => {
   const handleMaterialUpload = async (lessonId: number, file: File) => {
     try {
       await lessonApi.uploadMaterial(lessonId, file);
+      toast.success('Tải lên tài liệu thành công');
       if (classId) fetchData(Number(classId));
     } catch (error: any) {
-      alert('Tải lên tài liệu thất bại: ' + (error.response?.data?.message || error.message));
+      toast.error('Tải lên tài liệu thất bại: ' + (error.response?.data?.message || error.message));
     }
   };
 
   const handleDeleteMaterial = async (materialId: number) => {
-    if (!window.confirm('Bạn có chắc muốn xóa tài liệu này?')) return;
+    const confirmed = await confirmDialog({
+      title: 'Xóa tài liệu',
+      message: 'Bạn có chắc muốn xóa tài liệu này?',
+      confirmText: 'Xác nhận xóa',
+      type: 'danger'
+    });
+    if (!confirmed) return;
+
     try {
       await lessonApi.deleteMaterial(materialId);
+      toast.success('Đã xóa tài liệu');
       if (classId) fetchData(Number(classId));
     } catch (error: any) {
-      alert('Xóa tài liệu thất bại: ' + (error.response?.data?.message || error.message));
+      toast.error('Xóa tài liệu thất bại: ' + (error.response?.data?.message || error.message));
     }
   };
 
   if (isLoading || !cls) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
+      <div className="space-y-6">
+        <div className="h-8 w-64 bg-purple-100/60 rounded-lg animate-pulse" />
+        <CardGridSkeleton count={3} />
       </div>
     );
   }
@@ -235,12 +258,13 @@ const LessonManager = () => {
       </div>
 
       {lessons.length === 0 ? (
-        <Card className="flex flex-col items-center justify-center p-12 text-center border-dashed border-2">
-          <FileText className="w-12 h-12 text-slate-300 mb-4" />
-          <h3 className="text-lg font-medium text-slate-900 mb-1">{t('lessons.noLessons')}</h3>
-          <p className="text-sm text-slate-500 mb-4">Hãy tạo bài học đầu tiên cho lớp học này.</p>
-          <Button onClick={() => handleCreateOrEdit()}>{t('lessons.createLesson')}</Button>
-        </Card>
+        <EmptyState
+          icon={FileText}
+          title={t('lessons.noLessons')}
+          description="Hãy tạo bài học đầu tiên cho lớp học này để bắt đầu giảng dạy."
+          actionText={t('lessons.createLesson')}
+          onAction={() => handleCreateOrEdit()}
+        />
       ) : (
         <div className="space-y-4">
           {lessons.map((lesson) => {

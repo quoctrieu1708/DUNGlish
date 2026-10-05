@@ -9,6 +9,7 @@ import { Table, Column } from '../../components/ui/Table';
 import { Modal } from '../../components/ui/Modal';
 import { examApi } from '../../api/examApi';
 import { Exam, Submission, GradeAnswerRequest } from '../../types';
+import { toast } from '../../store/toastStore';
 
 export const ExamGrading: React.FC = () => {
   const { examId } = useParams<{ examId: string }>();
@@ -69,7 +70,7 @@ export const ExamGrading: React.FC = () => {
       setOverallFeedback(fullSub.teacherFeedback || '');
       setGradingModalOpen(true);
     } catch (err: any) {
-      alert('Không thể tải chi tiết bài nộp: ' + (err.response?.data?.message || err.message));
+      toast.error('Không thể tải chi tiết bài nộp: ' + (err.response?.data?.message || err.message));
     }
   };
 
@@ -88,12 +89,13 @@ export const ExamGrading: React.FC = () => {
         teacherFeedback: overallFeedback
       });
 
+      toast.success('Chấm điểm bài thi thành công!');
       setGradingModalOpen(false);
       if (examId) {
         await loadData(Number(examId));
       }
     } catch (err: any) {
-      alert('Chấm điểm thất bại: ' + (err.response?.data?.message || err.message));
+      toast.error('Chấm điểm thất bại: ' + (err.response?.data?.message || err.message));
     } finally {
       setSubmittingGrade(false);
     }

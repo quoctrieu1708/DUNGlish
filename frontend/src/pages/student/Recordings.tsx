@@ -7,6 +7,8 @@ import { Modal } from '../../components/ui/Modal';
 import { recordingApi, Recording } from '../../api/recordingApi';
 import { classApi } from '../../api/classApi';
 import { Classroom } from '../../types';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { CardGridSkeleton } from '../../components/ui/Skeleton';
 
 const StudentRecordings = () => {
   const { t } = useTranslation();
@@ -78,7 +80,7 @@ const StudentRecordings = () => {
         <div className="flex items-center gap-2">
           <span className="text-sm font-medium text-slate-600">Lớp học:</span>
           <select
-            className="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-sky-500 outline-none"
+            className="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-purple-500 outline-none"
             value={selectedClassId}
             onChange={(e) => setSelectedClassId(e.target.value === 'all' ? 'all' : Number(e.target.value))}
           >
@@ -91,15 +93,13 @@ const StudentRecordings = () => {
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center items-center h-64">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-sky-500"></div>
-        </div>
+        <CardGridSkeleton count={3} />
       ) : recordings.length === 0 ? (
-        <Card className="flex flex-col items-center justify-center p-12 text-center border-dashed border-2">
-          <Film className="w-12 h-12 text-slate-300 mb-4" />
-          <h3 className="text-lg font-medium text-slate-900 mb-1">Chưa có bản ghi nào</h3>
-          <p className="text-sm text-slate-500">Giáo viên chưa đăng bản ghi hình cho lớp học này.</p>
-        </Card>
+        <EmptyState
+          icon={Film}
+          title="Chưa có bản ghi nào"
+          description="Giáo viên chưa đăng bản ghi hình cho lớp học này."
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {recordings.map(rec => (
@@ -110,7 +110,7 @@ const StudentRecordings = () => {
               >
                 <Video className="w-12 h-12 text-slate-700" />
                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                  <div className="w-14 h-14 rounded-full bg-sky-600 text-white flex items-center justify-center shadow-lg transform transition group-hover:scale-110">
+                  <div className="w-14 h-14 rounded-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white flex items-center justify-center shadow-lg transform transition group-hover:scale-110">
                     <Play className="w-6 h-6 ml-1" />
                   </div>
                 </div>

@@ -15,6 +15,7 @@ import {
   MicOff, VideoOff, Play, Presentation, Sparkles, 
   ArrowRight, Shield, Zap
 } from 'lucide-react';
+import { toast } from '../../store/toastStore';
 
 const MeetHub = () => {
   const navigate = useNavigate();
@@ -209,7 +210,7 @@ const MeetHub = () => {
   const handleCreateSchedule = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedClassId || !startTime || !endTime) {
-      alert('Vui lòng điền đầy đủ thông tin buổi học');
+      toast.warning('Vui lòng điền đầy đủ thông tin buổi học');
       return;
     }
 
@@ -233,12 +234,12 @@ const MeetHub = () => {
         endTime
       });
 
-      alert('Lên lịch phòng Meet thành công!');
+      toast.success('Lên lịch phòng Meet thành công!');
       setIsScheduleModalOpen(false);
       fetchData();
     } catch (err: any) {
       console.error(err);
-      alert('Lỗi lên lịch buổi học: ' + (err.response?.data?.message || err.message));
+      toast.error('Lỗi lên lịch buổi học: ' + (err.response?.data?.message || err.message));
     } finally {
       setScheduleSubmitting(false);
     }
@@ -525,7 +526,7 @@ const MeetHub = () => {
                         onClick={() => {
                           const url = `${window.location.origin}/classroom/${sched.meetingRoomId}`;
                           navigator.clipboard.writeText(url);
-                          alert('Đã sao chép liên kết phòng Meet!');
+                          toast.success('Đã sao chép liên kết phòng Meet!');
                         }}
                       >
                         <Copy className="w-4 h-4" />
@@ -603,7 +604,7 @@ const MeetHub = () => {
                         onClick={() => {
                           const url = `${window.location.origin}/classroom/${roomCode}`;
                           navigator.clipboard.writeText(url);
-                          alert(`Đã sao chép link phòng lớp ${cls.name}!`);
+                          toast.success(`Đã sao chép link phòng lớp ${cls.name}!`);
                         }}
                       >
                         <Copy className="w-4 h-4" />

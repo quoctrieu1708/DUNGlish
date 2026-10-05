@@ -9,7 +9,7 @@ const AppLayout = () => {
   const { sidebarOpen } = useUiStore();
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
+    <div className="min-h-screen bg-[#faf9fe] flex">
       <Sidebar />
       <div className={cn(
         "flex-1 flex flex-col min-h-screen transition-all duration-300",

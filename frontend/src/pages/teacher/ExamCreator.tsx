@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { QuestionType, CreateQuestionRequest } from '../../types';
 import { examApi } from '../../api/examApi';
+import { toast } from '../../store/toastStore';
 
 const ExamCreator = () => {
   const { classId } = useParams<{ classId: string }>();
@@ -109,10 +110,12 @@ const ExamCreator = () => {
         shuffleQuestions: shuffle,
         questions
       });
-      alert('Tạo đề thi thành công!');
+      toast.success('Tạo đề thi thành công!');
       navigate('/teacher/exams');
     } catch (err: any) {
-      setErrorMsg(err.response?.data?.message || 'Có lỗi xảy ra khi tạo đề thi.');
+      const msg = err.response?.data?.message || 'Có lỗi xảy ra khi tạo đề thi.';
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setIsSubmitting(false);
     }
