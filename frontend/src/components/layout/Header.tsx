@@ -6,6 +6,7 @@ import { useUiStore } from '../../store/uiStore';
 import { useAuth } from '../../hooks/useAuth';
 import LanguageSwitcher from './LanguageSwitcher';
 import { NotificationBell } from './NotificationBell';
+import { toast } from '../../store/toastStore';
 
 const Header = () => {
   const { t } = useTranslation();
@@ -68,8 +69,10 @@ const Header = () => {
                 </button>
                 <button 
                   onClick={() => {
+                    setDropdownOpen(false);
                     logout();
-                    window.location.href = '/login';
+                    navigate('/login', { replace: true });
+                    toast.info('Đã đăng xuất thành công');
                   }}
                   className="w-full text-left px-4 py-2 text-sm text-danger-600 hover:bg-danger-50 flex items-center gap-2 transition-colors"
                 >

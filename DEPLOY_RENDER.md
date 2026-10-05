@@ -121,6 +121,14 @@ Dự án đã có sẵn file [`render.yaml`](./render.yaml).
    | `VITE_API_URL` | `https://dunglish-backend.onrender.com/api` (URL backend ở trên) |
    | `VITE_WS_URL` | `https://dunglish-backend.onrender.com/ws` |
 5. Nhấn **Create Static Site**. Quá trình build Vite sẽ hoàn tất trong ~1 phút!
+6. **CẤU HÌNH BẮT BUỘC ĐỂ TRÁNH LỖI "NOT FOUND" (404) TRÊN RENDER:**
+   - Trên menu bên trái của Static Site, chọn **Redirects/Rewrites**.
+   - Nhấn **Add Rule**:
+     - **Type:** `Rewrite`
+     - **Source:** `/*`
+     - **Destination:** `/index.html`
+   - Nhấn **Save Changes**.
+   > *Quy tắc này giúp Render biết đây là ứng dụng React Single Page Application (SPA), mọi đường dẫn (như `/login`, `/admin/classes`,...) sẽ đều được phục vụ bởi `/index.html` và không bao giờ bị lỗi 404 Not Found khi F5 hoặc đăng xuất!*
 
 ---
 

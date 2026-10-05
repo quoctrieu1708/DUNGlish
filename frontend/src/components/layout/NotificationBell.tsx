@@ -1,10 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Bell, Check, Info, AlertTriangle, CheckCircle, XCircle } from 'lucide-react';
 import { useNotificationStore } from '../../store/notificationStore';
 import { useNotification } from '../../hooks/useNotification';
 import { cn } from '../../utils/cn';
 
 export const NotificationBell = () => {
+  const navigate = useNavigate();
   useNotification(); // Initialize WebSocket hook
   const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotificationStore();
   const [isOpen, setIsOpen] = useState(false);
@@ -69,7 +71,10 @@ export const NotificationBell = () => {
                   )}
                   onClick={() => {
                     if (!notif.isRead) markAsRead(notif.id);
-                    if (notif.link) window.location.href = notif.link; // Basic navigation for now
+                    if (notif.link) {
+                      setIsOpen(false);
+                      navigate(notif.link);
+                    }
                   }}
                 >
                   <div className="shrink-0 mt-0.5">{getIcon(notif.type)}</div>
