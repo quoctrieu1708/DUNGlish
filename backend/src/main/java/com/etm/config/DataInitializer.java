@@ -36,7 +36,8 @@ public class DataInitializer implements CommandLineRunner {
     }
 
     private void initUser(String username, String rawPassword, String email, String fullName, Role role) {
-        if (!userRepository.existsByUsername(username)) {
+        var existing = userRepository.findByUsername(username);
+        if (existing.isEmpty()) {
             User user = User.builder()
                     .username(username)
                     .password(passwordEncoder.encode(rawPassword))
@@ -49,6 +50,14 @@ public class DataInitializer implements CommandLineRunner {
                     .build();
             userRepository.save(user);
             log.info("Initialized default user: {} ({})", username, role);
+        } else {
+            User user = existing.get();
+            if (!Boolean.TRUE.equals(user.getEnabled()) || !passwordEncoder.matches(rawPassword, user.getPassword())) {
+                user.setPassword(passwordEncoder.encode(rawPassword));
+                user.setEnabled(true);
+                userRepository.save(user);
+                log.info("Synchronized password for default user: {}", username);
+            }
         }
     }
 }

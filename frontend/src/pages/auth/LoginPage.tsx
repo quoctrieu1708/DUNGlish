@@ -40,8 +40,16 @@ const LoginPage = () => {
       if (role === 'ADMIN') navigate('/admin/dashboard');
       else if (role === 'TEACHER') navigate('/teacher/dashboard');
       else navigate('/student/dashboard');
-    } catch (err) {
-      setError(t('auth.loginError'));
+    } catch (err: any) {
+      if (!err.response) {
+        setError('Không thể kết nối đến máy chủ Backend. Vui lòng kiểm tra biến VITE_API_URL hoặc đợi Render khởi động (Cold Start 45-60s).');
+      } else if (err.response.status === 404) {
+        setError('Không tìm thấy API đăng nhập (404). Vui lòng kiểm tra biến VITE_API_URL trên Vercel và bấm Redeploy.');
+      } else if (err.response.status === 401 || err.response.status === 400) {
+        setError(t('auth.loginError'));
+      } else {
+        setError(err.response?.data?.message || t('auth.loginError'));
+      }
     } finally {
       setIsLoading(false);
     }

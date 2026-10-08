@@ -140,8 +140,8 @@ Sau khi cả 2 service chuyển sang trạng thái **Live**, bạn truy cập v�
 | Vai trò | Tên đăng nhập | Mật khẩu | Chức năng kiểm tra |
 | :--- | :--- | :--- | :--- |
 | **Quản trị viên (Admin)** | `admin` | `admin123` | Quản lý người dùng, lớp học, thống kê |
-| **Giáo viên (Teacher)** | `teacher1` | `admin123` | Tạo bài học, phòng Meet, đề thi, xem lịch sử |
-| **Học viên (Student)** | `student1` | `admin123` | Vào lớp học, tham gia Meet, làm bài thi |
+| **Giáo viên (Teacher)** | `teacher1` | `teacher123` | Tạo bài học, phòng Meet, đề thi, xem lịch sử |
+| **Học viên (Student)** | `student1` | `student123` | Vào lớp học, tham gia Meet, làm bài thi |
 
 > [!NOTE]
 > **Đặc tính của Render Free Tier:**
