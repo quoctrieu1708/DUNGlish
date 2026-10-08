@@ -45,8 +45,13 @@ export const DeviceSettingsModal: React.FC<DeviceSettingsModalProps> = ({
   // Enumerate all devices
   const loadDevices = async () => {
     try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+        return;
+      }
       // Ensure permissions have been requested to get labels
-      await navigator.mediaDevices.getUserMedia({ audio: true, video: true }).catch(() => {});
+      if (navigator.mediaDevices.getUserMedia) {
+        await navigator.mediaDevices.getUserMedia({ audio: true, video: true }).catch(() => {});
+      }
       const devices = await navigator.mediaDevices.enumerateDevices();
       
       const audioInputs = devices.filter(d => d.kind === 'audioinput');
@@ -91,6 +96,7 @@ export const DeviceSettingsModal: React.FC<DeviceSettingsModalProps> = ({
   // Restart camera preview when device changes
   const startCameraPreview = async (deviceId?: string) => {
     stopCameraPreview();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
     try {
       const constraints: MediaStreamConstraints = {
         video: deviceId ? { deviceId: { exact: deviceId }, width: { ideal: 640 }, height: { ideal: 360 } } : true
@@ -116,6 +122,7 @@ export const DeviceSettingsModal: React.FC<DeviceSettingsModalProps> = ({
   // Mic Volume Meter using Web Audio Analyser
   const startMicVisualizer = async (deviceId?: string) => {
     stopMicVisualizer();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
     try {
       const constraints: MediaStreamConstraints = {
         audio: deviceId ? { deviceId: { exact: deviceId } } : true

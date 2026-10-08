@@ -173,11 +173,11 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
           }
         }));
 
-        // Auto-recovery: If no peer connection exists or connection is in failed state and we have higher ID, renegotiate
+        // Auto-recovery: ONLY if an existing connection was already established and is in 'failed' state
         const existingPc = peerConnections.current[senderId];
-        if (!existingPc || existingPc.iceConnectionState === 'failed' || existingPc.iceConnectionState === 'disconnected') {
+        if (existingPc && existingPc.iceConnectionState === 'failed') {
           if (mySessionId > senderId) {
-            console.log(`[WebRTC] Recovering connection with peer ${senderId}...`);
+            console.log(`[WebRTC] Recovering failed connection with peer ${senderId}...`);
             await handlePeerJoin(senderId);
           }
         }
@@ -283,16 +283,6 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
 
     pc = new RTCPeerConnection(getIceServers());
 
-    // Ensure audio & video transceivers exist (Unified Plan for high reliability across NAT/Firewall)
-    try {
-      if (pc.getTransceivers().length === 0) {
-        pc.addTransceiver('audio', { direction: 'sendrecv' });
-        pc.addTransceiver('video', { direction: 'sendrecv' });
-      }
-    } catch (e) {
-      console.warn('[WebRTC] Transceivers setup:', e);
-    }
-
     // Auto ICE restart on failure with active renegotiation
     pc.oniceconnectionstatechange = async () => {
       const state = pc.iceConnectionState;
@@ -342,22 +332,33 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
 
     pc.ontrack = (event) => {
       const incomingTrack = event.track;
-      const remoteStream = (event.streams && event.streams[0]) ? event.streams[0] : null;
+      console.log(`[WebRTC] Peer ${peerId} ontrack: ${incomingTrack.kind} (${incomingTrack.id})`);
 
       setPeers(prev => {
         const existing = prev[peerId];
+        let streamToSet: MediaStream;
         if (existing) {
-          if (remoteStream && existing.id !== remoteStream.id) {
-            return { ...prev, [peerId]: remoteStream };
-          }
           if (!existing.getTracks().some(t => t.id === incomingTrack.id)) {
             existing.addTrack(incomingTrack);
           }
-          // Return new dictionary with same MediaStream reference to trigger render without video reload
-          return { ...prev };
+          // Clone all current tracks into a fresh MediaStream to ensure React detects prop change and VideoPlayer re-evaluates
+          streamToSet = new MediaStream(existing.getTracks());
+        } else {
+          const raw = (event.streams && event.streams[0]) ? event.streams[0] : null;
+          streamToSet = raw ? new MediaStream(raw.getTracks()) : new MediaStream([incomingTrack]);
         }
-        return { ...prev, [peerId]: remoteStream || new MediaStream([incomingTrack]) };
+        return { ...prev, [peerId]: streamToSet };
       });
+
+      incomingTrack.onended = () => {
+        console.log(`[WebRTC] Peer ${peerId} track ended: ${incomingTrack.kind}`);
+        setPeers(prev => {
+          const current = prev[peerId];
+          if (!current) return prev;
+          const remaining = current.getTracks().filter(t => t.id !== incomingTrack.id);
+          return { ...prev, [peerId]: new MediaStream(remaining) };
+        });
+      };
     };
 
     // Attach local media tracks to peer connection safely
@@ -370,8 +371,9 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
   // Helper to ensure all local media tracks are attached to an RTCPeerConnection
   const attachTracksToPeer = (pc: RTCPeerConnection) => {
     const stream = localStreamRef.current || localStream;
+    const senders = pc.getSenders();
+
     if (stream) {
-      const senders = pc.getSenders();
       stream.getTracks().forEach(track => {
         const alreadyHas = senders.some(s => s.track && s.track.id === track.id);
         if (!alreadyHas) {
@@ -391,9 +393,9 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
 
     const screen = screenStreamRef.current || screenStream;
     if (screen) {
-      const senders = pc.getSenders();
+      const currentSenders = pc.getSenders();
       screen.getTracks().forEach(track => {
-        const alreadyHas = senders.some(s => s.track && s.track.id === track.id);
+        const alreadyHas = currentSenders.some(s => s.track && s.track.id === track.id);
         if (!alreadyHas) {
           try {
             pc.addTrack(track, screen);
@@ -402,6 +404,21 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
           }
         }
       });
+    }
+
+    // Ensure audio & video transceivers exist (Unified Plan sendrecv)
+    try {
+      const transceivers = pc.getTransceivers();
+      const hasAudio = transceivers.some(t => t.receiver?.track?.kind === 'audio');
+      const hasVideo = transceivers.some(t => t.receiver?.track?.kind === 'video');
+      if (!hasAudio) {
+        pc.addTransceiver('audio', { direction: 'sendrecv' });
+      }
+      if (!hasVideo) {
+        pc.addTransceiver('video', { direction: 'sendrecv' });
+      }
+    } catch (e) {
+      console.warn('[WebRTC] Transceivers verification:', e);
     }
   };
 
@@ -431,15 +448,30 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
   };
 
   const handleOffer = async (peerId: string, sdp: RTCSessionDescriptionInit) => {
-    if (peerConnections.current[peerId] && peerConnections.current[peerId].signalingState !== 'stable') {
+    const isPolite = mySessionId < peerId;
+    let pc: RTCPeerConnection | undefined = peerConnections.current[peerId];
+
+    if (pc && pc.signalingState !== 'stable') {
+      if (!isPolite) {
+        console.log(`[WebRTC] Glare with ${peerId}: Impolite peer ignores colliding offer`);
+        return;
+      }
+      console.log(`[WebRTC] Glare with ${peerId}: Polite peer rolls back local offer`);
       try {
-        peerConnections.current[peerId].close();
-      } catch {}
-      delete peerConnections.current[peerId];
+        await pc.setRemoteDescription({ type: 'rollback' } as any);
+      } catch (err) {
+        console.warn(`[WebRTC] Rollback error, recreating connection:`, err);
+        try { pc.close(); } catch {}
+        delete peerConnections.current[peerId];
+        pc = undefined;
+      }
     }
 
-    const pc = getOrCreatePeerConnection(peerId);
+    if (!pc) {
+      pc = getOrCreatePeerConnection(peerId);
+    }
     attachTracksToPeer(pc);
+
     try {
       await pc.setRemoteDescription(new RTCSessionDescription(sdp));
       await processQueuedIceCandidates(peerId, pc);
@@ -462,6 +494,10 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
   const handleAnswer = async (peerId: string, sdp: RTCSessionDescriptionInit) => {
     const pc = peerConnections.current[peerId];
     if (pc) {
+      if (pc.signalingState !== 'have-local-offer') {
+        console.warn(`[WebRTC] Ignoring ANSWER from ${peerId} in state ${pc.signalingState}`);
+        return;
+      }
       try {
         await pc.setRemoteDescription(new RTCSessionDescription(sdp));
         await processQueuedIceCandidates(peerId, pc);
@@ -701,6 +737,16 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     };
 
     const initMedia = async () => {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        console.warn('[WebRTC] MediaDevices API not available (insecure context or unsupported browser). Continuing in receive-only mode.');
+        if (!isCancelled) {
+          setIsCamOn(false);
+          setIsMicOn(false);
+          setIsMediaReady(true);
+        }
+        return;
+      }
+
       try {
         activeStream = await navigator.mediaDevices.getUserMedia(mediaConstraints);
         if (!isCancelled) {
@@ -811,9 +857,9 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     return () => clearInterval(interval);
   }, [isConnected, roomId, userId, userName, userRole, isMicOn, isCamOn, isHandRaised, mySessionId, sendMessage]);
 
-  const toggleMic = () => {
+  const toggleMic = async () => {
     const stream = localStreamRef.current || localStream;
-    if (stream) {
+    if (stream && stream.getAudioTracks().length > 0) {
       const nextState = !isMicOn;
       stream.getAudioTracks().forEach(track => {
         track.enabled = nextState;
@@ -825,12 +871,43 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
         userId: userId,
         isMicOn: nextState
       });
+    } else {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+      try {
+        const newStream = await navigator.mediaDevices.getUserMedia({
+          audio: getAudioConstraints(selectedAudioInputId, micMode)
+        });
+        const aTrack = newStream.getAudioTracks()[0];
+        if (aTrack) {
+          if (localStreamRef.current) {
+            localStreamRef.current.addTrack(aTrack);
+            setLocalStream(new MediaStream(localStreamRef.current.getTracks()));
+          } else {
+            localStreamRef.current = newStream;
+            setLocalStream(newStream);
+          }
+          setIsMicOn(true);
+          Object.values(peerConnections.current).forEach(pc => {
+            if (pc.signalingState !== 'closed') {
+              pc.addTrack(aTrack, localStreamRef.current!);
+            }
+          });
+          sendMessage(`/app/room/${roomId}/signal`, {
+            type: 'STATUS_CHANGE',
+            senderId: mySessionId,
+            userId: userId,
+            isMicOn: true
+          });
+        }
+      } catch (err) {
+        console.warn('[WebRTC] Could not acquire audio track on toggle:', err);
+      }
     }
   };
 
-  const toggleCam = () => {
+  const toggleCam = async () => {
     const stream = localStreamRef.current || localStream;
-    if (stream) {
+    if (stream && stream.getVideoTracks().length > 0) {
       const nextState = !isCamOn;
       stream.getVideoTracks().forEach(track => {
         track.enabled = nextState;
@@ -842,6 +919,37 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
         userId: userId,
         isCamOn: nextState
       });
+    } else {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+      try {
+        const newStream = await navigator.mediaDevices.getUserMedia({
+          video: selectedVideoInputId ? { deviceId: { exact: selectedVideoInputId } } : true
+        });
+        const vTrack = newStream.getVideoTracks()[0];
+        if (vTrack) {
+          if (localStreamRef.current) {
+            localStreamRef.current.addTrack(vTrack);
+            setLocalStream(new MediaStream(localStreamRef.current.getTracks()));
+          } else {
+            localStreamRef.current = newStream;
+            setLocalStream(newStream);
+          }
+          setIsCamOn(true);
+          Object.values(peerConnections.current).forEach(pc => {
+            if (pc.signalingState !== 'closed') {
+              pc.addTrack(vTrack, localStreamRef.current!);
+            }
+          });
+          sendMessage(`/app/room/${roomId}/signal`, {
+            type: 'STATUS_CHANGE',
+            senderId: mySessionId,
+            userId: userId,
+            isCamOn: true
+          });
+        }
+      } catch (err) {
+        console.warn('[WebRTC] Could not acquire video track on toggle:', err);
+      }
     }
   };
 
@@ -896,13 +1004,46 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     }
   };
 
-  const toggleScreenShare = async () => {
-    if (isScreenSharing) {
-      screenStreamRef.current?.getTracks().forEach(track => track.stop());
+  const stopScreenShare = async () => {
+    const stream = screenStreamRef.current;
+    if (stream) {
+      const tracks = stream.getTracks();
+      tracks.forEach(track => track.stop());
       screenStreamRef.current = null;
       setScreenStream(null);
       setIsScreenSharing(false);
+
+      for (const [pId, pc] of Object.entries(peerConnections.current)) {
+        if (pc.signalingState === 'stable') {
+          pc.getSenders().forEach(s => {
+            if (s.track && tracks.some(t => t.id === s.track?.id)) {
+              try { pc.removeTrack(s); } catch {}
+            }
+          });
+          try {
+            const offer = await pc.createOffer();
+            await pc.setLocalDescription(offer);
+            sendMessage(`/app/room/${roomId}/signal`, {
+              type: 'OFFER',
+              senderId: mySessionId,
+              userId: userId,
+              targetId: pId,
+              sdp: offer
+            });
+          } catch (e) {}
+        }
+      }
+    }
+  };
+
+  const toggleScreenShare = async () => {
+    if (isScreenSharing) {
+      await stopScreenShare();
     } else {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        console.warn('[WebRTC] getDisplayMedia not supported');
+        return;
+      }
       try {
         const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
         screenStreamRef.current = stream;
@@ -910,16 +1051,29 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
         setIsScreenSharing(true);
         
         stream.getVideoTracks()[0].onended = () => {
-          screenStreamRef.current = null;
-          setScreenStream(null);
-          setIsScreenSharing(false);
+          stopScreenShare();
         };
 
-        Object.values(peerConnections.current).forEach(pc => {
-          if (pc.signalingState !== 'closed') {
-            stream.getTracks().forEach(track => pc.addTrack(track, stream));
+        for (const [pId, pc] of Object.entries(peerConnections.current)) {
+          if (pc.signalingState === 'stable') {
+            stream.getTracks().forEach(track => {
+              try { pc.addTrack(track, stream); } catch {}
+            });
+            try {
+              const offer = await pc.createOffer();
+              await pc.setLocalDescription(offer);
+              sendMessage(`/app/room/${roomId}/signal`, {
+                type: 'OFFER',
+                senderId: mySessionId,
+                userId: userId,
+                targetId: pId,
+                sdp: offer
+              });
+            } catch (err) {
+              console.warn(`[WebRTC] Renegotiate screen share failed for ${pId}:`, err);
+            }
           }
-        });
+        }
       } catch (err) {
         console.error('[WebRTC] Error sharing screen:', err);
       }

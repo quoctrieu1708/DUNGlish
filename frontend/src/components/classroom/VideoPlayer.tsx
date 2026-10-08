@@ -99,17 +99,34 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     }
   }, [stream, isLocal, audioOutputId]);
 
+  const handleVideoMetadataLoaded = () => {
+    if (videoRef.current && (videoRef.current.videoWidth > 0 || videoRef.current.readyState >= 2)) {
+      setHasVideoTrack(true);
+    }
+  };
+
   const isTeacher = role === 'TEACHER';
-  const isConnecting = !isLocal && (connectionState === 'checking' || connectionState === 'new' || (!stream && connectionState !== 'connected' && connectionState !== 'failed'));
   const isConnectionFailed = !isLocal && connectionState === 'failed';
-  const showAvatar = isVideoOff || !hasVideoTrack || !stream || isConnecting || isConnectionFailed;
+  const isConnecting = !isLocal && !hasVideoTrack && (
+    connectionState === 'checking' || 
+    connectionState === 'new' || 
+    (!stream && connectionState !== 'connected' && connectionState !== 'failed')
+  );
+  // Show avatar ONLY when user turned off video, or no video track is available, or connection failed
+  const showAvatar = isVideoOff || !hasVideoTrack || !stream || isConnectionFailed;
 
   return (
-    <div className={cn(
-      "relative bg-slate-900 rounded-2xl overflow-hidden aspect-video shadow-md h-full w-full group flex items-center justify-center border transition-all duration-300",
-      isHandRaised ? "border-amber-400 ring-2 ring-amber-400/50 shadow-amber-500/10" : 
-      isPinned ? "border-purple-500 ring-2 ring-purple-500/40 shadow-purple-500/10" : "border-slate-800 hover:border-purple-300"
-    )}>
+    <div 
+      onClick={() => {
+        videoRef.current?.play().catch(() => {});
+        audioRef.current?.play().catch(() => {});
+      }}
+      className={cn(
+        "relative bg-slate-900 rounded-2xl overflow-hidden aspect-video shadow-md h-full w-full group flex items-center justify-center border transition-all duration-300",
+        isHandRaised ? "border-amber-400 ring-2 ring-amber-400/50 shadow-amber-500/10" : 
+        isPinned ? "border-purple-500 ring-2 ring-purple-500/40 shadow-purple-500/10" : "border-slate-800 hover:border-purple-300"
+      )}
+    >
       {/* Top Controls Overlay on Hover */}
       <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between z-20 opacity-0 group-hover:opacity-100 transition-opacity">
         {onPin ? (
@@ -200,6 +217,10 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
         autoPlay
         playsInline
         muted={isLocal}
+        onLoadedMetadata={handleVideoMetadataLoaded}
+        onLoadedData={handleVideoMetadataLoaded}
+        onPlaying={handleVideoMetadataLoaded}
+        onResize={handleVideoMetadataLoaded}
         className={cn(
           "w-full h-full object-cover bg-black",
           isLocal && "scale-x-[-1]",
