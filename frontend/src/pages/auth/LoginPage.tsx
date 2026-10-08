@@ -33,7 +33,10 @@ const LoginPage = () => {
     setError('');
 
     try {
-      const response = await authApi.login({ username, password });
+      const response = await authApi.login({ username: username.trim(), password });
+      if (!response || !response.token || !response.user) {
+        throw new Error('Phản hồi từ máy chủ không hợp lệ. Vui lòng thử lại sau ít giây.');
+      }
       login(response.token, response.user);
       
       const role = response.user.role;

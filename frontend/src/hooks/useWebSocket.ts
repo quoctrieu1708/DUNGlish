@@ -33,6 +33,9 @@ export const useWebSocket = (topic?: string, onMessage?: (message: any) => void)
         const clean = apiEnv.replace(/\/api\/?$/, '');
         return `${clean}/ws`;
       }
+      if (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+        return 'https://dunglish.onrender.com/ws';
+      }
       return '/ws';
     };
 
