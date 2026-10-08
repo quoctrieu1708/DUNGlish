@@ -101,25 +101,18 @@ Dự án đã có sẵn file [`render.yaml`](./render.yaml).
    | `APP_STORAGE_PATH` | `/app/storage` |
    | `SPRING_SQL_INIT_MODE` | `never` |
 5. Nhấn **Create Web Service**. Chờ Render build Docker image trong khoảng 2–4 phút.
-6. Khi deploy xong, copy URL backend được cấp (Ví dụ: `https://dunglish-backend.onrender.com`).
+6. Khi deploy xong, copy URL backend được cấp (Ví dụ: `https://dunglish.onrender.com`).
 
 ---
 
-#### 2. Tạo Frontend (Static Site - Miễn Phí Vĩnh Viễn)
-1. Trên Render Dashboard, nhấn **New +** $\rightarrow$ **Static Site**.
-2. Chọn repo `quoctrieu1708/DUNGlish`.
-3. Điền thông tin cấu hình:
-   - **Name:** `dunglish-frontend`
-   - **Region:** `Singapore`
-   - **Branch:** `main`
-   - **Root Directory:** `frontend`
-   - **Build Command:** `npm install && npm run build`
-   - **Publish Directory:** `dist`
-4. Phần **Environment Variables**, thêm:
+#### 2. Tạo Frontend (Static Site trên Render hoặc Deploy trên Vercel)
+1. Trên Render Dashboard (hoặc Vercel Project Settings):
+2. Điền thông tin cấu hình Environment Variables:
    | Key | Value |
    | :--- | :--- |
-   | `VITE_API_URL` | `https://dunglish-backend.onrender.com/api` (URL backend ở trên) |
-   | `VITE_WS_URL` | `https://dunglish-backend.onrender.com/ws` |
+   | `VITE_API_URL` | `https://dunglish.onrender.com/api` |
+   | `VITE_WS_URL` | `https://dunglish.onrender.com/ws` |
+   > **Lưu ý quan trọng:** Đảm bảo đúng URL backend là `https://dunglish.onrender.com` (KHÔNG có chữ `-backend` nếu dịch vụ của bạn đặt tên là `dunglish`).
 5. Nhấn **Create Static Site**. Quá trình build Vite sẽ hoàn tất trong ~1 phút!
 6. **CẤU HÌNH BẮT BUỘC ĐỂ TRÁNH LỖI "NOT FOUND" (404) TRÊN RENDER:**
    - Trên menu bên trái của Static Site, chọn **Redirects/Rewrites**.

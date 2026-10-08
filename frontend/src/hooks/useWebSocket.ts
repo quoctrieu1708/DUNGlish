@@ -19,6 +19,9 @@ export const useWebSocket = (topic?: string, onMessage?: (message: any) => void)
 
     const getWsEndpoint = (): string => {
       let wsEnv = (import.meta.env.VITE_WS_URL || '').trim();
+      if (wsEnv.includes('dunglish-backend.onrender.com')) {
+        wsEnv = wsEnv.replace('dunglish-backend.onrender.com', 'dunglish.onrender.com');
+      }
       if (wsEnv) {
         if (!wsEnv.startsWith('http://') && !wsEnv.startsWith('https://') && !wsEnv.startsWith('/')) {
           wsEnv = `https://${wsEnv}`;
@@ -26,6 +29,9 @@ export const useWebSocket = (topic?: string, onMessage?: (message: any) => void)
         return wsEnv;
       }
       let apiEnv = (import.meta.env.VITE_API_URL || '').trim();
+      if (apiEnv.includes('dunglish-backend.onrender.com')) {
+        apiEnv = apiEnv.replace('dunglish-backend.onrender.com', 'dunglish.onrender.com');
+      }
       if (apiEnv) {
         if (!apiEnv.startsWith('http://') && !apiEnv.startsWith('https://') && !apiEnv.startsWith('/')) {
           apiEnv = `https://${apiEnv}`;

@@ -3,6 +3,9 @@ import { useAuthStore } from '../store/authStore';
 
 const getBaseUrl = (): string => {
   let envUrl = (import.meta.env.VITE_API_URL || '').trim();
+  if (envUrl.includes('dunglish-backend.onrender.com')) {
+    envUrl = envUrl.replace('dunglish-backend.onrender.com', 'dunglish.onrender.com');
+  }
   if (!envUrl) {
     if (typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
       return 'https://dunglish.onrender.com/api';

@@ -18,6 +18,7 @@ public class CorsConfig {
             "http://localhost:*",
             "http://127.0.0.1:*",
             "https://*.onrender.com",
+            "https://*.vercel.app",
             "*"
         ));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
