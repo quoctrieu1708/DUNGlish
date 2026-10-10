@@ -167,14 +167,7 @@ const MeetHub = () => {
     }
 
     let cleanCode = input;
-    if (cleanCode.includes('.daily.co/')) {
-      const parts = cleanCode.split('.daily.co/');
-      const domainPart = cleanCode.split('.daily.co/')[0].replace(/^https?:\/\//, '').trim();
-      if (domainPart) {
-        localStorage.setItem('dunglish_daily_domain', domainPart);
-      }
-      cleanCode = parts[parts.length - 1];
-    } else if (cleanCode.includes('/classroom/')) {
+    if (cleanCode.includes('/classroom/')) {
       const parts = cleanCode.split('/classroom/');
       cleanCode = parts[parts.length - 1];
     }

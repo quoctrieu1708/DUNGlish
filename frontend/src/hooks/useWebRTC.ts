@@ -37,7 +37,7 @@ export const getIceServers = (forceRelay = false): RTCConfiguration => {
     { urls: 'stun:openrelay.metered.ca:443' },
     { urls: 'stun:openrelay.metered.ca:3478' },
 
-    // 4. Primary High-Reliability TURN Relay Pool (UDP & TCP across ports 80, 443, 3478)
+    // 4. Primary High-Reliability TURN Relay Pool (UDP, TCP & TLS across ports 80, 443, 3478)
     // Uses official Open Relay credentials: openrelayproject / openrelayproject
     {
       urls: [
@@ -45,6 +45,8 @@ export const getIceServers = (forceRelay = false): RTCConfiguration => {
         'turn:openrelay.metered.ca:80?transport=tcp',
         'turn:openrelay.metered.ca:443',
         'turn:openrelay.metered.ca:443?transport=tcp',
+        'turns:openrelay.metered.ca:443',
+        'turns:openrelay.metered.ca:443?transport=tcp',
         'turn:openrelay.metered.ca:3478',
         'turn:openrelay.metered.ca:3478?transport=tcp'
       ],
@@ -56,7 +58,9 @@ export const getIceServers = (forceRelay = false): RTCConfiguration => {
     {
       urls: [
         'turn:relay.metered.ca:80',
-        'turn:relay.metered.ca:80?transport=tcp'
+        'turn:relay.metered.ca:80?transport=tcp',
+        'turn:relay.metered.ca:443',
+        'turn:relay.metered.ca:443?transport=tcp'
       ],
       username: 'openrelayproject',
       credential: 'openrelayproject'
@@ -158,8 +162,11 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
           isHandRaised
         });
 
-        // The existing member initiates the WebRTC offer to the newcomer
-        await handlePeerJoin(senderId);
+        // Tie-breaker: ONLY the peer with greater sessionId initiates the offer (prevents glare/collision)
+        if (mySessionId > senderId) {
+          console.log(`[WebRTC] Peer ${mySessionId} is offerer to newcomer ${senderId}`);
+          await handlePeerJoin(senderId);
+        }
         break;
       }
 
@@ -922,7 +929,7 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
         isCamOn,
         isHandRaised
       });
-    }, 8000);
+    }, 5000);
 
     return () => clearInterval(interval);
   }, [enabled, isConnected, roomId, userId, userName, userRole, isMicOn, isCamOn, isHandRaised, mySessionId, sendMessage]);
