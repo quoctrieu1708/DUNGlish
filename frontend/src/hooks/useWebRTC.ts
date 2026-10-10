@@ -16,9 +16,9 @@ export interface PeerInfo {
 export type MicMode = 'voice_isolation' | 'standard' | 'wide_spectrum';
 
 export const getIceServers = (): RTCConfiguration => {
-  const customTurnUrl = (import.meta.env.VITE_TURN_URL || '').trim();
-  const customTurnUser = (import.meta.env.VITE_TURN_USERNAME || '').trim();
-  const customTurnCred = (import.meta.env.VITE_TURN_CREDENTIAL || '').trim();
+  const customTurnUrl = (import.meta.env.VITE_TURN_URL || localStorage.getItem('webrtc_custom_turn_url') || '').trim();
+  const customTurnUser = (import.meta.env.VITE_TURN_USERNAME || localStorage.getItem('webrtc_custom_turn_user') || '').trim();
+  const customTurnCred = (import.meta.env.VITE_TURN_CREDENTIAL || localStorage.getItem('webrtc_custom_turn_cred') || '').trim();
 
   const servers: RTCIceServer[] = [
     // 1. Google High-Availability Global STUN Pool
@@ -28,36 +28,38 @@ export const getIceServers = (): RTCConfiguration => {
     { urls: 'stun:stun3.l.google.com:19302' },
     { urls: 'stun:stun4.l.google.com:19302' },
 
-    // 2. Cloudflare & Mozilla & Twilio Global Anycast STUN
+    // 2. Cloudflare & Mozilla Global Anycast STUN
     { urls: 'stun:stun.cloudflare.com:3478' },
     { urls: 'stun:stun.services.mozilla.com' },
-    { urls: 'stun:global.stun.twilio.com:3478' },
 
-    // 3. Metered Relay STUN
-    { urls: 'stun:relay.metered.ca:80' },
+    // 3. Open Relay Project STUN Pool
     { urls: 'stun:openrelay.metered.ca:80' },
+    { urls: 'stun:openrelay.metered.ca:443' },
+    { urls: 'stun:openrelay.metered.ca:3478' },
 
-    // 4. Primary TURN Relay Pool (UDP 80 & 443, TCP 443, TURNS TLS 443)
-    {
-      urls: [
-        'turn:relay.metered.ca:80',
-        'turn:relay.metered.ca:443',
-        'turn:relay.metered.ca:443?transport=tcp',
-        'turns:relay.metered.ca:443?transport=tcp'
-      ],
-      username: 'openrelay',
-      credential: 'openrelay'
-    },
-    // 5. Secondary Backup TURN Relay Pool
+    // 4. Primary High-Reliability TURN Relay Pool (UDP & TCP across ports 80, 443, 3478)
+    // Uses official Open Relay credentials: openrelayproject / openrelayproject
     {
       urls: [
         'turn:openrelay.metered.ca:80',
+        'turn:openrelay.metered.ca:80?transport=tcp',
         'turn:openrelay.metered.ca:443',
         'turn:openrelay.metered.ca:443?transport=tcp',
-        'turns:openrelay.metered.ca:443?transport=tcp'
+        'turn:openrelay.metered.ca:3478',
+        'turn:openrelay.metered.ca:3478?transport=tcp'
       ],
-      username: 'openrelay',
-      credential: 'openrelay'
+      username: 'openrelayproject',
+      credential: 'openrelayproject'
+    },
+
+    // 5. Secondary Backup TURN Relay Pool
+    {
+      urls: [
+        'turn:relay.metered.ca:80',
+        'turn:relay.metered.ca:80?transport=tcp'
+      ],
+      username: 'openrelayproject',
+      credential: 'openrelayproject'
     }
   ];
 
@@ -71,7 +73,7 @@ export const getIceServers = (): RTCConfiguration => {
 
   return {
     iceServers: servers,
-    iceCandidatePoolSize: 2,
+    iceCandidatePoolSize: 4,
     bundlePolicy: 'max-bundle'
   };
 };
@@ -205,6 +207,17 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
         break;
       }
 
+      case 'RESET_PEER': {
+        console.log(`[WebRTC] Received RESET_PEER from ${senderId}. Cleaning up peer connection for fresh renegotiation.`);
+        if (peerConnections.current[senderId]) {
+          try { peerConnections.current[senderId].close(); } catch {}
+          delete peerConnections.current[senderId];
+        }
+        delete iceCandidateQueues.current[senderId];
+        setPeerConnectionStates(prev => ({ ...prev, [senderId]: 'checking' }));
+        break;
+      }
+
       case 'LEAVE': {
         handlePeerLeave(senderId);
         break;
@@ -291,19 +304,22 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
 
       if (state === 'failed') {
         console.warn(`[WebRTC] ICE failed with peer ${peerId}. Triggering ICE restart renegotiation with TURN...`);
-        try {
-          pc.restartIce();
-          const offer = await pc.createOffer({ iceRestart: true });
-          await pc.setLocalDescription(offer);
-          sendMessage(`/app/room/${roomId}/signal`, {
-            type: 'OFFER',
-            senderId: mySessionId,
-            userId: userId,
-            targetId: peerId,
-            sdp: offer
-          });
-        } catch (err) {
-          console.error(`[WebRTC] ICE restart failed for peer ${peerId}:`, err);
+        // Glare prevention: only one peer initiates the auto ICE restart
+        if (mySessionId > peerId) {
+          try {
+            pc.restartIce();
+            const offer = await pc.createOffer({ iceRestart: true });
+            await pc.setLocalDescription(offer);
+            sendMessage(`/app/room/${roomId}/signal`, {
+              type: 'OFFER',
+              senderId: mySessionId,
+              userId: userId,
+              targetId: peerId,
+              sdp: offer
+            });
+          } catch (err) {
+            console.error(`[WebRTC] ICE restart failed for peer ${peerId}:`, err);
+          }
         }
       }
     };
@@ -320,12 +336,20 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
 
     pc.onicecandidate = (event) => {
       if (event.candidate && event.candidate.candidate) {
+        const candidateData = typeof event.candidate.toJSON === 'function'
+          ? event.candidate.toJSON()
+          : {
+              candidate: event.candidate.candidate,
+              sdpMid: event.candidate.sdpMid,
+              sdpMLineIndex: event.candidate.sdpMLineIndex,
+              usernameFragment: event.candidate.usernameFragment
+            };
         sendMessage(`/app/room/${roomId}/signal`, {
           type: 'ICE_CANDIDATE',
           senderId: mySessionId,
           userId: userId,
           targetId: peerId,
-          candidate: event.candidate
+          candidate: candidateData
         });
       }
     };
@@ -451,6 +475,15 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     const isPolite = mySessionId < peerId;
     let pc: RTCPeerConnection | undefined = peerConnections.current[peerId];
 
+    // If existing connection is failed or closed, recreate it cleanly
+    if (pc && (pc.connectionState === 'failed' || pc.connectionState === 'closed' || pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'closed')) {
+      console.log(`[WebRTC] Existing connection with ${peerId} is failed/closed. Recreating for incoming offer.`);
+      try { pc.close(); } catch {}
+      delete peerConnections.current[peerId];
+      delete iceCandidateQueues.current[peerId];
+      pc = undefined;
+    }
+
     if (pc && pc.signalingState !== 'stable') {
       if (!isPolite) {
         console.log(`[WebRTC] Glare with ${peerId}: Impolite peer ignores colliding offer`);
@@ -463,6 +496,7 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
         console.warn(`[WebRTC] Rollback error, recreating connection:`, err);
         try { pc.close(); } catch {}
         delete peerConnections.current[peerId];
+        delete iceCandidateQueues.current[peerId];
         pc = undefined;
       }
     }
@@ -999,7 +1033,19 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
         try { pc.close(); } catch {}
         delete peerConnections.current[pId];
       }
+      delete iceCandidateQueues.current[pId];
       setPeerConnectionStates(prev => ({ ...prev, [pId]: 'checking' }));
+
+      // Notify remote peer to reset their connection as well for clean renegotiation
+      sendMessage(`/app/room/${roomId}/signal`, {
+        type: 'RESET_PEER',
+        senderId: mySessionId,
+        userId: userId,
+        targetId: pId
+      });
+
+      // Brief delay for remote peer to close and reset
+      await new Promise(r => setTimeout(r, 120));
       await handlePeerJoin(pId);
     }
   };

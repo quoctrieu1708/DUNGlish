@@ -27,6 +27,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     const vTracks = stream.getVideoTracks();
     return vTracks.length > 0 && vTracks.some(t => t.readyState === 'live' && t.enabled);
   });
+  const [isReconnecting, setIsReconnecting] = useState<boolean>(false);
 
   // Check if stream actually contains an active video track
   useEffect(() => {
@@ -178,19 +179,27 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           </div>
 
           {isConnectionFailed ? (
-            <div className="flex flex-col items-center gap-2 max-w-[220px]">
+            <div className="flex flex-col items-center gap-2 max-w-[240px] px-2">
               <div className="flex items-center gap-1.5 text-rose-400 text-xs font-semibold">
                 <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
                 <span>Gián đoạn P2P (NAT/Firewall)</span>
               </div>
+              <p className="text-[11px] text-slate-400 leading-tight">
+                Mạng chặn luồng trực tiếp. Nhấn để kích hoạt chuyển tiếp qua máy chủ Relay (TURN).
+              </p>
               {onReconnect && (
                 <button
                   type="button"
-                  onClick={onReconnect}
-                  className="px-2.5 py-1 bg-purple-600 hover:bg-purple-700 active:scale-95 text-white text-[11px] font-semibold rounded-lg shadow-sm transition-all flex items-center gap-1 cursor-pointer"
+                  disabled={isReconnecting}
+                  onClick={() => {
+                    setIsReconnecting(true);
+                    onReconnect();
+                    setTimeout(() => setIsReconnecting(false), 3000);
+                  }}
+                  className="px-3 py-1.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 active:scale-95 text-white text-xs font-semibold rounded-lg shadow-md shadow-purple-600/20 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                 >
-                  <RefreshCw className="w-3 h-3" />
-                  <span>Kết nối lại qua Relay</span>
+                  <RefreshCw className={cn("w-3.5 h-3.5", isReconnecting && "animate-spin")} />
+                  <span>{isReconnecting ? 'Đang kích hoạt Relay...' : 'Kết nối lại qua Relay'}</span>
                 </button>
               )}
             </div>
