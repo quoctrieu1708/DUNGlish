@@ -20,6 +20,7 @@ import { meetSessionApi } from '../../api/meetSessionApi';
 import { MeetSessionModal } from '../../components/classroom/MeetSessionModal';
 import { DeviceSettingsModal } from '../../components/classroom/DeviceSettingsModal';
 import { toast } from '../../store/toastStore';
+import { saveLocalRecording } from '../../utils/recordingStorage';
 import axiosInstance from '../../api/axiosConfig';
 
 const OnlineClassroom = () => {
@@ -305,14 +306,22 @@ const OnlineClassroom = () => {
         const fileName = `meet-${roomId}-${Date.now()}.webm`;
         const file = new File([recordedBlob], fileName, { type: 'video/webm' });
 
+        // Save local copy to IndexedDB immediately for offline / persistent recovery
+        if (roomId) {
+          await saveLocalRecording(`room-${roomId}`, recordedBlob, meetingTitle);
+        }
+
         try {
-          await recordingApi.uploadRecording({
+          const res = await recordingApi.uploadRecording({
             scheduleId: scheduleId || undefined,
             roomId: roomId,
             file: file,
             title: `Bản ghi phòng meet ${meetingTitle || roomId} - ${new Date().toLocaleDateString('vi-VN')} ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`,
             durationSeconds: Math.max(elapsedSecondsRef.current, 1)
           });
+          if (res?.id) {
+            await saveLocalRecording(res.id, recordedBlob, res.title);
+          }
           toast.success('Bản ghi cuộc họp đã được lưu trữ thành công!');
         } catch (err: any) {
           console.error('Failed to upload recording to backend, downloading locally', err);

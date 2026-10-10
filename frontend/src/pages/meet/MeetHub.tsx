@@ -14,13 +14,15 @@ import {
   Video, Plus, Keyboard, Calendar, Link, Check, 
   Users, Clock, Radio, Copy, ExternalLink, Mic, 
   MicOff, VideoOff, Play, Presentation, Sparkles, 
-  ArrowRight, Shield, Zap
+  ArrowRight, Shield, Zap, Trash2
 } from 'lucide-react';
 import { toast } from '../../store/toastStore';
+import { useConfirmStore } from '../../store/confirmStore';
 
 const MeetHub = () => {
   const navigate = useNavigate();
   const { user } = useAuthStore();
+  const confirm = useConfirmStore((s) => s.confirm);
   const isTeacher = user?.role === 'TEACHER';
   const isAdmin = user?.role === 'ADMIN';
 
@@ -243,6 +245,27 @@ const MeetHub = () => {
       toast.error('Lỗi lên lịch buổi học: ' + (err.response?.data?.message || err.message));
     } finally {
       setScheduleSubmitting(false);
+    }
+  };
+
+  // Delete a recording
+  const handleDeleteRecording = async (recId: number, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const ok = await confirm({
+      title: 'Xóa bản ghi bài học',
+      message: 'Bạn có chắc chắn muốn xóa bản ghi này? Bản ghi sẽ bị gỡ bỏ khỏi hệ thống.',
+      confirmText: 'Xóa bản ghi',
+      type: 'danger'
+    });
+    if (!ok) return;
+
+    try {
+      await recordingApi.deleteRecording(recId);
+      setRecordings((prev) => prev.filter((r) => r.id !== recId));
+      toast.success('Đã xóa bản ghi thành công');
+    } catch (err: any) {
+      console.error(err);
+      toast.error('Không thể xóa bản ghi: ' + (err.response?.data?.message || err.message));
     }
   };
 
@@ -674,6 +697,18 @@ const MeetHub = () => {
                       <Play className="w-4 h-4" />
                       <span>Xem lại video</span>
                     </Button>
+
+                    {(isTeacher || isAdmin) && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="px-2.5 rounded-xl text-rose-500 hover:text-rose-700 border-rose-200 hover:bg-rose-50"
+                        title="Xóa bản ghi này"
+                        onClick={(e) => handleDeleteRecording(rec.id, e)}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    )}
                   </div>
                 </Card>
               ))}
@@ -832,6 +867,13 @@ const MeetHub = () => {
         isOpen={!!selectedRecording}
         recording={selectedRecording}
         onClose={() => setSelectedRecording(null)}
+        onDeleted={(deletedId) => {
+          setRecordings((prev) => prev.filter((r) => r.id !== deletedId));
+          setSelectedRecording(null);
+        }}
+        onUploaded={() => {
+          fetchData();
+        }}
       />
 
     </div>
