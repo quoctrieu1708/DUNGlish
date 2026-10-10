@@ -10,9 +10,11 @@ import { ChatPanel } from '../../components/classroom/ChatPanel';
 import { ParticipantList } from '../../components/classroom/ParticipantList';
 import { ScreenShare } from '../../components/classroom/ScreenShare';
 import { Whiteboard } from '../../components/classroom/Whiteboard';
+import { DailyClassroom } from '../../components/classroom/DailyClassroom';
 import { 
   MessageSquare, Users, Link, Check, Radio, Clock, 
-  Palette, LayoutGrid, Maximize2, Shield, Info, X, AlertTriangle 
+  Palette, LayoutGrid, Maximize2, Shield, Info, X, AlertTriangle,
+  Zap, Settings2, Sparkles, ShieldCheck, ExternalLink
 } from 'lucide-react';
 import { attendanceApi } from '../../api/attendanceApi';
 import { recordingApi } from '../../api/recordingApi';
@@ -29,6 +31,20 @@ const OnlineClassroom = () => {
   const { user } = useAuthStore();
   const isTeacher = user?.role === 'TEACHER';
   const isAdmin = user?.role === 'ADMIN';
+
+  // Engine Mode: 'daily' (SFU Cloud - Default) vs 'webrtc' (P2P + Coturn Relay)
+  const [engineMode, setEngineMode] = useState<'daily' | 'webrtc'>(() => {
+    const saved = localStorage.getItem('dunglish_meet_engine');
+    return saved === 'webrtc' ? 'webrtc' : 'daily';
+  });
+  const [dailyRoomUrl, setDailyRoomUrl] = useState<string>('');
+  const [dailyDomain, setDailyDomain] = useState<string>(() => localStorage.getItem('dunglish_daily_domain') || 'dunglish');
+  const [isDailyLoading, setIsDailyLoading] = useState<boolean>(true);
+  const [isDailySettingsOpen, setIsDailySettingsOpen] = useState<boolean>(false);
+  const [dailyCustomInput, setDailyCustomInput] = useState<string>('');
+  const [dailyParticipantCount, setDailyParticipantCount] = useState<number>(1);
+
+  const isWebRTCActive = engineMode === 'webrtc';
 
   const {
     localStream,
@@ -56,7 +72,7 @@ const OnlineClassroom = () => {
     lowerAllHands,
     sendWhiteboardSignal,
     toggleScreenShare
-  } = useWebRTC(roomId!, user!.id.toString(), user?.fullName, user?.role);
+  } = useWebRTC(roomId!, user!.id.toString(), user?.fullName, user?.role, isWebRTCActive);
 
   const [activeSidebar, setActiveSidebar] = useState<'chat' | 'participants' | null>(null);
   const [isWhiteboardOpen, setIsWhiteboardOpen] = useState(false);
@@ -142,13 +158,70 @@ const OnlineClassroom = () => {
     };
   }, [roomId]);
 
-  // Track max participant count
+  // Track max participant count (both WebRTC and Daily)
   useEffect(() => {
-    const count = 1 + allRemotePeerIds.length;
+    const count = engineMode === 'daily' ? dailyParticipantCount : (1 + allRemotePeerIds.length);
     if (count > maxParticipantCountRef.current) {
       maxParticipantCountRef.current = count;
     }
-  }, [allRemotePeerIds.length]);
+  }, [engineMode, dailyParticipantCount, allRemotePeerIds.length]);
+
+  // Daily Room URL Resolver
+  useEffect(() => {
+    if (!roomId) return;
+    let isCancelled = false;
+    setIsDailyLoading(true);
+
+    axiosInstance.get(`/meet/daily/room?roomId=${roomId}`)
+      .then(res => {
+        if (isCancelled) return;
+        if (res.data?.success && res.data?.url) {
+          setDailyRoomUrl(res.data.url);
+        } else {
+          const domain = localStorage.getItem('dunglish_daily_domain') || 'dunglish';
+          const cleanDomain = domain.replace(/^https?:\/\//, '').replace(/\.daily\.co.*$/, '').trim();
+          const cleanName = roomId.toLowerCase().replace(/[^a-z0-9-]/g, '-');
+          setDailyRoomUrl(`https://${cleanDomain}.daily.co/${cleanName}`);
+        }
+      })
+      .catch(err => {
+        console.warn('[OnlineClassroom] Daily room API fallback:', err);
+        if (isCancelled) return;
+        const domain = localStorage.getItem('dunglish_daily_domain') || 'dunglish';
+        const cleanDomain = domain.replace(/^https?:\/\//, '').replace(/\.daily\.co.*$/, '').trim();
+        const cleanName = roomId.toLowerCase().replace(/[^a-z0-9-]/g, '-');
+        setDailyRoomUrl(`https://${cleanDomain}.daily.co/${cleanName}`);
+      })
+      .finally(() => {
+        if (!isCancelled) setIsDailyLoading(false);
+      });
+
+    return () => { isCancelled = true; };
+  }, [roomId, dailyDomain]);
+
+  const handleSwitchEngine = (newEngine: 'daily' | 'webrtc') => {
+    setEngineMode(newEngine);
+    localStorage.setItem('dunglish_meet_engine', newEngine);
+    toast.success(
+      newEngine === 'daily'
+        ? 'Đã bật Daily.co SFU Cloud (Kết nối ổn định 100% xuyên Firewall)'
+        : 'Đã chuyển sang WebRTC Relay Dự phòng'
+    );
+  };
+
+  const handleSaveDailyDomain = (domain: string) => {
+    const cleanDomain = domain.replace(/^https?:\/\//, '').replace(/\.daily\.co.*$/, '').trim();
+    if (!cleanDomain) {
+      toast.error('Vui lòng nhập tên subdomain hợp lệ');
+      return;
+    }
+    localStorage.setItem('dunglish_daily_domain', cleanDomain);
+    setDailyDomain(cleanDomain);
+    const cleanName = roomId!.toLowerCase().replace(/[^a-z0-9-]/g, '-');
+    setDailyRoomUrl(`https://${cleanDomain}.daily.co/${cleanName}`);
+    setIsDailySettingsOpen(false);
+    toast.success(`Đã cập nhật Daily domain: ${cleanDomain}.daily.co`);
+  };
 
   // Keyboard Shortcuts (Ctrl+Space to mute, Ctrl+V to cam)
   useEffect(() => {
@@ -513,17 +586,75 @@ const OnlineClassroom = () => {
           <span>{formatDuration(elapsedSeconds)}</span>
         </div>
 
+        {/* Center-Right: Engine Switcher */}
+        <div className="flex items-center gap-1 bg-slate-100/90 p-1 rounded-2xl border border-slate-200 text-xs">
+          <button
+            type="button"
+            onClick={() => handleSwitchEngine('daily')}
+            className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-xl font-bold transition-all cursor-pointer ${
+              engineMode === 'daily'
+                ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-xs'
+                : 'text-slate-600 hover:text-purple-700 hover:bg-white/80'
+            }`}
+            title="Công nghệ SFU Đám mây Daily.co - Kết nối 100% xuyên Firewall/NAT"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Daily SFU</span>
+            <span className="sm:hidden">Daily</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleSwitchEngine('webrtc')}
+            className={`flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-xl font-semibold transition-all cursor-pointer ${
+              engineMode === 'webrtc'
+                ? 'bg-rose-500 text-white shadow-xs'
+                : 'text-slate-600 hover:text-rose-600 hover:bg-white/80'
+            }`}
+            title="WebRTC Relay Dự phòng"
+          >
+            <span className="hidden sm:inline">WebRTC Relay</span>
+            <span className="sm:hidden">Relay</span>
+          </button>
+
+          {engineMode === 'daily' && (
+            <button
+              type="button"
+              onClick={() => {
+                setDailyCustomInput(dailyDomain);
+                setIsDailySettingsOpen(true);
+              }}
+              className="p-1 text-slate-500 hover:text-purple-600 hover:bg-white rounded-lg transition-colors cursor-pointer"
+              title="Cấu hình Daily Domain"
+            >
+              <Settings2 className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+
         {/* Right: Quick Action Buttons */}
         <div className="flex items-center gap-1.5 sm:gap-2">
           {/* Copy Invite Link */}
           <button
             onClick={handleCopyLink}
-            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-semibold transition-all shadow-2xs"
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-semibold transition-all shadow-2xs cursor-pointer"
             title="Sao chép link mời tham gia"
           >
             {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Link className="w-3.5 h-3.5" />}
             <span className="hidden sm:inline">{copiedLink ? 'Đã chép link!' : 'Chép link mời'}</span>
           </button>
+
+          {/* Quick Leave Button for Daily Mode */}
+          {engineMode === 'daily' && (
+            <button
+              type="button"
+              onClick={handleLeave}
+              className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition-all cursor-pointer"
+              title="Rời khỏi phòng học"
+            >
+              <span>Rời phòng</span>
+            </button>
+          )}
 
           {/* Whiteboard Toggle */}
           <button
@@ -583,8 +714,57 @@ const OnlineClassroom = () => {
         {/* Main Video & Content Stage */}
         <div className="flex-1 flex flex-col relative p-3 sm:p-4 overflow-hidden">
           
-          {/* Active Mode 1: Interactive Whiteboard */}
-          {isWhiteboardOpen ? (
+          {/* Active Engine 1: Daily SFU Cloud (100% NAT/Firewall Traversal) */}
+          {engineMode === 'daily' ? (
+            <div className="h-full flex flex-col">
+              {isWhiteboardOpen ? (
+                <div className="h-full flex flex-col gap-3">
+                  <div className="flex-1 min-h-0">
+                    <Whiteboard 
+                      onClose={() => setIsWhiteboardOpen(false)}
+                      onDrawSignal={sendWhiteboardSignal}
+                      remoteDrawData={remoteWhiteboardData}
+                    />
+                  </div>
+                </div>
+              ) : isDailyLoading ? (
+                <div className="h-full flex flex-col items-center justify-center bg-slate-950 rounded-2xl text-white p-6 space-y-4">
+                  <div className="w-12 h-12 rounded-full border-4 border-purple-500/20 border-t-purple-500 animate-spin" />
+                  <p className="text-sm font-semibold text-slate-300">Đang khởi tạo phòng học Daily SFU Cloud...</p>
+                </div>
+              ) : dailyRoomUrl ? (
+                <DailyClassroom
+                  roomUrl={dailyRoomUrl}
+                  userName={user?.fullName || 'Người tham gia'}
+                  userRole={user?.role}
+                  onLeave={handleLeave}
+                  onParticipantCountChange={(count) => setDailyParticipantCount(count)}
+                />
+              ) : (
+                <div className="h-full flex flex-col items-center justify-center bg-slate-900 rounded-2xl text-white p-6 text-center space-y-4">
+                  <AlertTriangle className="w-10 h-10 text-amber-400" />
+                  <h3 className="text-base font-bold">Chưa cấu hình URL phòng Daily</h3>
+                  <p className="text-xs text-slate-400 max-w-md">
+                    Không tìm thấy đường dẫn phòng Daily.co. Bạn có thể nhập Subdomain hoặc chuyển sang chế độ WebRTC Relay Dự phòng.
+                  </p>
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={() => setIsDailySettingsOpen(true)}
+                      className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-semibold cursor-pointer"
+                    >
+                      Nhập Daily Domain
+                    </button>
+                    <button
+                      onClick={() => handleSwitchEngine('webrtc')}
+                      className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold cursor-pointer"
+                    >
+                      Dùng WebRTC Relay
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : isWhiteboardOpen ? (
             <div className="h-full flex flex-col gap-3">
               <div className="flex-1 min-h-0">
                 <Whiteboard 
@@ -804,25 +984,27 @@ const OnlineClassroom = () => {
         )}
       </div>
 
-      {/* 3. Bottom Meeting Control Bar */}
-      <ControlBar
-        isMicOn={isMicOn}
-        isCamOn={isCamOn}
-        isScreenSharing={isScreenSharing}
-        isRecording={isRecording}
-        isTeacher={isTeacher}
-        isHandRaised={isHandRaised}
-        isWhiteboardOpen={isWhiteboardOpen}
-        onToggleMic={toggleMic}
-        onToggleCam={toggleCam}
-        onToggleScreenShare={toggleScreenShare}
-        onToggleRecord={handleToggleRecord}
-        onToggleRaiseHand={toggleRaiseHand}
-        onToggleWhiteboard={() => setIsWhiteboardOpen(!isWhiteboardOpen)}
-        onOpenInfo={() => setIsInfoModalOpen(true)}
-        onOpenSettings={() => setIsDeviceSettingsModalOpen(true)}
-        onLeave={handleLeave}
-      />
+      {/* 3. Bottom Meeting Control Bar (Only for WebRTC Relay mode; Daily has its own embedded controls) */}
+      {engineMode === 'webrtc' && (
+        <ControlBar
+          isMicOn={isMicOn}
+          isCamOn={isCamOn}
+          isScreenSharing={isScreenSharing}
+          isRecording={isRecording}
+          isTeacher={isTeacher}
+          isHandRaised={isHandRaised}
+          isWhiteboardOpen={isWhiteboardOpen}
+          onToggleMic={toggleMic}
+          onToggleCam={toggleCam}
+          onToggleScreenShare={toggleScreenShare}
+          onToggleRecord={handleToggleRecord}
+          onToggleRaiseHand={toggleRaiseHand}
+          onToggleWhiteboard={() => setIsWhiteboardOpen(!isWhiteboardOpen)}
+          onOpenInfo={() => setIsInfoModalOpen(true)}
+          onOpenSettings={() => setIsDeviceSettingsModalOpen(true)}
+          onLeave={handleLeave}
+        />
+      )}
 
       {/* 4. Room Info Modal */}
       {isInfoModalOpen && (
@@ -935,6 +1117,84 @@ const OnlineClassroom = () => {
         onSelectVideoInput={switchCamera}
         onSelectMicMode={switchMicMode}
       />
+
+      {/* 9. Daily Domain Configuration Modal */}
+      {isDailySettingsOpen && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white border border-purple-100 rounded-3xl w-full max-w-md p-6 text-slate-800 shadow-2xl">
+            <div className="flex items-center justify-between pb-4 border-b border-purple-100">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 bg-purple-50 text-purple-600 rounded-xl border border-purple-100">
+                  <Sparkles className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-base text-slate-900">Cấu hình Daily.co SFU</h3>
+                  <p className="text-xs text-slate-500">Kết nối âm thanh & hình ảnh đám mây</p>
+                </div>
+              </div>
+              <button 
+                onClick={() => setIsDailySettingsOpen(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="py-4 space-y-4 text-xs">
+              <div>
+                <label className="block text-slate-700 font-semibold mb-1">
+                  Daily Subdomain của bạn
+                </label>
+                <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus-within:border-purple-500 focus-within:ring-2 focus-within:ring-purple-500/20">
+                  <span className="text-slate-400 font-mono">https://</span>
+                  <input
+                    type="text"
+                    value={dailyCustomInput}
+                    onChange={(e) => setDailyCustomInput(e.target.value)}
+                    placeholder="ví dụ: dunglish"
+                    className="flex-1 bg-transparent border-none text-slate-800 font-medium focus:outline-none"
+                  />
+                  <span className="text-slate-400 font-mono">.daily.co</span>
+                </div>
+                <p className="text-[11px] text-slate-500 mt-1.5">
+                  Mặc định: <code className="text-purple-600 font-semibold bg-purple-50 px-1 py-0.5 rounded">dunglish</code>. Bạn có thể đăng ký tài khoản miễn phí tại{' '}
+                  <a href="https://dashboard.daily.co/signup" target="_blank" rel="noreferrer" className="text-purple-600 underline font-semibold">
+                    dashboard.daily.co
+                  </a>{' '}
+                  để có domain riêng và API Key tạo phòng không giới hạn.
+                </p>
+              </div>
+
+              <div className="p-3 bg-purple-50/70 border border-purple-100 rounded-xl text-purple-900 text-[11px] space-y-1">
+                <p className="font-semibold flex items-center gap-1 text-purple-700">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                  Ưu điểm của công nghệ SFU Daily.co:
+                </p>
+                <p>• 100% không bị ngắt kết nối bởi Firewall / NAT 2 chiều.</p>
+                <p>• Chất lượng hình ảnh tự động cân bằng theo băng thông (Simulcast).</p>
+                <p>• Tích hợp sẵn chia sẻ màn hình, mic lọc ồn và bảng danh sách người tham gia.</p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setIsDailySettingsOpen(false)}
+                className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-xl text-xs font-medium cursor-pointer"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSaveDailyDomain(dailyCustomInput)}
+                className="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white rounded-xl text-xs font-semibold shadow-md shadow-purple-600/20 cursor-pointer"
+              >
+                Lưu & Áp dụng
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

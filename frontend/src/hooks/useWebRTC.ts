@@ -79,7 +79,7 @@ export const getIceServers = (forceRelay = false): RTCConfiguration => {
   };
 };
 
-export const useWebRTC = (roomId: string, userId: string, userName?: string, userRole?: string) => {
+export const useWebRTC = (roomId: string, userId: string, userName?: string, userRole?: string, enabled: boolean = true) => {
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [screenStream, setScreenStream] = useState<MediaStream | null>(null);
   const [peers, setPeers] = useState<Record<string, MediaStream>>({});
@@ -119,7 +119,7 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
 
   // Handle incoming signaling message
   const handleSignalMessage = useCallback(async (msg: any) => {
-    if (!msg || isMe(msg.senderId)) return; // Ignore own messages
+    if (!enabled || !msg || isMe(msg.senderId)) return; // Ignore own messages or when disabled
 
     const senderId = String(msg.senderId);
     const targetId = msg.targetId ? String(msg.targetId) : null;
@@ -793,6 +793,16 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
       }
     };
 
+    if (!enabled) {
+      if (localStreamRef.current) {
+        localStreamRef.current.getTracks().forEach(track => track.stop());
+        localStreamRef.current = null;
+        setLocalStream(null);
+      }
+      setIsMediaReady(false);
+      return;
+    }
+
     const initMedia = async () => {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         console.warn('[WebRTC] MediaDevices API not available (insecure context or unsupported browser). Continuing in receive-only mode.');
@@ -873,11 +883,11 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
       });
       sendMessage(`/app/room/${roomId}/signal`, { type: 'LEAVE', senderId: mySessionId, userId: userId });
     };
-  }, [roomId, userId, mySessionId]);
+  }, [enabled, roomId, userId, mySessionId]);
 
   // Announce JOIN when WebSocket is connected AND media initialization has completed (only once per connection)
   useEffect(() => {
-    if (!isConnected) {
+    if (!enabled || !isConnected) {
       hasAnnouncedJoinRef.current = false;
       return;
     }
@@ -892,11 +902,11 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
         senderRole: userRole
       });
     }
-  }, [isConnected, isMediaReady, roomId, userId, userName, userRole, mySessionId, sendMessage]);
+  }, [enabled, isConnected, isMediaReady, roomId, userId, userName, userRole, mySessionId, sendMessage]);
 
   // Periodic peer state sync
   useEffect(() => {
-    if (!isConnected || !roomId || !userId) return;
+    if (!enabled || !isConnected || !roomId || !userId) return;
 
     const interval = setInterval(() => {
       sendMessage(`/app/room/${roomId}/signal`, {
@@ -912,7 +922,7 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     }, 8000);
 
     return () => clearInterval(interval);
-  }, [isConnected, roomId, userId, userName, userRole, isMicOn, isCamOn, isHandRaised, mySessionId, sendMessage]);
+  }, [enabled, isConnected, roomId, userId, userName, userRole, isMicOn, isCamOn, isHandRaised, mySessionId, sendMessage]);
 
   const toggleMic = async () => {
     const stream = localStreamRef.current || localStream;
