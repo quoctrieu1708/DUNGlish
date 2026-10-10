@@ -15,7 +15,7 @@ export interface PeerInfo {
 
 export type MicMode = 'voice_isolation' | 'standard' | 'wide_spectrum';
 
-export const getIceServers = (): RTCConfiguration => {
+export const getIceServers = (forceRelay = false): RTCConfiguration => {
   const customTurnUrl = (import.meta.env.VITE_TURN_URL || localStorage.getItem('webrtc_custom_turn_url') || '').trim();
   const customTurnUser = (import.meta.env.VITE_TURN_USERNAME || localStorage.getItem('webrtc_custom_turn_user') || '').trim();
   const customTurnCred = (import.meta.env.VITE_TURN_CREDENTIAL || localStorage.getItem('webrtc_custom_turn_cred') || '').trim();
@@ -74,7 +74,8 @@ export const getIceServers = (): RTCConfiguration => {
   return {
     iceServers: servers,
     iceCandidatePoolSize: 4,
-    bundlePolicy: 'max-bundle'
+    bundlePolicy: 'max-bundle',
+    iceTransportPolicy: forceRelay ? 'relay' : 'all'
   };
 };
 
@@ -102,6 +103,7 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
   const peerConnections = useRef<Record<string, RTCPeerConnection>>({});
   const iceCandidateQueues = useRef<Record<string, RTCIceCandidateInit[]>>({});
   const hasAnnouncedJoinRef = useRef(false);
+  const forcedRelayPeers = useRef<Set<string>>(new Set());
 
   // Generate unique client sessionId per tab/device to allow same-account multi-device testing
   const sessionIdRef = useRef<string>(
@@ -209,6 +211,9 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
 
       case 'RESET_PEER': {
         console.log(`[WebRTC] Received RESET_PEER from ${senderId}. Cleaning up peer connection for fresh renegotiation.`);
+        if (msg.forceRelay) {
+          forcedRelayPeers.current.add(senderId);
+        }
         if (peerConnections.current[senderId]) {
           try { peerConnections.current[senderId].close(); } catch {}
           delete peerConnections.current[senderId];
@@ -294,7 +299,8 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
       try { pc.close(); } catch {}
     }
 
-    pc = new RTCPeerConnection(getIceServers());
+    const isRelayForced = forcedRelayPeers.current.has(peerId);
+    pc = new RTCPeerConnection(getIceServers(isRelayForced));
 
     // Auto ICE restart on failure with active renegotiation
     pc.oniceconnectionstatechange = async () => {
@@ -304,6 +310,7 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
 
       if (state === 'failed') {
         console.warn(`[WebRTC] ICE failed with peer ${peerId}. Triggering ICE restart renegotiation with TURN...`);
+        forcedRelayPeers.current.add(peerId);
         // Glare prevention: only one peer initiates the auto ICE restart
         if (mySessionId > peerId) {
           try {
@@ -443,6 +450,22 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
       }
     } catch (e) {
       console.warn('[WebRTC] Transceivers verification:', e);
+    }
+
+    // Set bandwidth/bitrate parameters on video senders to avoid network congestion
+    try {
+      pc.getSenders().forEach(sender => {
+        if (sender.track && sender.track.kind === 'video') {
+          const params = sender.getParameters();
+          if (params.encodings && params.encodings.length > 0) {
+            params.encodings[0].maxBitrate = 1200000; // 1.2 Mbps
+            params.degradationPreference = 'maintain-framerate';
+            sender.setParameters(params).catch(() => {});
+          }
+        }
+      });
+    } catch (e) {
+      // ignore
     }
   };
 
@@ -1034,6 +1057,7 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
         delete peerConnections.current[pId];
       }
       delete iceCandidateQueues.current[pId];
+      forcedRelayPeers.current.add(pId);
       setPeerConnectionStates(prev => ({ ...prev, [pId]: 'checking' }));
 
       // Notify remote peer to reset their connection as well for clean renegotiation
@@ -1041,7 +1065,8 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
         type: 'RESET_PEER',
         senderId: mySessionId,
         userId: userId,
-        targetId: pId
+        targetId: pId,
+        forceRelay: true
       });
 
       // Brief delay for remote peer to close and reset
