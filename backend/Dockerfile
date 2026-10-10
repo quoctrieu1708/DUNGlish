@@ -2,13 +2,23 @@
 FROM maven:3.9.6-eclipse-temurin-17-alpine AS build
 WORKDIR /app
 
+# Configure Google Maven Mirror and retry settings to prevent HTTP 429 Too Many Requests on Render
+COPY settings.xml /root/.m2/settings.xml
+
 # Cache dependencies
 COPY pom.xml .
-RUN mvn dependency:go-offline -B
+COPY settings.xml .
+RUN mvn dependency:go-offline -B -s settings.xml \
+    -Dmaven.wagon.http.retryHandler.count=5 \
+    -Dmaven.wagon.http.retryHandler.requestSentEnabled=true \
+    -Dmaven.wagon.http.serviceUnavailableRetryHandler.count=5 || true
 
 # Build application jar
 COPY src ./src
-RUN mvn clean package -DskipTests
+RUN mvn package -DskipTests -B -s settings.xml \
+    -Dmaven.wagon.http.retryHandler.count=5 \
+    -Dmaven.wagon.http.retryHandler.requestSentEnabled=true \
+    -Dmaven.wagon.http.serviceUnavailableRetryHandler.count=5
 
 # 2. Runtime stage
 FROM eclipse-temurin:17-jre-alpine
