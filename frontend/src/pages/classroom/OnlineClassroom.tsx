@@ -38,7 +38,7 @@ const OnlineClassroom = () => {
     return saved === 'webrtc' ? 'webrtc' : 'daily';
   });
   const [dailyRoomUrl, setDailyRoomUrl] = useState<string>('');
-  const [dailyDomain, setDailyDomain] = useState<string>(() => localStorage.getItem('dunglish_daily_domain') || 'dunglish');
+  const [dailyDomain, setDailyDomain] = useState<string>(() => localStorage.getItem('dunglish_daily_domain') || 'dunglishclass');
   const [isDailyLoading, setIsDailyLoading] = useState<boolean>(true);
   const [isDailySettingsOpen, setIsDailySettingsOpen] = useState<boolean>(false);
   const [dailyCustomInput, setDailyCustomInput] = useState<string>('');
@@ -178,7 +178,7 @@ const OnlineClassroom = () => {
         if (res.data?.success && res.data?.url) {
           setDailyRoomUrl(res.data.url);
         } else {
-          const domain = localStorage.getItem('dunglish_daily_domain') || 'dunglish';
+          const domain = localStorage.getItem('dunglish_daily_domain') || 'dunglishclass';
           const cleanDomain = domain.replace(/^https?:\/\//, '').replace(/\.daily\.co.*$/, '').trim();
           const cleanName = roomId.toLowerCase().replace(/[^a-z0-9-]/g, '-');
           setDailyRoomUrl(`https://${cleanDomain}.daily.co/${cleanName}`);
@@ -187,7 +187,7 @@ const OnlineClassroom = () => {
       .catch(err => {
         console.warn('[OnlineClassroom] Daily room API fallback:', err);
         if (isCancelled) return;
-        const domain = localStorage.getItem('dunglish_daily_domain') || 'dunglish';
+        const domain = localStorage.getItem('dunglish_daily_domain') || 'dunglishclass';
         const cleanDomain = domain.replace(/^https?:\/\//, '').replace(/\.daily\.co.*$/, '').trim();
         const cleanName = roomId.toLowerCase().replace(/[^a-z0-9-]/g, '-');
         setDailyRoomUrl(`https://${cleanDomain}.daily.co/${cleanName}`);
@@ -209,8 +209,22 @@ const OnlineClassroom = () => {
     );
   };
 
-  const handleSaveDailyDomain = (domain: string) => {
-    const cleanDomain = domain.replace(/^https?:\/\//, '').replace(/\.daily\.co.*$/, '').trim();
+  const handleSaveDailyDomain = (input: string) => {
+    let clean = input.trim();
+    if (clean.includes('.daily.co/')) {
+      // Direct full URL provided
+      setDailyRoomUrl(clean);
+      const domainPart = clean.split('.daily.co/')[0].replace(/^https?:\/\//, '').trim();
+      if (domainPart) {
+        localStorage.setItem('dunglish_daily_domain', domainPart);
+        setDailyDomain(domainPart);
+      }
+      setIsDailySettingsOpen(false);
+      toast.success('Đã lưu URL phòng Daily.co thành công!');
+      return;
+    }
+
+    const cleanDomain = clean.replace(/^https?:\/\//, '').replace(/\.daily\.co.*$/, '').trim();
     if (!cleanDomain) {
       toast.error('Vui lòng nhập tên subdomain hợp lệ');
       return;
@@ -1143,25 +1157,19 @@ const OnlineClassroom = () => {
             <div className="py-4 space-y-4 text-xs">
               <div>
                 <label className="block text-slate-700 font-semibold mb-1">
-                  Daily Subdomain của bạn
+                  Daily Subdomain hoặc Đường dẫn phòng (URL)
                 </label>
                 <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus-within:border-purple-500 focus-within:ring-2 focus-within:ring-purple-500/20">
-                  <span className="text-slate-400 font-mono">https://</span>
                   <input
                     type="text"
                     value={dailyCustomInput}
                     onChange={(e) => setDailyCustomInput(e.target.value)}
-                    placeholder="ví dụ: dunglish"
+                    placeholder="ví dụ: dunglishclass hoặc dán link https://dunglishclass.daily.co/..."
                     className="flex-1 bg-transparent border-none text-slate-800 font-medium focus:outline-none"
                   />
-                  <span className="text-slate-400 font-mono">.daily.co</span>
                 </div>
                 <p className="text-[11px] text-slate-500 mt-1.5">
-                  Mặc định: <code className="text-purple-600 font-semibold bg-purple-50 px-1 py-0.5 rounded">dunglish</code>. Bạn có thể đăng ký tài khoản miễn phí tại{' '}
-                  <a href="https://dashboard.daily.co/signup" target="_blank" rel="noreferrer" className="text-purple-600 underline font-semibold">
-                    dashboard.daily.co
-                  </a>{' '}
-                  để có domain riêng và API Key tạo phòng không giới hạn.
+                  Mặc định: <code className="text-purple-600 font-semibold bg-purple-50 px-1 py-0.5 rounded">dunglishclass</code>. Bạn có thể nhập Subdomain hoặc dán trực tiếp link phòng từ Daily Dashboard.
                 </p>
               </div>
 
