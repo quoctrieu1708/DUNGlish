@@ -45,7 +45,7 @@ export const recordingApi = {
       formData.append('durationSeconds', data.durationSeconds.toString());
     }
     const response = await axiosInstance.post('/recordings/upload', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
+      headers: { 'Content-Type': undefined }
     });
     return response.data;
   },
@@ -53,21 +53,45 @@ export const recordingApi = {
     await axiosInstance.delete(`/recordings/${id}`);
   },
   getRecordingStreamUrl: (id: number, directStreamUrl?: string): string => {
+    const rawBase = axiosInstance.defaults.baseURL || '/api';
+    let base = rawBase.replace(/\/$/, '');
+    if (base.includes('dunglish-backend.onrender.com')) {
+      base = base.replace('dunglish-backend.onrender.com', 'dunglish.onrender.com');
+    }
+    if (typeof window !== 'undefined' && (base === '/api' || base.startsWith('/api')) && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+      base = 'https://dunglish.onrender.com/api';
+    }
+
     if (directStreamUrl) {
-      if (typeof window !== 'undefined' && window.location.protocol === 'https:' && directStreamUrl.startsWith('http://')) {
-        return directStreamUrl.replace('http://', 'https://');
+      let url = directStreamUrl.trim();
+      if (url.includes('dunglish-backend.onrender.com')) {
+        url = url.replace('dunglish-backend.onrender.com', 'dunglish.onrender.com');
       }
-      if (directStreamUrl.startsWith('http://') || directStreamUrl.startsWith('https://')) {
-        return directStreamUrl;
+      if (url.includes('localhost') || url.includes('127.0.0.1')) {
+        return `${base}/recordings/stream/${id}`;
+      }
+      if (typeof window !== 'undefined' && window.location.protocol === 'https:' && url.startsWith('http://')) {
+        url = url.replace('http://', 'https://');
+      }
+      if (url.startsWith('https://') || url.startsWith('http://')) {
+        return url;
+      }
+      if (url.startsWith('/api')) {
+        const host = base.replace(/\/api\/?$/, '');
+        return `${host}${url}`;
       }
     }
-    const base = axiosInstance.defaults.baseURL || '/api';
-    const cleanBase = base.replace(/\/$/, '');
-    return `${cleanBase}/recordings/stream/${id}`;
+    return `${base}/recordings/stream/${id}`;
   },
   getRecordingDownloadUrl: (id: number): string => {
-    const base = axiosInstance.defaults.baseURL || '/api';
-    const cleanBase = base.replace(/\/$/, '');
-    return `${cleanBase}/recordings/download/${id}`;
+    const rawBase = axiosInstance.defaults.baseURL || '/api';
+    let base = rawBase.replace(/\/$/, '');
+    if (base.includes('dunglish-backend.onrender.com')) {
+      base = base.replace('dunglish-backend.onrender.com', 'dunglish.onrender.com');
+    }
+    if (typeof window !== 'undefined' && (base === '/api' || base.startsWith('/api')) && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+      base = 'https://dunglish.onrender.com/api';
+    }
+    return `${base}/recordings/download/${id}`;
   }
 };

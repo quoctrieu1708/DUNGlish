@@ -73,13 +73,16 @@ export const RecordingPlayerModal: React.FC<RecordingPlayerModalProps> = ({
               <video
                 key={streamUrl}
                 ref={videoRef}
+                src={streamUrl}
                 controls
                 autoPlay
-                preload="metadata"
+                preload="auto"
                 playsInline
+                crossOrigin="anonymous"
                 className="w-full h-full object-contain"
                 onLoadedData={() => setIsLoading(false)}
                 onCanPlay={() => setIsLoading(false)}
+                onPlaying={() => setIsLoading(false)}
                 onError={() => {
                   setIsLoading(false);
                   setHasError(true);

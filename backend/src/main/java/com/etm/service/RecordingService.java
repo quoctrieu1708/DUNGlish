@@ -44,6 +44,9 @@ public class RecordingService {
     @Autowired(required = false)
     private com.etm.repository.ClassroomRepository classroomRepository;
 
+    @Autowired(required = false)
+    private com.etm.repository.MeetSessionRepository meetSessionRepository;
+
     @Transactional
     public RecordingResponse uploadRecording(Long scheduleId, Long classroomId, String roomId, MultipartFile file, String title, Integer durationSeconds) {
         LessonSchedule schedule = null;
@@ -92,6 +95,19 @@ public class RecordingService {
                 .build();
 
         recording = recordingRepository.save(recording);
+
+        if (roomId != null && meetSessionRepository != null) {
+            final Long recId = recording.getId();
+            try {
+                meetSessionRepository.findTopByRoomIdOrderByStartedAtDesc(roomId).ifPresent(ms -> {
+                    if (ms.getRecordingId() == null) {
+                        ms.setRecordingId(recId);
+                        meetSessionRepository.save(ms);
+                    }
+                });
+            } catch (Exception ignored) {}
+        }
+
         return mapToResponse(recording);
     }
 
@@ -221,6 +237,12 @@ public class RecordingService {
                     .path("/api/recordings/stream/")
                     .path(r.getId().toString())
                     .toUriString();
+            if (streamUrl.contains("dunglish-backend.onrender.com")) {
+                streamUrl = streamUrl.replace("dunglish-backend.onrender.com", "dunglish.onrender.com");
+            }
+            if (streamUrl.startsWith("http://dunglish.onrender.com")) {
+                streamUrl = streamUrl.replace("http://dunglish.onrender.com", "https://dunglish.onrender.com");
+            }
         } catch (Exception e) {
             streamUrl = "/api/recordings/stream/" + r.getId();
         }

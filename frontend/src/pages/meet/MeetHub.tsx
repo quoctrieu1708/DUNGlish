@@ -249,67 +249,69 @@ const MeetHub = () => {
   return (
     <div className="space-y-8 max-w-7xl mx-auto pb-12">
       
-      {/* 1. Hero Section (Google Meet / Zoom Style) */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-10 border border-slate-800 shadow-2xl">
-        <div className="absolute top-0 right-0 -mr-20 -mt-20 w-96 h-96 bg-primary-600/20 rounded-full blur-3xl pointer-events-none"></div>
-        <div className="absolute bottom-0 left-1/3 -mb-20 w-80 h-80 bg-teal-500/10 rounded-full blur-3xl pointer-events-none"></div>
+      {/* 1. Hero Section - DUNGlish Signature Brand Purple/Indigo Gradient Banner */}
+      <div className="bg-gradient-to-r from-purple-700 via-purple-600 to-indigo-600 rounded-3xl p-6 sm:p-8 lg:p-10 text-white shadow-xl shadow-purple-600/15 relative overflow-hidden">
+        {/* Soft glowing ambient orbs (contained, no negative-margin scroll clipping) */}
+        <div className="absolute top-0 right-0 w-80 h-80 bg-white/10 rounded-full blur-3xl pointer-events-none transform translate-x-1/3 -translate-y-1/3" />
+        <div className="absolute bottom-0 left-1/4 w-60 h-60 bg-indigo-400/20 rounded-full blur-2xl pointer-events-none transform -translate-x-1/2 translate-y-1/2" />
 
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           
           {/* Left Column: Heading & Actions */}
           <div className="lg:col-span-7 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary-500/20 border border-primary-500/30 text-primary-300 text-xs font-semibold uppercase tracking-wider">
-              <Sparkles className="w-4 h-4 text-primary-400" />
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-white text-xs font-semibold uppercase tracking-wider">
+              <Sparkles className="w-4 h-4 text-purple-200" />
               <span>DUNGlish Meet 2.0</span>
             </div>
 
             <div>
               <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight">
                 Phòng Học Trực Tuyến <br />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary-400 via-sky-300 to-teal-300">
+                <span className="text-purple-100 font-bold">
                   Âm Thanh & Hình Ảnh Chuẩn HD
                 </span>
               </h1>
-              <p className="mt-3 text-sm sm:text-base text-slate-300 max-w-xl leading-relaxed">
+              <p className="mt-3 text-sm sm:text-base text-purple-100/90 max-w-xl leading-relaxed">
                 Tham gia hoặc tạo lớp học trực tiếp với WebRTC độ trễ siêu thấp, chia sẻ màn hình, bảng trắng tương tác, giơ tay phát biểu và lưu trữ bản ghi bài giảng.
               </p>
             </div>
 
             {/* Main Action Buttons */}
             <div className="flex flex-wrap items-center gap-3 pt-2">
-              <Button
+              <button
+                type="button"
                 onClick={handleStartInstantMeeting}
-                className="h-12 px-6 rounded-2xl bg-gradient-to-r from-primary-600 to-indigo-600 hover:from-primary-500 hover:to-indigo-500 text-white font-semibold shadow-lg shadow-primary-600/30 flex items-center gap-2.5 transition-all"
+                className="h-12 px-6 rounded-2xl bg-white text-purple-700 hover:bg-purple-50 font-semibold shadow-lg shadow-purple-900/20 flex items-center gap-2.5 transition-all transform hover:-translate-y-0.5 cursor-pointer"
               >
-                <Video className="w-5 h-5" />
+                <Video className="w-5 h-5 text-purple-600" />
                 <span>Bắt đầu họp ngay</span>
-              </Button>
+              </button>
 
-              <Button
-                variant="outline"
+              <button
+                type="button"
                 onClick={handleOpenCreateForLater}
-                className="h-12 px-5 rounded-2xl border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200 font-medium flex items-center gap-2 transition-all"
+                className="h-12 px-5 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/30 text-white font-medium backdrop-blur-md flex items-center gap-2 transition-all cursor-pointer"
               >
-                <Link className="w-4 h-4 text-primary-400" />
+                <Link className="w-4 h-4 text-purple-200" />
                 <span>Tạo link dùng sau</span>
-              </Button>
+              </button>
 
               {(isTeacher || isAdmin) && (
-                <Button
-                  variant="outline"
+                <button
+                  type="button"
                   onClick={() => setIsScheduleModalOpen(true)}
-                  className="h-12 px-5 rounded-2xl border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200 font-medium flex items-center gap-2 transition-all"
+                  className="h-12 px-5 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/30 text-white font-medium backdrop-blur-md flex items-center gap-2 transition-all cursor-pointer"
                 >
-                  <Calendar className="w-4 h-4 text-teal-400" />
+                  <Calendar className="w-4 h-4 text-purple-200" />
                   <span>Lên lịch lớp</span>
-                </Button>
+                </button>
               )}
             </div>
 
             {/* Quick Join Input */}
             <form onSubmit={handleJoinByCode} className="pt-2 max-w-lg">
-              <div className="flex items-center gap-2 bg-slate-800/90 border border-slate-700 rounded-2xl p-1.5 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/20 transition-all">
-                <div className="pl-3 text-slate-400">
+              <div className="flex items-center gap-2 bg-white/15 backdrop-blur-md border border-white/30 rounded-2xl p-1.5 focus-within:border-white focus-within:ring-2 focus-within:ring-white/30 transition-all">
+                <div className="pl-3 text-purple-200">
                   <Keyboard className="w-5 h-5" />
                 </div>
                 <input
@@ -317,35 +319,35 @@ const MeetHub = () => {
                   placeholder="Nhập mã phòng hoặc dán link Meet..."
                   value={joinCodeInput}
                   onChange={(e) => setJoinCodeInput(e.target.value)}
-                  className="w-full bg-transparent border-none text-white placeholder-slate-400 text-sm focus:outline-none focus:ring-0 px-2"
+                  className="w-full bg-transparent border-none text-white placeholder-purple-200/70 text-sm focus:outline-none focus:ring-0 px-2"
                 />
-                <Button
+                <button
                   type="submit"
                   disabled={!joinCodeInput.trim()}
-                  className="h-10 px-5 rounded-xl bg-slate-700 hover:bg-primary-600 text-white text-sm font-semibold transition-colors shrink-0 disabled:opacity-50"
+                  className="h-10 px-5 rounded-xl bg-white text-purple-700 hover:bg-purple-50 font-semibold text-sm transition-colors shrink-0 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm cursor-pointer"
                 >
                   Tham gia
-                </Button>
+                </button>
               </div>
               {joinError && (
-                <p className="text-xs text-rose-400 mt-1.5 pl-2">{joinError}</p>
+                <p className="text-xs text-rose-200 mt-1.5 pl-2 font-medium">{joinError}</p>
               )}
             </form>
           </div>
 
           {/* Right Column: Device Camera & Mic Preview Box */}
           <div className="lg:col-span-5">
-            <div className="bg-slate-950/80 backdrop-blur-md rounded-2xl border border-slate-800 p-4 shadow-xl">
-              <div className="flex items-center justify-between mb-3 text-xs text-slate-400 font-medium">
+            <div className="bg-white/10 backdrop-blur-md rounded-2xl border border-white/20 p-4 shadow-xl">
+              <div className="flex items-center justify-between mb-3 text-xs text-purple-100 font-medium">
                 <span className="flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                  <span className="w-2 h-2 rounded-full bg-emerald-300 animate-ping"></span>
                   Xem trước thiết bị
                 </span>
-                <span>{user?.fullName}</span>
+                <span className="truncate max-w-[140px]">{user?.fullName}</span>
               </div>
 
               {/* Video Preview Box */}
-              <div className="relative aspect-video rounded-xl bg-slate-900 border border-slate-800 overflow-hidden flex items-center justify-center">
+              <div className="relative aspect-video rounded-xl bg-slate-950/70 border border-white/10 overflow-hidden flex items-center justify-center">
                 {previewCamOn && previewStream ? (
                   <video
                     ref={videoPreviewRef}
@@ -355,8 +357,8 @@ const MeetHub = () => {
                     className="w-full h-full object-cover scale-x-[-1]"
                   />
                 ) : (
-                  <div className="flex flex-col items-center gap-2 text-slate-400">
-                    <div className="w-16 h-16 rounded-full bg-slate-800 flex items-center justify-center font-bold text-xl text-white">
+                  <div className="flex flex-col items-center gap-2 text-purple-200">
+                    <div className="w-16 h-16 rounded-full bg-white/20 flex items-center justify-center font-bold text-xl text-white">
                       {user?.fullName?.substring(0, 2).toUpperCase()}
                     </div>
                     <span className="text-xs">Camera đang tắt</span>
@@ -365,7 +367,7 @@ const MeetHub = () => {
 
                 {/* Status Indicator */}
                 <div className="absolute bottom-2.5 left-2.5 bg-black/60 backdrop-blur-sm px-2.5 py-1 rounded-lg text-white text-[11px] flex items-center gap-1.5">
-                  <span>{user?.fullName}</span>
+                  <span className="truncate max-w-[120px]">{user?.fullName}</span>
                   {!previewMicOn && <MicOff className="w-3 h-3 text-rose-400" />}
                 </div>
               </div>
@@ -373,15 +375,17 @@ const MeetHub = () => {
               {/* Quick Preview Controls */}
               <div className="mt-3 flex items-center justify-center gap-3">
                 <button
+                  type="button"
                   onClick={togglePreviewMic}
-                  className={`p-2.5 rounded-full transition-colors ${previewMicOn ? 'bg-slate-800 hover:bg-slate-700 text-white' : 'bg-rose-600 text-white'}`}
+                  className={`p-2.5 rounded-full transition-all cursor-pointer ${previewMicOn ? 'bg-white/20 hover:bg-white/30 text-white' : 'bg-rose-600 text-white shadow-md'}`}
                   title={previewMicOn ? 'Tắt micro xem trước' : 'Bật micro xem trước'}
                 >
                   {previewMicOn ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}
                 </button>
                 <button
+                  type="button"
                   onClick={togglePreviewCam}
-                  className={`p-2.5 rounded-full transition-colors ${previewCamOn ? 'bg-slate-800 hover:bg-slate-700 text-white' : 'bg-rose-600 text-white'}`}
+                  className={`p-2.5 rounded-full transition-all cursor-pointer ${previewCamOn ? 'bg-white/20 hover:bg-white/30 text-white' : 'bg-rose-600 text-white shadow-md'}`}
                   title={previewCamOn ? 'Tắt camera xem trước' : 'Bật camera xem trước'}
                 >
                   {previewCamOn ? <Video className="w-4 h-4" /> : <VideoOff className="w-4 h-4" />}
@@ -394,15 +398,15 @@ const MeetHub = () => {
       </div>
 
       {/* 2. Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200 overflow-x-auto scrollbar-hide whitespace-nowrap pb-px">
+      <div className="flex items-center gap-2 border-b border-purple-100 overflow-x-auto scrollbar-hide whitespace-nowrap pb-px">
         <button
           onClick={() => setActiveTab('schedules')}
-          className={`pb-3.5 px-4 text-sm font-semibold border-b-2 transition-all shrink-0 flex items-center gap-2 ${activeTab === 'schedules' ? 'border-primary-600 text-primary-600' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+          className={`pb-3.5 px-4 text-sm font-semibold border-b-2 transition-all shrink-0 flex items-center gap-2 cursor-pointer ${activeTab === 'schedules' ? 'border-purple-600 text-purple-600' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
         >
           <Calendar className="w-4 h-4" />
           <span>Lịch học trực tuyến</span>
           {schedules.length > 0 && (
-            <span className="bg-primary-100 text-primary-700 text-xs px-2 py-0.5 rounded-full font-bold">
+            <span className="bg-purple-100 text-purple-700 text-xs px-2 py-0.5 rounded-full font-bold">
               {schedules.length}
             </span>
           )}
@@ -410,7 +414,7 @@ const MeetHub = () => {
 
         <button
           onClick={() => setActiveTab('classes')}
-          className={`pb-3.5 px-4 text-sm font-semibold border-b-2 transition-all shrink-0 flex items-center gap-2 ${activeTab === 'classes' ? 'border-primary-600 text-primary-600' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+          className={`pb-3.5 px-4 text-sm font-semibold border-b-2 transition-all shrink-0 flex items-center gap-2 cursor-pointer ${activeTab === 'classes' ? 'border-purple-600 text-purple-600' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
         >
           <Presentation className="w-4 h-4" />
           <span>Phòng Meet theo lớp ({classes.length})</span>
@@ -418,10 +422,15 @@ const MeetHub = () => {
 
         <button
           onClick={() => setActiveTab('recordings')}
-          className={`pb-3.5 px-4 text-sm font-semibold border-b-2 transition-all shrink-0 flex items-center gap-2 ${activeTab === 'recordings' ? 'border-primary-600 text-primary-600' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+          className={`pb-3.5 px-4 text-sm font-semibold border-b-2 transition-all shrink-0 flex items-center gap-2 cursor-pointer ${activeTab === 'recordings' ? 'border-purple-600 text-purple-600' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
         >
           <Play className="w-4 h-4" />
           <span>Bản ghi bài học</span>
+          {recordings.length > 0 && (
+            <span className="bg-purple-100 text-purple-700 text-xs px-2 py-0.5 rounded-full font-bold">
+              {recordings.length}
+            </span>
+          )}
         </button>
       </div>
 
@@ -432,7 +441,7 @@ const MeetHub = () => {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-              <Clock className="w-5 h-5 text-primary-600" />
+              <Clock className="w-5 h-5 text-purple-600" />
               <span>Các buổi học trực tuyến sắp tới</span>
             </h2>
             {(isTeacher || isAdmin) && (
@@ -459,7 +468,10 @@ const MeetHub = () => {
               <p className="text-sm text-slate-500 max-w-md mx-auto mb-4">
                 Các buổi học có lịch trực tuyến sẽ xuất hiện ở đây. Bạn cũng có thể bắt đầu cuộc họp tức thì bất cứ lúc nào!
               </p>
-              <Button onClick={handleStartInstantMeeting} className="gap-2">
+              <Button
+                onClick={handleStartInstantMeeting}
+                className="gap-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white shadow-sm"
+              >
                 <Video className="w-4 h-4" />
                 <span>Bắt đầu cuộc họp tức thì</span>
               </Button>
@@ -499,7 +511,7 @@ const MeetHub = () => {
                         <h3 className="font-bold text-slate-900 text-base line-clamp-1">
                           {sched.lessonTitle || 'Buổi học trực tuyến'}
                         </h3>
-                        <p className="text-xs text-primary-600 font-medium mt-0.5">
+                        <p className="text-xs text-purple-600 font-medium mt-0.5">
                           Lớp: {sched.classroomName}
                         </p>
                       </div>
@@ -512,7 +524,7 @@ const MeetHub = () => {
 
                     <div className="pt-4 mt-2 border-t border-slate-100 flex items-center gap-2">
                       <Button
-                        className={`flex-1 rounded-xl font-semibold gap-2 ${isLive ? 'bg-rose-600 hover:bg-rose-700 text-white animate-pulse' : ''}`}
+                        className={`flex-1 rounded-xl font-semibold gap-2 ${isLive ? 'bg-rose-600 hover:bg-rose-700 text-white animate-pulse' : 'bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white shadow-sm'}`}
                         onClick={() => navigate(`/classroom/${sched.meetingRoomId}`)}
                       >
                         <Video className="w-4 h-4" />
@@ -546,7 +558,7 @@ const MeetHub = () => {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-              <Presentation className="w-5 h-5 text-teal-600" />
+              <Presentation className="w-5 h-5 text-purple-600" />
               <span>Phòng Meet cố định cho từng lớp học</span>
             </h2>
           </div>
@@ -563,11 +575,11 @@ const MeetHub = () => {
                   <Card key={cls.id} className="p-5 flex flex-col justify-between hover:shadow-lg transition-all border-slate-200">
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-lg border border-teal-200">
+                        <span className="text-xs font-bold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-lg border border-purple-200">
                           {cls.code}
                         </span>
                         <span className="text-xs text-slate-500 flex items-center gap-1">
-                          <Users className="w-3.5 h-3.5" />
+                          <Users className="w-3.5 h-3.5 text-slate-400" />
                           <span>{cls.studentCount || 0} học viên</span>
                         </span>
                       </div>
@@ -582,15 +594,15 @@ const MeetHub = () => {
                         </p>
                       </div>
 
-                      <div className="bg-slate-50 p-2.5 rounded-xl text-xs font-mono text-slate-600 flex items-center justify-between">
+                      <div className="bg-purple-50/50 p-2.5 rounded-xl text-xs font-mono text-slate-600 flex items-center justify-between border border-purple-100">
                         <span>Mã phòng: <strong>{roomCode}</strong></span>
-                        <span className="text-[10px] text-teal-600 bg-teal-100 px-1.5 py-0.5 rounded font-bold">24/7</span>
+                        <span className="text-[10px] text-purple-700 bg-purple-100 px-1.5 py-0.5 rounded font-bold">24/7</span>
                       </div>
                     </div>
 
                     <div className="pt-4 mt-2 border-t border-slate-100 flex items-center gap-2">
                       <Button
-                        className="flex-1 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold gap-2"
+                        className="flex-1 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-semibold gap-2 shadow-sm"
                         onClick={() => navigate(`/classroom/${roomCode}`)}
                       >
                         <Video className="w-4 h-4" />
@@ -600,7 +612,7 @@ const MeetHub = () => {
                       <Button
                         variant="outline"
                         size="sm"
-                        className="px-3 rounded-xl text-slate-600 hover:text-slate-900"
+                        className="px-3 rounded-xl text-slate-600 hover:text-slate-900 border-slate-200 hover:bg-slate-50"
                         title="Sao chép link mời học viên"
                         onClick={() => {
                           const url = `${window.location.origin}/classroom/${roomCode}`;
@@ -624,7 +636,7 @@ const MeetHub = () => {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-              <Play className="w-5 h-5 text-indigo-600" />
+              <Play className="w-5 h-5 text-purple-600" />
               <span>Bản ghi bài học đã hoàn thành</span>
             </h2>
           </div>
@@ -639,9 +651,9 @@ const MeetHub = () => {
                 <Card key={rec.id} className="p-5 flex flex-col justify-between hover:shadow-lg transition-all border-slate-200">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <Badge variant="default" className="text-xs">
+                      <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700">
                         {rec.classroomName || 'Lớp học'}
-                      </Badge>
+                      </span>
                       <span className="text-xs text-slate-400">
                         {new Date(rec.recordedAt || rec.createdAt).toLocaleDateString('vi-VN')}
                       </span>
@@ -656,7 +668,7 @@ const MeetHub = () => {
                   <div className="pt-4 mt-2 border-t border-slate-100 flex items-center gap-2">
                     <Button
                       size="sm"
-                      className="flex-1 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white gap-2"
+                      className="flex-1 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white gap-2 shadow-sm"
                       onClick={() => setSelectedRecording(rec)}
                     >
                       <Play className="w-4 h-4" />
@@ -686,8 +698,9 @@ const MeetHub = () => {
             <div className="flex items-center gap-2 bg-slate-100 p-2.5 rounded-xl border border-slate-200">
               <span className="font-mono text-sm font-bold text-slate-800 flex-1 truncate">{generatedMeetingId}</span>
               <button
+                type="button"
                 onClick={handleCopyGeneratedId}
-                className="p-1.5 text-primary-600 hover:bg-primary-50 rounded-lg text-xs font-medium flex items-center gap-1"
+                className="p-1.5 text-purple-600 hover:bg-purple-50 rounded-lg text-xs font-medium flex items-center gap-1 cursor-pointer"
               >
                 {copiedId ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
                 <span>{copiedId ? 'Đã chép' : 'Sao chép'}</span>
@@ -702,8 +715,9 @@ const MeetHub = () => {
                 {`${window.location.origin}/classroom/${generatedMeetingId}`}
               </span>
               <button
+                type="button"
                 onClick={handleCopyGeneratedUrl}
-                className="p-1.5 text-primary-600 hover:bg-primary-50 rounded-lg text-xs font-medium flex items-center gap-1"
+                className="p-1.5 text-purple-600 hover:bg-purple-50 rounded-lg text-xs font-medium flex items-center gap-1 cursor-pointer"
               >
                 {copiedUrl ? <Check className="w-4 h-4 text-emerald-600" /> : <Link className="w-4 h-4" />}
                 <span>{copiedUrl ? 'Đã chép' : 'Sao chép link'}</span>
@@ -720,7 +734,7 @@ const MeetHub = () => {
             </Button>
             <Button
               onClick={() => navigate(`/classroom/${generatedMeetingId}`)}
-              className="gap-2"
+              className="gap-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white shadow-sm"
             >
               <Video className="w-4 h-4" />
               <span>Vào phòng ngay</span>
@@ -744,7 +758,7 @@ const MeetHub = () => {
               value={selectedClassId}
               onChange={(e) => setSelectedClassId(e.target.value ? Number(e.target.value) : '')}
               required
-              className="w-full rounded-xl border-slate-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 text-sm py-2.5 px-3"
+              className="w-full rounded-xl border-slate-300 shadow-sm focus:border-purple-500 focus:ring-purple-500 text-sm py-2.5 px-3"
             >
               <option value="">-- Chọn lớp học --</option>
               {classes.map((c) => (
@@ -762,7 +776,7 @@ const MeetHub = () => {
               placeholder="VD: Lesson 1 - Introduction to English Tenses"
               value={scheduleTitle}
               onChange={(e) => setScheduleTitle(e.target.value)}
-              className="w-full rounded-xl border-slate-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 text-sm py-2.5 px-3"
+              className="w-full rounded-xl border-slate-300 shadow-sm focus:border-purple-500 focus:ring-purple-500 text-sm py-2.5 px-3"
             />
           </div>
 
@@ -776,7 +790,7 @@ const MeetHub = () => {
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
                 required
-                className="w-full rounded-xl border-slate-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 text-sm py-2 px-3"
+                className="w-full rounded-xl border-slate-300 shadow-sm focus:border-purple-500 focus:ring-purple-500 text-sm py-2 px-3"
               />
             </div>
             <div>
@@ -788,7 +802,7 @@ const MeetHub = () => {
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
                 required
-                className="w-full rounded-xl border-slate-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 text-sm py-2 px-3"
+                className="w-full rounded-xl border-slate-300 shadow-sm focus:border-purple-500 focus:ring-purple-500 text-sm py-2 px-3"
               />
             </div>
           </div>
@@ -804,7 +818,7 @@ const MeetHub = () => {
             <Button
               type="submit"
               disabled={scheduleSubmitting}
-              className="gap-2"
+              className="gap-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white shadow-sm"
             >
               <Calendar className="w-4 h-4" />
               <span>{scheduleSubmitting ? 'Đang lên lịch...' : 'Tạo lịch buổi học'}</span>

@@ -16,7 +16,7 @@ const Header = () => {
   const [dropdownOpen, setDropdownOpen] = React.useState(false);
 
   return (
-    <header className="h-16 bg-white border-b border-purple-100/80 flex items-center justify-between px-4 sm:px-6 z-10 sticky top-0 shadow-2xs">
+    <header className="h-16 bg-white/95 backdrop-blur-md border-b border-purple-100/80 flex items-center justify-between px-4 sm:px-6 z-30 sticky top-0 shadow-2xs">
       <div className="flex items-center gap-4">
         <button
           onClick={toggleSidebar}

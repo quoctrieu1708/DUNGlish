@@ -9,6 +9,7 @@ import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
 import { meetSessionApi, MeetSession } from '../../api/meetSessionApi';
+import { recordingApi } from '../../api/recordingApi';
 import { classApi } from '../../api/classApi';
 import { Classroom } from '../../types';
 import { toast } from '../../store/toastStore';
@@ -461,7 +462,7 @@ export const MeetHistory: React.FC = () => {
                     <Button
                       onClick={handleSaveNotes}
                       disabled={isSavingNotes}
-                      className="bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 text-white font-semibold text-xs gap-1.5 rounded-xl shadow-sm"
+                      className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-semibold text-xs gap-1.5 rounded-xl shadow-sm"
                     >
                       <Save className="w-3.5 h-3.5" />
                       <span>{isSavingNotes ? 'Đang lưu...' : 'Lưu ghi chú'}</span>
@@ -477,8 +478,10 @@ export const MeetHistory: React.FC = () => {
                     <video
                       controls
                       autoPlay
+                      playsInline
+                      crossOrigin="anonymous"
                       className="w-full h-full"
-                      src={`${import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/api\/?$/, '') : ''}/api/recordings/stream/${sessionDetail.recordingId}`}
+                      src={recordingApi.getRecordingStreamUrl(sessionDetail.recordingId, sessionDetail.recordingStreamUrl)}
                     />
                   </div>
                 </div>

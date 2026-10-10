@@ -19,6 +19,7 @@ import { recordingApi } from '../../api/recordingApi';
 import { meetSessionApi } from '../../api/meetSessionApi';
 import { MeetSessionModal } from '../../components/classroom/MeetSessionModal';
 import { DeviceSettingsModal } from '../../components/classroom/DeviceSettingsModal';
+import { toast } from '../../store/toastStore';
 import axiosInstance from '../../api/axiosConfig';
 
 const OnlineClassroom = () => {
@@ -26,6 +27,7 @@ const OnlineClassroom = () => {
   const navigate = useNavigate();
   const { user } = useAuthStore();
   const isTeacher = user?.role === 'TEACHER';
+  const isAdmin = user?.role === 'ADMIN';
 
   const {
     localStream,
@@ -232,6 +234,9 @@ const OnlineClassroom = () => {
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
       if (!AudioCtx) return videoStream;
       const audioCtx = new AudioCtx();
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(console.warn);
+      }
       const dest = audioCtx.createMediaStreamDestination();
       let hasAudio = false;
 
@@ -308,9 +313,10 @@ const OnlineClassroom = () => {
             title: `Bản ghi phòng meet ${meetingTitle || roomId} - ${new Date().toLocaleDateString('vi-VN')} ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`,
             durationSeconds: Math.max(elapsedSecondsRef.current, 1)
           });
-          console.log('Recording uploaded successfully to backend');
+          toast.success('Bản ghi cuộc họp đã được lưu trữ thành công!');
         } catch (err: any) {
           console.error('Failed to upload recording to backend, downloading locally', err);
+          toast.warning('Không thể lưu lên máy chủ, đã tự động tải bản ghi về máy để bảo toàn video.');
           const url = URL.createObjectURL(recordedBlob);
           const a = document.createElement('a');
           a.href = url;
@@ -336,14 +342,14 @@ const OnlineClassroom = () => {
 
   // 6. Auto-start recording when local media stream is ready
   useEffect(() => {
-    if (localStream && !hasAutoStartedRecordingRef.current) {
+    if (localStream && (isTeacher || isAdmin) && !hasAutoStartedRecordingRef.current) {
       hasAutoStartedRecordingRef.current = true;
       const timer = setTimeout(() => {
         startRecording();
       }, 1500);
       return () => clearTimeout(timer);
     }
-  }, [localStream]);
+  }, [localStream, isTeacher, isAdmin]);
 
   // Clean up recording on unmount
   useEffect(() => {

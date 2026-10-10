@@ -45,7 +45,7 @@ export const lessonApi = {
     const formData = new FormData();
     formData.append('file', file);
     const response = await axiosInstance.post(`/lessons/${lessonId}/materials`, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
+      headers: { 'Content-Type': undefined }
     });
     return response.data;
   },
