@@ -23,11 +23,11 @@ public class DailyMeetService {
     @Value("${daily.api-key:}")
     private String dailyApiKey;
 
-    @Value("${daily.domain:}")
+    @Value("${daily.domain:dunglishclass}")
     private String dailyDomain;
 
     private final HttpClient httpClient = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(10))
+            .connectTimeout(Duration.ofSeconds(8))
             .build();
 
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -41,15 +41,46 @@ public class DailyMeetService {
             return result;
         }
 
+        // Extract clean room name if a full Daily URL was accidentally passed
+        String input = roomId.trim();
+        if (input.contains(".daily.co/")) {
+            String[] parts = input.split(".daily.co/");
+            input = parts[parts.length - 1];
+        }
+        if (input.contains("?")) {
+            input = input.split("\\?")[0];
+        }
+
         // Sanitize roomId for Daily room name (lowercase, letters, numbers, dashes, max 50 chars)
-        String cleanRoomName = roomId.toLowerCase().replaceAll("[^a-z0-9-]", "-");
+        String cleanRoomName = input.toLowerCase().replaceAll("[^a-z0-9-]", "-");
         if (cleanRoomName.length() > 50) {
             cleanRoomName = cleanRoomName.substring(0, 50);
         }
 
-        // 1. If dailyApiKey is present, create or fetch the room via Daily.co REST API
+        // 1. If dailyApiKey is present, check existing room or create via Daily.co REST API
         if (dailyApiKey != null && !dailyApiKey.trim().isEmpty()) {
             try {
+                // First check if room already exists
+                HttpRequest getReq = HttpRequest.newBuilder()
+                        .uri(URI.create("https://api.daily.co/v1/rooms/" + cleanRoomName))
+                        .header("Authorization", "Bearer " + dailyApiKey.trim())
+                        .timeout(Duration.ofSeconds(6))
+                        .GET()
+                        .build();
+
+                HttpResponse<String> getResp = httpClient.send(getReq, HttpResponse.BodyHandlers.ofString());
+                if (getResp.statusCode() == 200) {
+                    JsonNode node = objectMapper.readTree(getResp.body());
+                    String url = node.path("url").asText();
+                    result.put("success", true);
+                    result.put("url", url);
+                    result.put("roomName", cleanRoomName);
+                    result.put("provider", "daily");
+                    log.info("Found existing Daily room: {}", url);
+                    return result;
+                }
+
+                // If not found (404), create the room
                 Map<String, Object> payload = new HashMap<>();
                 payload.put("name", cleanRoomName);
                 payload.put("privacy", "public");
@@ -64,69 +95,78 @@ public class DailyMeetService {
 
                 String jsonBody = objectMapper.writeValueAsString(payload);
 
-                HttpRequest request = HttpRequest.newBuilder()
+                HttpRequest createReq = HttpRequest.newBuilder()
                         .uri(URI.create("https://api.daily.co/v1/rooms"))
                         .header("Authorization", "Bearer " + dailyApiKey.trim())
                         .header("Content-Type", "application/json")
-                        .timeout(Duration.ofSeconds(10))
+                        .timeout(Duration.ofSeconds(8))
                         .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
                         .build();
 
-                HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+                HttpResponse<String> createResp = httpClient.send(createReq, HttpResponse.BodyHandlers.ofString());
 
-                if (response.statusCode() == 200 || response.statusCode() == 201) {
-                    JsonNode node = objectMapper.readTree(response.body());
+                if (createResp.statusCode() == 200 || createResp.statusCode() == 201) {
+                    JsonNode node = objectMapper.readTree(createResp.body());
                     String url = node.path("url").asText();
                     result.put("success", true);
                     result.put("url", url);
                     result.put("roomName", cleanRoomName);
                     result.put("provider", "daily");
-                    log.info("Successfully created Daily room: {}", url);
+                    log.info("Successfully created Daily room via API: {}", url);
                     return result;
-                } else if (response.statusCode() == 400 && response.body().contains("already exists")) {
-                    // Room already exists, fetch room details
-                    HttpRequest getReq = HttpRequest.newBuilder()
-                            .uri(URI.create("https://api.daily.co/v1/rooms/" + cleanRoomName))
-                            .header("Authorization", "Bearer " + dailyApiKey.trim())
-                            .timeout(Duration.ofSeconds(10))
-                            .GET()
-                            .build();
-
-                    HttpResponse<String> getResp = httpClient.send(getReq, HttpResponse.BodyHandlers.ofString());
-                    if (getResp.statusCode() == 200) {
-                        JsonNode node = objectMapper.readTree(getResp.body());
-                        String url = node.path("url").asText();
-                        result.put("success", true);
-                        result.put("url", url);
-                        result.put("roomName", cleanRoomName);
-                        result.put("provider", "daily");
-                        return result;
-                    }
                 } else {
-                    log.warn("Daily API responded with status {}: {}", response.statusCode(), response.body());
+                    log.warn("Daily API room creation returned status {}: {}", createResp.statusCode(), createResp.body());
                 }
             } catch (Exception e) {
-                log.error("Error creating Daily room via REST API", e);
+                log.error("Error communicating with Daily REST API", e);
             }
         }
 
-        // 2. If dailyDomain is configured (e.g. dunglish.daily.co)
-        if (dailyDomain != null && !dailyDomain.trim().isEmpty()) {
-            String cleanDomain = dailyDomain.trim()
-                    .replace("https://", "")
-                    .replace("http://", "")
-                    .replace(".daily.co", "")
-                    .replaceAll("/.*", "");
+        // 2. Fallback to configured dailyDomain (default: dunglishclass.daily.co)
+        String domainToUse = (dailyDomain != null && !dailyDomain.trim().isEmpty()) ? dailyDomain : "dunglishclass";
+        String cleanDomain = domainToUse.trim()
+                .replace("https://", "")
+                .replace("http://", "")
+                .replace(".daily.co", "")
+                .replaceAll("/.*", "");
 
-            result.put("success", true);
-            result.put("url", "https://" + cleanDomain + ".daily.co/" + cleanRoomName);
-            result.put("roomName", cleanRoomName);
-            result.put("provider", "daily");
-            return result;
+        if (cleanDomain.equals("dunglish")) {
+            cleanDomain = "dunglishclass";
         }
 
-        result.put("success", false);
-        result.put("message", "DAILY_API_KEY or DAILY_DOMAIN not yet configured on backend");
+        result.put("success", true);
+        result.put("url", "https://" + cleanDomain + ".daily.co/" + cleanRoomName);
+        result.put("roomName", cleanRoomName);
+        result.put("provider", "daily");
         return result;
+    }
+
+    public Map<String, Object> checkDailyStatus() {
+        Map<String, Object> status = new HashMap<>();
+        status.put("domain", dailyDomain);
+        status.put("hasApiKey", dailyApiKey != null && !dailyApiKey.trim().isEmpty());
+
+        if (dailyApiKey != null && !dailyApiKey.trim().isEmpty()) {
+            try {
+                HttpRequest testReq = HttpRequest.newBuilder()
+                        .uri(URI.create("https://api.daily.co/v1/rooms?limit=1"))
+                        .header("Authorization", "Bearer " + dailyApiKey.trim())
+                        .timeout(Duration.ofSeconds(6))
+                        .GET()
+                        .build();
+
+                HttpResponse<String> testResp = httpClient.send(testReq, HttpResponse.BodyHandlers.ofString());
+                status.put("apiStatusCode", testResp.statusCode());
+                status.put("apiKeyValid", testResp.statusCode() == 200);
+            } catch (Exception e) {
+                status.put("apiKeyValid", false);
+                status.put("apiError", e.getMessage());
+            }
+        } else {
+            status.put("apiKeyValid", false);
+            status.put("message", "Using domain-based rooms without API Key");
+        }
+
+        return status;
     }
 }

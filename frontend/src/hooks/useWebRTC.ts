@@ -177,9 +177,12 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
           }
         }));
 
-        // Auto-recovery: ONLY if an existing connection was already established and is in 'failed' state
+        // Auto-connect if no connection exists yet, or recover failed connection
         const existingPc = peerConnections.current[senderId];
-        if (existingPc && existingPc.iceConnectionState === 'failed') {
+        if (!existingPc && mySessionId > senderId) {
+          console.log(`[WebRTC] Initiating connection with discovered peer ${senderId}...`);
+          await handlePeerJoin(senderId);
+        } else if (existingPc && existingPc.iceConnectionState === 'failed') {
           if (mySessionId > senderId) {
             console.log(`[WebRTC] Recovering failed connection with peer ${senderId}...`);
             await handlePeerJoin(senderId);

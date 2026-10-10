@@ -38,7 +38,14 @@ const OnlineClassroom = () => {
     return saved === 'webrtc' ? 'webrtc' : 'daily';
   });
   const [dailyRoomUrl, setDailyRoomUrl] = useState<string>('');
-  const [dailyDomain, setDailyDomain] = useState<string>(() => localStorage.getItem('dunglish_daily_domain') || 'dunglishclass');
+  const [dailyDomain, setDailyDomain] = useState<string>(() => {
+    const saved = localStorage.getItem('dunglish_daily_domain');
+    if (!saved || saved === 'dunglish') {
+      localStorage.setItem('dunglish_daily_domain', 'dunglishclass');
+      return 'dunglishclass';
+    }
+    return saved;
+  });
   const [isDailyLoading, setIsDailyLoading] = useState<boolean>(true);
   const [isDailySettingsOpen, setIsDailySettingsOpen] = useState<boolean>(false);
   const [dailyCustomInput, setDailyCustomInput] = useState<string>('');
@@ -178,7 +185,8 @@ const OnlineClassroom = () => {
         if (res.data?.success && res.data?.url) {
           setDailyRoomUrl(res.data.url);
         } else {
-          const domain = localStorage.getItem('dunglish_daily_domain') || 'dunglishclass';
+          let domain = localStorage.getItem('dunglish_daily_domain') || 'dunglishclass';
+          if (domain === 'dunglish') domain = 'dunglishclass';
           const cleanDomain = domain.replace(/^https?:\/\//, '').replace(/\.daily\.co.*$/, '').trim();
           const cleanName = roomId.toLowerCase().replace(/[^a-z0-9-]/g, '-');
           setDailyRoomUrl(`https://${cleanDomain}.daily.co/${cleanName}`);
@@ -187,7 +195,8 @@ const OnlineClassroom = () => {
       .catch(err => {
         console.warn('[OnlineClassroom] Daily room API fallback:', err);
         if (isCancelled) return;
-        const domain = localStorage.getItem('dunglish_daily_domain') || 'dunglishclass';
+        let domain = localStorage.getItem('dunglish_daily_domain') || 'dunglishclass';
+        if (domain === 'dunglish') domain = 'dunglishclass';
         const cleanDomain = domain.replace(/^https?:\/\//, '').replace(/\.daily\.co.*$/, '').trim();
         const cleanName = roomId.toLowerCase().replace(/[^a-z0-9-]/g, '-');
         setDailyRoomUrl(`https://${cleanDomain}.daily.co/${cleanName}`);

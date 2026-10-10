@@ -20,4 +20,9 @@ public class DailyMeetController {
         Map<String, Object> roomData = dailyMeetService.getOrCreateDailyRoom(roomId);
         return ResponseEntity.ok(roomData);
     }
+
+    @GetMapping("/status")
+    public ResponseEntity<?> getDailyStatus() {
+        return ResponseEntity.ok(dailyMeetService.checkDailyStatus());
+    }
 }
