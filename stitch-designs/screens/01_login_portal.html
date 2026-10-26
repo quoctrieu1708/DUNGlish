@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+
+<html class="h-full bg-background" lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Đăng nhập | DUNGlish - Nền Tảng Học Tiếng Anh Trực Tuyến Thế Hệ Mới</title>
+<!-- Google Fonts: Plus Jakarta Sans & Be Vietnam Pro -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS CDN -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Configuration -->
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-fixed-dim": "#58e7ab",
+            "tertiary-dim": "#005c3d",
+            "error-dim": "#a70138",
+            "primary-fixed": "#c285ff",
+            "outline": "#747779",
+            "background": "#f5f7f9",
+            "secondary-dim": "#714600",
+            "tertiary-fixed": "#69f6b8",
+            "primary-dim": "#730cc4",
+            "surface-variant": "#d9dde0",
+            "on-tertiary-container": "#005a3c",
+            "error": "#b41340",
+            "on-secondary": "#fff0e3",
+            "inverse-surface": "#0b0f10",
+            "on-surface-variant": "#595c5e",
+            "surface-tint": "#8026d0",
+            "on-tertiary-fixed-variant": "#006544",
+            "surface-bright": "#f5f7f9",
+            "surface-container": "#e5e9eb",
+            "secondary-fixed-dim": "#ffb554",
+            "inverse-primary": "#b66dff",
+            "surface-container-highest": "#d9dde0",
+            "on-secondary-container": "#663f00",
+            "surface-container-low": "#eef1f3",
+            "tertiary": "#006947",
+            "surface": "#f5f7f9",
+            "error-container": "#f74b6d",
+            "on-error": "#ffefef",
+            "on-tertiary": "#c8ffe0",
+            "surface-container-lowest": "#ffffff",
+            "on-primary-fixed": "#000000",
+            "primary": "#8026d0",
+            "on-tertiary-fixed": "#00452d",
+            "surface-container-high": "#dfe3e6",
+            "inverse-on-surface": "#9a9d9f",
+            "secondary-fixed": "#ffc885",
+            "on-surface": "#2c2f31",
+            "on-secondary-fixed-variant": "#724700",
+            "outline-variant": "#abadaf",
+            "secondary": "#815100",
+            "on-error-container": "#510017",
+            "on-background": "#2c2f31",
+            "secondary-container": "#ffc885",
+            "surface-dim": "#d0d5d8",
+            "primary-fixed-dim": "#b871ff",
+            "tertiary-container": "#69f6b8",
+            "on-primary-fixed-variant": "#430077",
+            "on-secondary-fixed": "#4c2e00",
+            "on-primary": "#fbefff",
+            "on-primary-container": "#360061",
+            "primary-container": "#c285ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "2xl": "1rem",
+            "3xl": "1.5rem",
+            "full": "9999px"
+          },
+          "fontFamily": {
+            "headline": ["Plus Jakarta Sans", "sans-serif"],
+            "display": ["Plus Jakarta Sans", "sans-serif"],
+            "body": ["Be Vietnam Pro", "sans-serif"],
+            "label": ["Be Vietnam Pro", "sans-serif"]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .custom-gradient-bg {
+      background: radial-gradient(circle at 10% 20%, rgba(128, 38, 208, 0.08) 0%, transparent 45%),
+                  radial-gradient(circle at 90% 80%, rgba(79, 70, 229, 0.08) 0%, transparent 50%),
+                  radial-gradient(circle at 50% 50%, rgba(255, 200, 133, 0.05) 0%, transparent 60%);
+    }
+  </style>
+</head>
+<body class="min-h-full flex flex-col font-body bg-background text-on-surface antialiased selection:bg-primary-container selection:text-on-primary-container custom-gradient-bg">
+<!-- Header Navigation -->
+<header class="w-full bg-surface-container-lowest/80 backdrop-blur-md border-b border-outline-variant/20 sticky top-0 z-40">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+<!-- Brand Logo -->
+<a class="flex items-center gap-3 group focus:outline-none" href="#">
+<div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary to-primary-container flex items-center justify-center text-on-primary shadow-md shadow-primary/20 group-hover:scale-105 transition-transform duration-200">
+<span class="material-symbols-outlined text-2xl" style="font-variation-settings: 'FILL' 1;">local_fire_department</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline font-black text-2xl tracking-tight text-primary leading-none">DUNG<span class="text-secondary">lish</span></span>
+<span class="text-[10px] tracking-widest uppercase font-semibold text-on-surface-variant font-label mt-0.5">EdTech WebRTC</span>
+</div>
+</a>
+<!-- Quick Header Utilities -->
+<div class="flex items-center gap-3">
+<!-- Language Switcher -->
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-on-surface hover:bg-surface-container-high transition-colors" type="button">
+<span class="material-symbols-outlined text-lg" data-icon="translate">translate</span>
+<span class="hidden sm:inline">Tiếng Việt (VN)</span>
+</button>
+<!-- Help Center Link -->
+<a class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-on-surface-variant hover:text-primary hover:bg-surface-container-high transition-colors" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="help">help</span>
+<span class="hidden md:inline">Trung tâm trợ giúp</span>
+</a>
+<!-- Register button for non-members -->
+<a class="hidden sm:inline-flex items-center gap-1 text-xs font-semibold px-4 py-2 rounded-lg bg-surface-container-high text-primary hover:bg-primary-container/40 transition-colors" href="#">
+          Đăng ký miễn phí
+        </a>
+</div>
+</div>
+</header>
+<!-- Main Canvas -->
+<main class="flex-grow flex items-center justify-center py-8 lg:py-14 px-4 sm:px-6 lg:px-8">
+<div class="w-full max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+<!-- CỘT TRÁI: Hero Showcase & Social Proof (5 Col hoặc 6.5 Col responsive) -->
+<div class="lg:col-span-6 flex flex-col justify-center space-y-6 lg:pr-4">
+<!-- Live Badge Tag -->
+<div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary w-fit">
+<span class="relative flex h-2.5 w-2.5">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary"></span>
+</span>
+<span class="text-xs font-bold font-headline tracking-wide uppercase">Lớp học tương tác AI 2025</span>
+</div>
+<!-- Headline & Slogan -->
+<div class="space-y-3">
+<h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold font-headline text-on-surface tracking-tight leading-[1.2]">
+            DUNGlish — Học tiếng Anh tương tác <span class="bg-gradient-to-r from-primary via-primary-dim to-secondary bg-clip-text text-transparent">thế hệ mới</span>
+</h1>
+<p class="text-base sm:text-lg text-on-surface-variant font-body leading-relaxed max-w-xl">
+            Chinh phục <strong class="text-on-surface font-semibold">IELTS 8.0+</strong> &amp; <strong class="text-on-surface font-semibold">TOEIC 900+</strong> cùng công nghệ AI chấm chữa phát âm chuẩn bản xứ và phòng học WebRTC tương tác 1:1 siêu tốc độ.
+          </p>
+</div>
+<!-- Bento Showcase Cards Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
+<!-- Card 1: Thành tích 98.5% -->
+<div class="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm hover:shadow-md transition-shadow">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-secondary-container/60 text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-2xl" data-icon="trophy" style="font-variation-settings: 'FILL' 1;">trophy</span>
+</div>
+<div>
+<p class="font-headline font-bold text-lg text-on-surface">98.5% Học viên</p>
+<p class="text-xs text-on-surface-variant">Bứt phá band điểm sau 3 tháng</p>
+</div>
+</div>
+</div>
+<!-- Card 2: Luyện thi Speaking AI 24/7 -->
+<div class="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm hover:shadow-md transition-shadow">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-tertiary-container/60 text-on-tertiary-container flex items-center justify-center">
+<span class="material-symbols-outlined text-2xl" data-icon="record_voice_over" style="font-variation-settings: 'FILL' 1;">record_voice_over</span>
+</div>
+<div>
+<p class="font-headline font-bold text-lg text-on-surface">Phòng AI Speaking</p>
+<p class="text-xs text-on-surface-variant">Sửa ngữ âm từng âm tiết 24/7</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Social Proof Widget: Testimonial & Learner Avatars -->
+<div class="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-surface-container-low to-surface-container border border-outline-variant/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+<div class="flex items-center gap-3.5">
+<!-- Avatar Stack -->
+<div class="flex -space-x-3 overflow-hidden">
+<div class="inline-block h-10 w-10 rounded-full ring-2 ring-surface-container-lowest bg-surface-variant overflow-hidden">
+<img class="h-full w-full object-cover" data-alt="Chân dung cận cảnh một bạn nữ sinh viên Việt Nam trẻ trung mỉm cười rạng rỡ với tai nghe học tập trong phòng học sáng sủa, phong cách chân thực cao cấp ánh sáng tự nhiên ấm áp, màu tím nhẹ." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCKtPyw-pfxrdlioixnDZ6LcYixv-f5NdKBABA_LeTIsBQbv7QakWIOI6WpJ9d1oNJKF6TmXCGIBpfO_IyTJfn3tacvD0IYtsK0N9D2fR6ReD7SB5MMbrdvLFoEtwyR6v0wFIGTJiEmBUTbOOy1YstvVasVMAti8gYAUhZIlcWXtpCkdrTQZ29GLXBhZMWkDcqw3nW4TPySFqVRsiDq9oSGk4G1huCAseoWL3NsjlDONf2sUDzy-ncntpBOVLylYyIMwXKdyK6Y9ikw"/>
+</div>
+<div class="inline-block h-10 w-10 rounded-full ring-2 ring-surface-container-lowest bg-surface-variant overflow-hidden">
+<img class="h-full w-full object-cover" data-alt="Chân dung một bạn nam kỹ sư trẻ tuổi đeo kính tri thức tươi cười cầm laptop trong không gian văn phòng công nghệ hiện đại, tông màu tím chàm sang trọng và chuyên nghiệp." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCYnfwhKQo9vjToIoVgrEndW-OJL1n4ZldQpiZnBW3Yvg9eI1s18_OR12ywgGYFQXg9LekjFmCNFqxd9PQDgDRz9ClPF6zPmYx7xyXdcaOIOtXcO5xb6iIftzq7WhpbobnAgjB6Gp6mZu_QROZxRyrFlDBXC07qn5POHv2iNKLZRkDp4zvHEZrffuUbR9G7tIhGCoqPgcNa7YRIjqRd8an5500bVHZDkAPW4LbBVcGSzWMNizUV7-BGr8v5RIwUBwqLzftcblb1jbxV"/>
+</div>
+<div class="inline-block h-10 w-10 rounded-full ring-2 ring-surface-container-lowest bg-surface-variant overflow-hidden">
+<img class="h-full w-full object-cover" data-alt="Chân dung giảng viên ngoại ngữ đang tương tác với thiết bị công nghệ âm thanh, góc chụp năng động, ánh sáng studio mềm mại với sắc tím indigo giáo dục hiện đại." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBhhumlT2P39BiwvM_usTUAcRcYgtT_CcJG2bb6ZIPZUhz3WFdRwebFyY_-4V_agrrJ5ND-X_cKwZEjX2eCcvseFaqby0h3hrufGuXC6MeKYZNs3rhT36rRGS-Fti-0lItx28uT72BZPt3xnM_N66l39oJhbDzFvZMTDL9axOjYIHElAJqMUN4HJMc64G2udxzpYyYjdf0gfwLYBTzu49siwjXsPQmLRFoLV9M3Fid9UFJ_gPYI7r-J2cKwyN1q9dMoe3VmupjBZ-2c"/>
+</div>
+<div class="flex h-10 w-10 items-center justify-center rounded-full ring-2 ring-surface-container-lowest bg-primary font-headline text-xs font-bold text-on-primary">
+                +45k
+              </div>
+</div>
+<div>
+<div class="flex items-center gap-1 text-secondary">
+<span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined text-sm" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="text-xs font-bold text-on-surface ml-1">4.9 / 5.0</span>
+</div>
+<p class="text-xs text-on-surface-variant mt-0.5">Từ hơn 45.000+ học viên chứng chỉ IELTS/TOEIC</p>
+</div>
+</div>
+<div class="text-right hidden sm:block">
+<span class="inline-block text-[11px] font-semibold text-tertiary bg-tertiary-container/50 px-2 py-0.5 rounded-full">Đề thi thật 2025</span>
+</div>
+</div>
+<!-- Mini Feature Badges Row -->
+<div class="flex flex-wrap items-center gap-4 text-xs text-on-surface-variant pt-1">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-base text-primary" data-icon="check_circle" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+            Độ trễ WebRTC &lt; 150ms
+          </span>
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-base text-primary" data-icon="verified_user" style="font-variation-settings: 'FILL' 1;">verified_user</span>
+            AI chấm bài theo barem IDP &amp; BC
+          </span>
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-base text-primary" data-icon="devices" style="font-variation-settings: 'FILL' 1;">devices</span>
+            Đồng bộ đa nền tảng PC &amp; App
+          </span>
+</div>
+</div>
+<!-- CỘT PHẢI: Card Đăng Nhập Cao Cấp (6 Col) -->
+<div class="lg:col-span-6 flex justify-center">
+<div class="w-full max-w-md bg-surface-container-lowest rounded-2xl sm:rounded-3xl p-6 sm:p-9 shadow-2xl shadow-primary/10 border border-outline-variant/30 relative overflow-hidden backdrop-blur-xl">
+<!-- Subtle Top Decorative Accent -->
+<div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary via-primary-dim to-secondary"></div>
+<!-- Card Header & Titles -->
+<div class="text-center mb-6">
+<div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-lg shadow-primary/20 mb-3">
+<span class="material-symbols-outlined text-3xl" style="font-variation-settings: 'FILL' 1;">local_fire_department</span>
+</div>
+<h2 class="text-2xl sm:text-3xl font-bold font-headline text-on-surface tracking-tight">Chào mừng bạn trở lại</h2>
+<p class="text-xs sm:text-sm text-on-surface-variant mt-1.5">Đăng nhập để tiếp tục hành trình nâng tầm tiếng Anh của bạn</p>
+</div>
+<!-- Quick Demo Logins Chips -->
+<div class="mb-5 p-3 rounded-xl bg-surface-container-low border border-outline-variant/20">
+<div class="flex items-center justify-between mb-2">
+<span class="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider font-label flex items-center gap-1">
+<span class="material-symbols-outlined text-sm text-primary" data-icon="bolt">bolt</span>
+                Chọn nhanh tài khoản Demo:
+              </span>
+</div>
+<div class="grid grid-cols-3 gap-1.5">
+<button class="demo-chip text-center py-1.5 px-2 rounded-lg bg-surface-container-lowest text-[11px] font-medium text-on-surface hover:bg-primary-container/30 hover:text-primary transition-all border border-outline-variant/30 active:scale-95" id="demo-student" onclick="fillDemo('student@dunglish.com', 'DunglishStudent@2025')" type="button">
+                🎓 Học viên
+              </button>
+<button class="demo-chip text-center py-1.5 px-2 rounded-lg bg-surface-container-lowest text-[11px] font-medium text-on-surface hover:bg-primary-container/30 hover:text-primary transition-all border border-outline-variant/30 active:scale-95" id="demo-teacher" onclick="fillDemo('teacher@dunglish.com', 'DunglishTeacher@2025')" type="button">
+                👩‍🏫 Giáo viên
+              </button>
+<button class="demo-chip text-center py-1.5 px-2 rounded-lg bg-surface-container-lowest text-[11px] font-medium text-on-surface hover:bg-primary-container/30 hover:text-primary transition-all border border-outline-variant/30 active:scale-95" id="demo-admin" onclick="fillDemo('admin@dunglish.com', 'DunglishAdmin@2025')" type="button">
+                🛡️ Quản trị
+              </button>
+</div>
+</div>
+<!-- Authentication Form -->
+<form class="space-y-4" id="login-form" onsubmit="event.preventDefault(); handleLoginSubmit();">
+<!-- Email / Username Input Field -->
+<div class="space-y-1.5">
+<label class="block text-xs font-semibold text-on-surface" for="username">Email hoặc Tên đăng nhập</label>
+<div class="relative rounded-xl shadow-sm">
+<div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-on-surface-variant">
+<span class="material-symbols-outlined text-lg" data-icon="mail">mail</span>
+</div>
+<input class="block w-full rounded-xl border border-outline-variant/40 bg-surface-container-lowest py-2.5 pl-10 pr-3.5 text-sm text-on-surface placeholder:text-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all font-body" id="username" name="username" placeholder="nhap.email@dunglish.com" required="" type="text" value="student@dunglish.com"/>
+</div>
+</div>
+<!-- Password Input Field -->
+<div class="space-y-1.5">
+<label class="block text-xs font-semibold text-on-surface" for="password">Mật khẩu</label>
+<div class="relative rounded-xl shadow-sm">
+<div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-on-surface-variant">
+<span class="material-symbols-outlined text-lg" data-icon="lock">lock</span>
+</div>
+<input class="block w-full rounded-xl border border-outline-variant/40 bg-surface-container-lowest py-2.5 pl-10 pr-10 text-sm text-on-surface placeholder:text-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all font-body" id="password" name="password" placeholder="••••••••••••" required="" type="password" value="DunglishStudent@2025"/>
+<button aria-label="Hiện hoặc ẩn mật khẩu" class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-on-surface-variant hover:text-primary transition-colors focus:outline-none" onclick="togglePasswordVisibility()" type="button">
+<span class="material-symbols-outlined text-lg" data-icon="visibility" id="eye-icon">visibility</span>
+</button>
+</div>
+</div>
+<!-- Remember me & Forgot Password -->
+<div class="flex items-center justify-between pt-1">
+<label class="flex items-center gap-2 cursor-pointer select-none">
+<input checked="" class="h-4 w-4 rounded border-outline-variant text-primary focus:ring-primary/30 transition-colors cursor-pointer" id="remember-me" name="remember-me" type="checkbox"/>
+<span class="text-xs text-on-surface-variant hover:text-on-surface">Ghi nhớ đăng nhập</span>
+</label>
+<a class="text-xs font-semibold text-primary hover:text-primary-dim hover:underline transition-all" href="#">
+                Quên mật khẩu?
+              </a>
+</div>
+<!-- Main CTA Button -->
+<div class="pt-2">
+<button class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-headline font-bold text-sm text-on-primary bg-gradient-to-r from-primary to-primary-dim hover:opacity-95 active:scale-[0.98] shadow-lg shadow-primary/25 hover:shadow-primary/40 transition-all duration-200" id="submit-btn" type="submit">
+<span>Đăng nhập vào hệ thống</span>
+<span class="material-symbols-outlined text-lg" data-icon="arrow_forward">arrow_forward</span>
+</button>
+</div>
+<!-- Notification Banner for Demo interaction -->
+<div class="hidden text-xs text-center py-2 px-3 rounded-lg bg-tertiary-container/40 text-tertiary font-medium" id="login-feedback">
+              Đang xác thực thông tin tài khoản DUNGlish...
+            </div>
+<!-- Divider -->
+<div class="relative my-4">
+<div aria-hidden="true" class="absolute inset-0 flex items-center">
+<div class="w-full border-t border-outline-variant/30"></div>
+</div>
+<div class="relative flex justify-center text-xs">
+<span class="bg-surface-container-lowest px-3 text-on-surface-variant">Hoặc tiếp tục với</span>
+</div>
+</div>
+<!-- Google Single Sign-On Button -->
+<button class="w-full flex items-center justify-center gap-3 py-2.5 px-4 rounded-xl border border-outline-variant/40 bg-surface-container-lowest hover:bg-surface-container-low text-xs font-semibold text-on-surface transition-all active:scale-[0.99] shadow-sm" type="button">
+<!-- Google standard colored SVG vector -->
+<svg class="w-4 h-4" viewbox="0 0 24 24">
+<path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"></path>
+<path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"></path>
+<path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"></path>
+<path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"></path>
+</svg>
+<span>Đăng nhập với Google</span>
+</button>
+</form>
+<!-- Register Footer Link -->
+<div class="mt-6 text-center">
+<p class="text-xs text-on-surface-variant">
+              Chưa có tài khoản?
+              <a class="font-bold text-primary hover:text-primary-dim hover:underline transition-all ml-1" href="#">
+                Đăng ký học thử miễn phí ngay
+              </a>
+</p>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- Chân trang (Footer) -->
+<footer class="w-full bg-surface-container-low border-t border-outline-variant/20 mt-auto py-5 text-xs text-on-surface-variant font-body">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4">
+<!-- Bản quyền & Logo text -->
+<div class="flex items-center gap-2 text-center md:text-left">
+<span class="font-headline font-bold text-on-surface">DUNGlish EdTech Inc.</span>
+<span>© 2025. All rights reserved.</span>
+</div>
+<!-- Compliance & Security Indicators -->
+<div class="flex flex-wrap items-center justify-center gap-4 text-[11px]">
+<span class="inline-flex items-center gap-1 text-on-surface-variant">
+<span class="material-symbols-outlined text-sm text-tertiary" data-icon="lock" style="font-variation-settings: 'FILL' 1;">lock</span>
+          Bảo mật SSL 256-bit
+        </span>
+<span class="inline-flex items-center gap-1 text-on-surface-variant">
+<span class="material-symbols-outlined text-sm text-primary" data-icon="verified" style="font-variation-settings: 'FILL' 1;">verified</span>
+          Chứng nhận ISO/IEC 27001
+        </span>
+<span class="bg-surface-container-high px-2 py-0.5 rounded text-[10px] font-mono text-on-surface-variant">
+          Phiên bản v2.5.4
+        </span>
+</div>
+<!-- Quick legal links -->
+<div class="flex items-center gap-4 text-[11px]">
+<a class="hover:text-primary transition-colors" href="#">Điều khoản dịch vụ</a>
+<span class="text-outline-variant">|</span>
+<a class="hover:text-primary transition-colors" href="#">Chính sách bảo mật</a>
+</div>
+</div>
+</footer>
+<!-- Micro-interactions Script -->
+<script>
+    function togglePasswordVisibility() {
+      const passwordInput = document.getElementById('password');
+      const eyeIcon = document.getElementById('eye-icon');
+      if (passwordInput.type === 'password') {
+        passwordInput.type = 'text';
+        eyeIcon.textContent = 'visibility_off';
+      } else {
+        passwordInput.type = 'password';
+        eyeIcon.textContent = 'visibility';
+      }
+    }
+
+    function fillDemo(email, pass) {
+      const usernameInput = document.getElementById('username');
+      const passwordInput = document.getElementById('password');
+      
+      usernameInput.value = email;
+      passwordInput.value = pass;
+      
+      // Subtle highlight effect on inputs
+      usernameInput.classList.add('ring-2', 'ring-primary');
+      passwordInput.classList.add('ring-2', 'ring-primary');
+      setTimeout(() => {
+        usernameInput.classList.remove('ring-2', 'ring-primary');
+        passwordInput.classList.remove('ring-2', 'ring-primary');
+      }, 500);
+    }
+
+    function handleLoginSubmit() {
+      const feedback = document.getElementById('login-feedback');
+      const submitBtn = document.getElementById('submit-btn');
+      
+      submitBtn.disabled = true;
+      submitBtn.classList.add('opacity-80', 'cursor-not-allowed');
+      feedback.classList.remove('hidden');
+      
+      setTimeout(() => {
+        feedback.textContent = 'Đăng nhập thành công! Đang chuyển hướng vào phòng học...';
+        feedback.classList.remove('bg-tertiary-container/40', 'text-tertiary');
+        feedback.classList.add('bg-tertiary', 'text-on-tertiary');
+        setTimeout(() => {
+          submitBtn.disabled = false;
+          submitBtn.classList.remove('opacity-80', 'cursor-not-allowed');
+        }, 1200);
+      }, 800);
+    }
+  </script>
+</body></html>

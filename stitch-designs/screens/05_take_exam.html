@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+
+<html class="light" lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Phòng Làm Bài Thi Trực Tuyến Chống Gian Lận - DUNGlish IELTS Exam Hall</title>
+<!-- Google Fonts: Plus Jakarta Sans & Be Vietnam Pro -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&amp;family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,600&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS with CDN -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Config directly adhering to Design System -->
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-variant": "#d9dde0",
+            "secondary-dim": "#714600",
+            "tertiary-dim": "#005c3d",
+            "on-primary-fixed": "#000000",
+            "inverse-primary": "#b66dff",
+            "surface-dim": "#d0d5d8",
+            "primary-fixed": "#c285ff",
+            "inverse-on-surface": "#9a9d9f",
+            "on-tertiary-container": "#005a3c",
+            "secondary-fixed-dim": "#ffb554",
+            "on-primary-fixed-variant": "#430077",
+            "outline": "#747779",
+            "on-surface-variant": "#595c5e",
+            "surface-container": "#e5e9eb",
+            "primary": "#8026d0",
+            "on-secondary-fixed-variant": "#724700",
+            "surface-bright": "#f5f7f9",
+            "on-tertiary-fixed": "#00452d",
+            "primary-fixed-dim": "#b871ff",
+            "on-tertiary-fixed-variant": "#006544",
+            "inverse-surface": "#0b0f10",
+            "outline-variant": "#abadaf",
+            "on-secondary": "#fff0e3",
+            "surface-tint": "#8026d0",
+            "on-primary-container": "#360061",
+            "on-secondary-container": "#663f00",
+            "error-dim": "#a70138",
+            "surface-container-high": "#dfe3e6",
+            "on-tertiary": "#c8ffe0",
+            "background": "#f5f7f9",
+            "primary-dim": "#730cc4",
+            "primary-container": "#c285ff",
+            "error-container": "#f74b6d",
+            "on-error": "#ffefef",
+            "on-secondary-fixed": "#4c2e00",
+            "on-background": "#2c2f31",
+            "tertiary-fixed": "#69f6b8",
+            "error": "#b41340",
+            "tertiary-fixed-dim": "#58e7ab",
+            "tertiary": "#006947",
+            "secondary-container": "#ffc885",
+            "surface-container-low": "#eef1f3",
+            "surface-container-highest": "#d9dde0",
+            "on-primary": "#fbefff",
+            "on-error-container": "#510017",
+            "surface": "#f5f7f9",
+            "on-surface": "#2c2f31",
+            "secondary": "#815100",
+            "tertiary-container": "#69f6b8",
+            "surface-container-lowest": "#ffffff",
+            "secondary-fixed": "#ffc885"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "fontFamily": {
+            "headline": ["Plus Jakarta Sans", "sans-serif"],
+            "display": ["Plus Jakarta Sans", "sans-serif"],
+            "body": ["Be Vietnam Pro", "sans-serif"],
+            "label": ["Be Vietnam Pro", "sans-serif"]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      display: inline-block;
+      vertical-align: middle;
+      line-height: 1;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #abadaf;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #747779;
+    }
+    @keyframes pulse-subtle {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.85; transform: scale(0.98); }
+    }
+    .timer-beat {
+      animation: pulse-subtle 2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased min-h-screen flex flex-col selection:bg-primary-container selection:text-on-primary-container">
+<!-- ================= TOP APP BAR (Shared Components Tokenized) ================= -->
+<header class="bg-surface-container-lowest border-b border-surface-variant shadow-sm docked full-width top-0 z-50 sticky px-4 py-2.5 transition-all">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto">
+<!-- Brand & Exam Info -->
+<div class="flex items-center space-x-3.5">
+<div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary to-primary-container flex items-center justify-center text-surface-container-lowest font-headline font-black text-xl shadow-md">
+          D
+        </div>
+<div>
+<div class="flex items-center space-x-2">
+<span class="font-headline text-lg font-extrabold tracking-tight text-primary">DUNGlish Exam Room</span>
+<span class="bg-primary/10 text-primary font-headline text-xs px-2 py-0.5 rounded-full font-bold">Proctor AI</span>
+</div>
+<div class="flex items-center space-x-2 text-xs text-on-surface-variant">
+<span class="font-medium text-on-surface">Đề thi Thử IELTS Academic - Full Skill Test 2025</span>
+<span class="text-outline-variant">•</span>
+<span class="font-label text-xs uppercase tracking-wider font-semibold text-secondary">#IELTS-AC-2025-04</span>
+</div>
+</div>
+</div>
+<!-- Real-Time AI Proctoring Badge (Anti-cheat) -->
+<div class="hidden lg:flex items-center space-x-2 px-3 py-1.5 rounded-full bg-surface-container-low border border-surface-variant">
+<span class="relative flex h-2.5 w-2.5">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-tertiary opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-tertiary"></span>
+</span>
+<span class="material-symbols-outlined text-tertiary text-sm" data-icon="videocam">videocam</span>
+<span class="text-xs font-medium text-on-surface-variant">
+          Giám sát màn hình &amp; Chống chuyển tab: <strong class="text-tertiary">0 vi phạm</strong>
+</span>
+</div>
+<!-- Center-Right: Countdown Timer -->
+<div class="flex items-center space-x-4">
+<div class="flex flex-col items-end">
+<div class="flex items-center space-x-1.5 bg-surface-container-low px-3 py-1 rounded-xl border border-surface-variant">
+<span class="material-symbols-outlined text-primary text-base timer-beat" data-icon="timer">timer</span>
+<span class="font-headline font-extrabold text-lg text-primary tracking-wide" id="countdownDisplay">44:12</span>
+<span class="text-[11px] text-on-surface-variant font-medium">/ 60:00</span>
+</div>
+<div class="w-32 bg-surface-variant h-1.5 rounded-full overflow-hidden mt-1">
+<div class="bg-gradient-to-r from-primary to-primary-container h-full rounded-full" style="width: 73.6%"></div>
+</div>
+</div>
+<!-- Student Profile Mini -->
+<div class="hidden md:flex items-center space-x-2.5 pl-3 border-l border-surface-variant">
+<div class="relative">
+<img alt="Nguyễn Minh Anh avatar student DL-88492" class="w-9 h-9 rounded-full object-cover border-2 border-primary/20 shadow-sm" data-alt="A candid, clean digital studio portrait of student Nguyen Minh Anh wearing a navy blue educational polo shirt against a gentle light lavender backdrop. Professional studio lighting with high key exposure and clear focus, emphasizing authentic concentration and academic dedication." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD7JD7iEwlnKe4m_dn8lxMNZS6e2X8SteC3lk-wUjNVYZ3TnymieQlfoq81lsfwtYgwFLXeaXzCGiwVW8AdnYplM9Wvfcw2MmRDBXSxs6d2qINmLdC6AZLLsx7Go_p5DGjmJBUiM7JlDnFsa9ZcmYuJQTVHJytMweuIq0ifAl6IOeAa5UDw8DA_FoJx7e9_xENx5oSq8uoJ2P9idmHpVv9-4Zcft6MvxkXK_TigyK6ujrU8p7wAu0Jtho9jq6uCE8uYVssOrxA1RH2a"/>
+<span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-tertiary border-2 border-surface-container-lowest"></span>
+</div>
+<div class="text-left text-xs leading-tight">
+<div class="font-bold text-on-surface font-headline">Nguyễn Minh Anh</div>
+<div class="text-on-surface-variant font-label text-[11px]">SBD: DL-88492</div>
+</div>
+</div>
+<!-- Action: Nộp bài thi -->
+<button class="bg-gradient-to-r from-primary to-primary-dim text-on-primary hover:opacity-95 px-4 py-2 rounded-xl font-headline font-semibold text-xs tracking-wide shadow-md active:scale-95 transition-all flex items-center space-x-1.5" type="button">
+<span class="material-symbols-outlined text-base" data-icon="visibility">visibility</span>
+<span>Nộp bài thi</span>
+</button>
+</div>
+</div>
+</header>
+<!-- ================= MAIN EXAM LAYOUT ================= -->
+<main class="flex-1 w-full max-w-7xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+<!-- LEFT & CENTER: MAIN EXAM CANVAS (72% on desktop, lg:col-span-8 or col-span-9 approx) -->
+<section class="lg:col-span-8 flex flex-col space-y-6">
+<!-- Section Title & Global Progress Bar -->
+<div class="bg-surface-container-lowest rounded-xl p-5 border border-surface-variant/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+<div>
+<div class="flex items-center space-x-2">
+<span class="bg-primary/10 text-primary text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md font-label">Phần 2</span>
+<h1 class="font-headline font-bold text-lg text-on-surface">Reading &amp; Language Skills Comprehensive</h1>
+</div>
+<p class="text-xs text-on-surface-variant mt-1">Đọc kỹ yêu cầu đề bài và hoàn thành câu hỏi bên dưới. Nhấn lưu đáp án sau mỗi dạng.</p>
+</div>
+<div class="flex items-center space-x-3 bg-surface-container-low p-2 rounded-xl border border-surface-variant">
+<div class="text-right">
+<div class="text-xs font-semibold text-on-surface">Tiến độ bài làm</div>
+<div class="text-[11px] text-primary font-bold">22 / 30 câu (73%)</div>
+</div>
+<div class="relative w-12 h-12 flex items-center justify-center">
+<svg class="w-12 h-12 transform -rotate-90">
+<circle class="text-surface-variant" cx="24" cy="24" fill="transparent" r="18" stroke="currentColor" stroke-width="4"></circle>
+<circle class="text-primary" cx="24" cy="24" fill="transparent" r="18" stroke="currentColor" stroke-dasharray="113" stroke-dashoffset="30" stroke-linecap="round" stroke-width="4"></circle>
+</svg>
+<span class="absolute text-[11px] font-bold text-primary font-headline">73%</span>
+</div>
+</div>
+</div>
+<!-- ================= DẠNG 1: TRẮC NGHIỆM (Multiple Choice) ================= -->
+<article class="bg-surface-container-lowest rounded-xl p-6 border border-surface-variant shadow-sm transition-all hover:border-primary/40">
+<div class="flex items-start justify-between">
+<div class="flex items-center space-x-2.5">
+<span class="w-7 h-7 rounded-lg bg-primary text-on-primary font-headline font-bold text-xs flex items-center justify-center">01</span>
+<span class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant font-label">Multiple Choice Single Answer</span>
+</div>
+<button class="text-secondary hover:text-secondary-dim text-xs font-medium flex items-center space-x-1">
+<span class="material-symbols-outlined text-sm" data-icon="flag">flag</span>
+<span>Đánh dấu xem lại</span>
+</button>
+</div>
+<div class="mt-4 font-headline text-sm font-semibold text-on-surface leading-relaxed">
+          Choose the correct synonym for the underlined word <span class="text-primary underline font-bold">“exacerbate”</span> in the context of urban climate challenges:
+        </div>
+<p class="text-xs text-on-surface-variant italic mt-1 bg-surface-container-low p-2.5 rounded-lg border-l-4 border-primary">
+          “Rapid, uncontrolled urbanization without adequate green cover tends to <ins class="no-underline font-semibold text-primary">exacerbate</ins> heat island phenomena across megacities.”
+        </p>
+<!-- Options Cards -->
+<div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+<!-- A -->
+<label class="cursor-pointer border border-surface-variant rounded-xl p-3.5 flex items-start space-x-3 hover:bg-surface-container-low transition-all">
+<input class="mt-0.5 text-primary focus:ring-primary" name="q1" type="radio"/>
+<div>
+<span class="font-headline font-bold text-xs text-on-surface">A.</span>
+<span class="text-xs text-on-surface-variant ml-1">alleviate / mitigate</span>
+</div>
+</label>
+<!-- B -->
+<label class="cursor-pointer border border-surface-variant rounded-xl p-3.5 flex items-start space-x-3 hover:bg-surface-container-low transition-all">
+<input class="mt-0.5 text-primary focus:ring-primary" name="q1" type="radio"/>
+<div>
+<span class="font-headline font-bold text-xs text-on-surface">B.</span>
+<span class="text-xs text-on-surface-variant ml-1">stabilize / sustain</span>
+</div>
+</label>
+<!-- C (Selected state) -->
+<label class="cursor-pointer border-2 border-primary bg-primary/5 rounded-xl p-3.5 flex items-start space-x-3 transition-all shadow-sm">
+<input checked="" class="mt-0.5 text-primary focus:ring-primary" name="q1" type="radio"/>
+<div>
+<span class="font-headline font-bold text-xs text-primary">C.</span>
+<span class="text-xs font-semibold text-primary ml-1">worsen / intensify</span>
+<span class="block text-[11px] text-tertiary mt-0.5 font-medium">✓ Đã lưu lựa chọn</span>
+</div>
+</label>
+<!-- D -->
+<label class="cursor-pointer border border-surface-variant rounded-xl p-3.5 flex items-start space-x-3 hover:bg-surface-container-low transition-all">
+<input class="mt-0.5 text-primary focus:ring-primary" name="q1" type="radio"/>
+<div>
+<span class="font-headline font-bold text-xs text-on-surface">D.</span>
+<span class="text-xs text-on-surface-variant ml-1">neglect / disregard</span>
+</div>
+</label>
+</div>
+</article>
+<!-- ================= DẠNG 2: ĐIỀN TỪ VÀO CHỖ TRỐNG (Fill-in-the-Blank) ================= -->
+<article class="bg-surface-container-lowest rounded-xl p-6 border border-surface-variant shadow-sm transition-all hover:border-primary/40">
+<div class="flex items-start justify-between">
+<div class="flex items-center space-x-2.5">
+<span class="w-7 h-7 rounded-lg bg-primary text-on-primary font-headline font-bold text-xs flex items-center justify-center">02</span>
+<span class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant font-label">Fill in the Blanks (Inline Text Input)</span>
+</div>
+<span class="text-xs text-tertiary font-medium bg-tertiary/10 px-2.5 py-0.5 rounded-full flex items-center space-x-1">
+<span class="material-symbols-outlined text-xs" data-icon="check_circle">check_circle</span>
+<span>Đã điền 3/3 ô</span>
+</span>
+</div>
+<h3 class="font-headline font-bold text-sm text-on-surface mt-3">Đoạn văn học thuật: “Renewable Energy Grid Transformation”</h3>
+<p class="text-xs text-on-surface-variant leading-relaxed mt-2 text-justify">
+          The future of carbon-neutral infrastructure hinges on our collective capability in
+          <span class="inline-block mx-1">
+<input class="w-28 py-0.5 px-2 text-xs font-semibold text-primary bg-primary/5 border-b-2 border-primary border-t-0 border-l-0 border-r-0 rounded-t focus:ring-0 focus:border-primary text-center" placeholder="[ô số 1]" type="text" value="harnessing"/>
+</span>
+          solar and offshore wind power effectively. However, the most daunting technological barrier remains managing the 
+          <span class="inline-block mx-1">
+<input class="w-28 py-0.5 px-2 text-xs font-semibold text-primary bg-primary/5 border-b-2 border-primary border-t-0 border-l-0 border-r-0 rounded-t focus:ring-0 focus:border-primary text-center" placeholder="[ô số 2]" type="text" value="intermittent"/>
+</span>
+          nature of weather-dependent generation. Long-term environmental 
+          <span class="inline-block mx-1">
+<input class="w-32 py-0.5 px-2 text-xs font-semibold text-primary bg-primary/5 border-b-2 border-primary border-t-0 border-l-0 border-r-0 rounded-t focus:ring-0 focus:border-primary text-center" placeholder="[ô số 3]" type="text" value="sustainability"/>
+</span>
+          will require grid-scale battery storage deployments.
+        </p>
+<div class="mt-3 flex flex-wrap items-center gap-2 text-xs text-on-surface-variant">
+<span class="font-medium text-on-surface font-label">Gợi ý từ khóa:</span>
+<span class="px-2 py-0.5 bg-surface-container rounded-md font-mono text-[11px]">harnessing</span>
+<span class="px-2 py-0.5 bg-surface-container rounded-md font-mono text-[11px]">intermittent</span>
+<span class="px-2 py-0.5 bg-surface-container rounded-md font-mono text-[11px]">sustainability</span>
+<span class="px-2 py-0.5 bg-surface-container rounded-md font-mono text-[11px]">fluctuating</span>
+</div>
+</article>
+<!-- ================= DẠNG 3: NỐI CẶP TƯƠNG ỨNG (Matching Pairs) ================= -->
+<article class="bg-surface-container-lowest rounded-xl p-6 border border-surface-variant shadow-sm transition-all hover:border-primary/40">
+<div class="flex items-start justify-between">
+<div class="flex items-center space-x-2.5">
+<span class="w-7 h-7 rounded-lg bg-primary text-on-primary font-headline font-bold text-xs flex items-center justify-center">03</span>
+<span class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant font-label">Matching Pairs (Academic Linguistic Concepts)</span>
+</div>
+<span class="text-xs text-primary font-medium">Khớp 3 thuật ngữ IELTS</span>
+</div>
+<div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+<!-- Column A -->
+<div class="space-y-3">
+<div class="text-xs font-bold text-on-surface-variant uppercase tracking-wider font-label">Cột A: Khái niệm (Terms)</div>
+<div class="p-3 rounded-xl border border-surface-variant bg-surface-container-low flex justify-between items-center">
+<div>
+<span class="font-bold text-xs text-primary font-headline">1. Collocation</span>
+<p class="text-[11px] text-on-surface-variant">Natural word partnerships in discourse</p>
+</div>
+<span class="material-symbols-outlined text-outline-variant" data-icon="swap_horiz">swap_horiz</span>
+</div>
+<div class="p-3 rounded-xl border border-surface-variant bg-surface-container-low flex justify-between items-center">
+<div>
+<span class="font-bold text-xs text-primary font-headline">2. Lexical Resource</span>
+<p class="text-[11px] text-on-surface-variant">Range and accuracy of academic vocabulary</p>
+</div>
+<span class="material-symbols-outlined text-outline-variant" data-icon="swap_horiz">swap_horiz</span>
+</div>
+<div class="p-3 rounded-xl border border-surface-variant bg-surface-container-low flex justify-between items-center">
+<div>
+<span class="font-bold text-xs text-primary font-headline">3. Cohesion</span>
+<p class="text-[11px] text-on-surface-variant">Logical grammatical linking of clauses</p>
+</div>
+<span class="material-symbols-outlined text-outline-variant" data-icon="swap_horiz">swap_horiz</span>
+</div>
+</div>
+<!-- Column B Selection Matching -->
+<div class="space-y-3">
+<div class="text-xs font-bold text-on-surface-variant uppercase tracking-wider font-label">Cột B: Ghép liên kết tương ứng</div>
+<!-- Match 1 -->
+<div class="p-2.5 rounded-xl border border-primary/40 bg-surface-container-lowest flex items-center justify-between">
+<span class="text-xs font-bold text-on-surface">Khái niệm 1 ghép với:</span>
+<select class="text-xs font-semibold text-primary bg-surface-container-low border-surface-variant rounded-lg py-1 px-2.5 focus:border-primary focus:ring-primary">
+<option selected="">B. Words habitually co-occurring (e.g. 'draw a conclusion')</option>
+<option>A. Fluency marker across paragraphs</option>
+<option>C. Pronunciation rhythm &amp; tone</option>
+</select>
+</div>
+<!-- Match 2 -->
+<div class="p-2.5 rounded-xl border border-primary/40 bg-surface-container-lowest flex items-center justify-between">
+<span class="text-xs font-bold text-on-surface">Khái niệm 2 ghép với:</span>
+<select class="text-xs font-semibold text-primary bg-surface-container-low border-surface-variant rounded-lg py-1 px-2.5 focus:border-primary focus:ring-primary">
+<option selected="">A. Breadth of vocabulary suited for IELTS Band 8+</option>
+<option>B. Habitually co-occurring words</option>
+<option>C. Grammatical concordance</option>
+</select>
+</div>
+<!-- Match 3 -->
+<div class="p-2.5 rounded-xl border border-primary/40 bg-surface-container-lowest flex items-center justify-between">
+<span class="text-xs font-bold text-on-surface">Khái niệm 3 ghép với:</span>
+<select class="text-xs font-semibold text-primary bg-surface-container-low border-surface-variant rounded-lg py-1 px-2.5 focus:border-primary focus:ring-primary">
+<option selected="">C. Devices creating logical connections between ideas</option>
+<option>A. Stylistic phonetics</option>
+<option>B. Syntax variance</option>
+</select>
+</div>
+</div>
+</div>
+</article>
+<!-- ================= DẠNG 4: SẮP XẾP THỨ TỰ CÂU (Sentence Ordering) ================= -->
+<article class="bg-surface-container-lowest rounded-xl p-6 border border-surface-variant shadow-sm transition-all hover:border-primary/40">
+<div class="flex items-start justify-between">
+<div class="flex items-center space-x-2.5">
+<span class="w-7 h-7 rounded-lg bg-primary text-on-primary font-headline font-bold text-xs flex items-center justify-center">04</span>
+<span class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant font-label">Sentence Reordering (Coherent Paragraph Reconstruction)</span>
+</div>
+<span class="text-xs text-on-surface-variant flex items-center space-x-1">
+<span class="material-symbols-outlined text-xs" data-icon="low_priority">low_priority</span>
+<span>Kéo thả để đổi vị trí</span>
+</span>
+</div>
+<p class="text-xs text-on-surface-variant mt-2">Sắp xếp 4 câu sau đây thành đoạn văn hoàn chỉnh diễn giải tiến trình thích ứng sinh thái:</p>
+<div class="mt-3 space-y-2">
+<!-- Card 1 -->
+<div class="p-3 bg-surface-bright border border-surface-variant rounded-xl flex items-center space-x-3 cursor-grab hover:shadow-sm">
+<span class="material-symbols-outlined text-outline-variant text-base cursor-grab" data-icon="drag_indicator">drag_indicator</span>
+<span class="w-6 h-6 rounded-md bg-primary-container text-on-primary-container font-headline font-bold text-xs flex items-center justify-center">1</span>
+<span class="text-xs text-on-surface flex-1">Initially, industrial effluents drastically altered the chemical composition of local estuaries.</span>
+<span class="text-[11px] font-mono font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded">[Thứ tự 1]</span>
+</div>
+<!-- Card 2 -->
+<div class="p-3 bg-surface-bright border border-surface-variant rounded-xl flex items-center space-x-3 cursor-grab hover:shadow-sm">
+<span class="material-symbols-outlined text-outline-variant text-base cursor-grab" data-icon="drag_indicator">drag_indicator</span>
+<span class="w-6 h-6 rounded-md bg-primary-container text-on-primary-container font-headline font-bold text-xs flex items-center justify-center">2</span>
+<span class="text-xs text-on-surface flex-1">Consequently, indigenous marine microorganisms were forced to activate dormant metabolic pathways to survive.</span>
+<span class="text-[11px] font-mono font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded">[Thứ tự 2]</span>
+</div>
+<!-- Card 3 -->
+<div class="p-3 bg-surface-bright border border-surface-variant rounded-xl flex items-center space-x-3 cursor-grab hover:shadow-sm">
+<span class="material-symbols-outlined text-outline-variant text-base cursor-grab" data-icon="drag_indicator">drag_indicator</span>
+<span class="w-6 h-6 rounded-md bg-primary-container text-on-primary-container font-headline font-bold text-xs flex items-center justify-center">3</span>
+<span class="text-xs text-on-surface flex-1">Over several generations, genetic adaptation became statistically discernible across multiple trophic levels.</span>
+<span class="text-[11px] font-mono font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded">[Thứ tự 3]</span>
+</div>
+<!-- Card 4 -->
+<div class="p-3 bg-surface-bright border border-surface-variant rounded-xl flex items-center space-x-3 cursor-grab hover:shadow-sm">
+<span class="material-symbols-outlined text-outline-variant text-base cursor-grab" data-icon="drag_indicator">drag_indicator</span>
+<span class="w-6 h-6 rounded-md bg-primary-container text-on-primary-container font-headline font-bold text-xs flex items-center justify-center">4</span>
+<span class="text-xs text-on-surface flex-1">Ultimately, this demonstrated the resilience of biodiversity when buffered by conservation intervention.</span>
+<span class="text-[11px] font-mono font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded">[Thứ tự 4]</span>
+</div>
+</div>
+</article>
+<!-- ================= DẠNG 5: NGHE HIỂU AUDIO (Listening Section Player) ================= -->
+<article class="bg-surface-container-lowest rounded-xl p-6 border border-surface-variant shadow-sm transition-all hover:border-primary/40">
+<div class="flex items-start justify-between">
+<div class="flex items-center space-x-2.5">
+<span class="w-7 h-7 rounded-lg bg-primary text-on-primary font-headline font-bold text-xs flex items-center justify-center">05</span>
+<span class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant font-label">Listening Comprehension Track</span>
+</div>
+<span class="text-xs font-semibold text-secondary bg-secondary-container/40 px-2.5 py-0.5 rounded-full flex items-center space-x-1">
+<span class="material-symbols-outlined text-xs" data-icon="headphones">headphones</span>
+<span>Đã nghe 1 / 2 lần tối đa</span>
+</span>
+</div>
+<!-- Custom IELTS Audio Player -->
+<div class="mt-4 p-4 rounded-xl bg-gradient-to-r from-surface-container-low to-surface-bright border border-surface-variant">
+<div class="flex items-center justify-between mb-2">
+<div class="flex items-center space-x-2">
+<button class="w-9 h-9 rounded-full bg-primary hover:bg-primary-dim text-on-primary flex items-center justify-center shadow transition-all active:scale-95">
+<span class="material-symbols-outlined text-xl" data-icon="pause">pause</span>
+</button>
+<div>
+<span class="text-xs font-bold text-on-surface">Track 04: Academic Conference Q&amp;A Session</span>
+<span class="block text-[11px] text-on-surface-variant font-mono">01:24 / 03:15</span>
+</div>
+</div>
+<!-- Waveform simulation SVG -->
+<div class="flex items-end space-x-1 h-7">
+<span class="w-1 bg-primary h-3 rounded-full animate-pulse"></span>
+<span class="w-1 bg-primary h-6 rounded-full animate-pulse"></span>
+<span class="w-1 bg-primary h-4 rounded-full"></span>
+<span class="w-1 bg-primary-container h-7 rounded-full animate-pulse"></span>
+<span class="w-1 bg-primary h-5 rounded-full"></span>
+<span class="w-1 bg-primary h-2 rounded-full"></span>
+<span class="w-1 bg-surface-variant h-4 rounded-full"></span>
+<span class="w-1 bg-surface-variant h-6 rounded-full"></span>
+<span class="w-1 bg-surface-variant h-3 rounded-full"></span>
+</div>
+</div>
+<!-- Progress Bar Slider -->
+<div class="w-full bg-surface-variant h-1.5 rounded-full overflow-hidden cursor-pointer">
+<div class="bg-primary h-full rounded-full" style="width: 43%"></div>
+</div>
+</div>
+<div class="mt-4">
+<p class="text-xs font-headline font-semibold text-on-surface">Theo đoạn thu âm, nguyên nhân chính dẫn đến sự chậm trễ của dự án nghiên cứu là gì?</p>
+<div class="mt-2 space-y-2">
+<label class="flex items-center space-x-2 text-xs text-on-surface-variant cursor-pointer">
+<input class="text-primary focus:ring-primary" name="listening_q5" type="radio"/>
+<span>A. Thiếu hụt nguồn nhân lực tại trạm quan trắc thực địa.</span>
+</label>
+<label class="flex items-center space-x-2 text-xs font-medium text-primary cursor-pointer">
+<input checked="" class="text-primary focus:ring-primary" name="listening_q5" type="radio"/>
+<span>B. Gián đoạn chuỗi cung ứng thiết bị cảm biến chuyên dụng (Đã chọn).</span>
+</label>
+<label class="flex items-center space-x-2 text-xs text-on-surface-variant cursor-pointer">
+<input class="text-primary focus:ring-primary" name="listening_q5" type="radio"/>
+<span>C. Tranh chấp bản quyền kết quả thống kê của đại học đối tác.</span>
+</label>
+</div>
+</div>
+</article>
+<!-- ================= DẠNG 6: VIẾT LUẬN TỰ LUẬN (Writing Task 2 Editor) ================= -->
+<article class="bg-surface-container-lowest rounded-xl p-6 border border-surface-variant shadow-sm transition-all hover:border-primary/40">
+<div class="flex items-start justify-between">
+<div class="flex items-center space-x-2.5">
+<span class="w-7 h-7 rounded-lg bg-primary text-on-primary font-headline font-bold text-xs flex items-center justify-center">06</span>
+<span class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant font-label">IELTS Writing Task 2 (Discursive Essay)</span>
+</div>
+<span class="text-xs text-tertiary font-medium bg-tertiary/10 px-2.5 py-0.5 rounded-full flex items-center space-x-1">
+<span class="material-symbols-outlined text-xs" data-icon="cloud_done">cloud_done</span>
+<span>Đã tự động lưu nháp</span>
+</span>
+</div>
+<!-- Essay Prompt Box -->
+<div class="mt-3 bg-surface-container-low p-3.5 rounded-xl border-l-4 border-primary">
+<p class="text-xs font-bold text-on-surface">Đề bài:</p>
+<p class="text-xs text-on-surface-variant italic mt-1 leading-relaxed">
+            “Some people believe that university education should be completely free for everyone, regardless of their socioeconomic background. Others suggest that students themselves or their families should pay the tuition fees. Discuss both views and give your own opinion.”
+          </p>
+</div>
+<!-- Rich Text Toolbar -->
+<div class="mt-4 border border-surface-variant rounded-t-xl bg-surface-bright px-3 py-2 flex items-center justify-between">
+<div class="flex items-center space-x-1">
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface" type="button">
+<span class="material-symbols-outlined text-base" data-icon="format_bold">format_bold</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface" type="button">
+<span class="material-symbols-outlined text-base" data-icon="format_italic">format_italic</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface" type="button">
+<span class="material-symbols-outlined text-base" data-icon="format_underlined">format_underlined</span>
+</button>
+<span class="h-4 w-px bg-outline-variant mx-1"></span>
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface" type="button">
+<span class="material-symbols-outlined text-base" data-icon="format_list_bulleted">format_list_bulleted</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface" type="button">
+<span class="material-symbols-outlined text-base" data-icon="undo">undo</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface" type="button">
+<span class="material-symbols-outlined text-base" data-icon="redo">redo</span>
+</button>
+</div>
+<span class="text-[11px] font-label text-on-surface-variant">Phông chuẩn IELTS: Be Vietnam Pro</span>
+</div>
+<!-- Textarea Essay Body -->
+<textarea class="w-full border-x border-b border-surface-variant rounded-b-xl p-3.5 text-xs text-on-surface focus:ring-primary focus:border-primary font-body leading-relaxed custom-scroll" placeholder="Type your academic response here..." rows="7">In contemporary society, whether tertiary education ought to be entirely subsidized by governments or financed privately by students remains a fiercely debated question. While advocates of free university access emphasize social equity and equal upward mobility, I would argue that a hybrid framework balancing state scholarships with individual contributions produces superior institutional quality and fiscal sustainability.
+
+Firstly, universal higher education ensures that underprivileged scholars are not disenfranchised purely due to financial constraints. By removing economic hurdles, nations can tap into immense latent intellectual talent...</textarea>
+<!-- Essay Bottom Bar: Word Counter & Target Indicator -->
+<div class="mt-2.5 flex items-center justify-between text-xs">
+<div class="flex items-center space-x-2">
+<span class="font-bold text-on-surface">Số từ: <span class="text-primary font-headline">184</span> / 250 từ tối thiểu</span>
+<span class="text-secondary font-medium bg-secondary-container/30 px-2 py-0.5 rounded text-[11px]">Cần viết thêm 66 từ</span>
+</div>
+<span class="text-tertiary flex items-center space-x-1 text-[11px]">
+<span class="material-symbols-outlined text-xs" data-icon="check">check</span>
+<span>Không phát hiện lỗi chính tả nghiêm trọng</span>
+</span>
+</div>
+</article>
+<!-- Bottom Question Navigation Buttons -->
+<div class="flex items-center justify-between pt-2 pb-8">
+<button class="px-4 py-2 rounded-xl border border-surface-variant bg-surface-container-lowest hover:bg-surface-container font-headline font-semibold text-xs text-on-surface flex items-center space-x-1.5 transition-all" type="button">
+<span class="material-symbols-outlined text-sm" data-icon="chevron_left">chevron_left</span>
+<span>Câu trước</span>
+</button>
+<button class="px-4 py-2 rounded-xl border border-secondary text-secondary hover:bg-secondary/5 font-headline font-semibold text-xs flex items-center space-x-1.5 transition-all" type="button">
+<span class="material-symbols-outlined text-sm" data-icon="bookmark">bookmark</span>
+<span>Đánh dấu xem lại câu này</span>
+</button>
+<button class="px-5 py-2 rounded-xl bg-primary hover:bg-primary-dim text-on-primary font-headline font-semibold text-xs flex items-center space-x-1.5 shadow transition-all active:scale-95" type="button">
+<span>Câu tiếp theo</span>
+<span class="material-symbols-outlined text-sm" data-icon="chevron_right">chevron_right</span>
+</button>
+</div>
+</section>
+<!-- ================= RIGHT SIDEBAR: QUESTION PALETTE & WEBCAM PROCTORING (28% on desktop) ================= -->
+<aside class="lg:col-span-4 flex flex-col space-y-5 sticky top-20">
+<!-- Real-Time AI Webcam Proctoring Box -->
+<div class="bg-surface-container-lowest rounded-xl p-4 border border-surface-variant shadow-sm">
+<div class="flex items-center justify-between mb-2.5">
+<div class="flex items-center space-x-1.5">
+<span class="material-symbols-outlined text-primary text-base" data-icon="videocam">videocam</span>
+<span class="font-headline font-bold text-xs text-on-surface">WebRTC Live Proctoring</span>
+</div>
+<span class="bg-tertiary/15 text-tertiary text-[11px] font-bold px-2 py-0.5 rounded-full flex items-center space-x-1">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+<span>LIVE</span>
+</span>
+</div>
+<!-- Candidate Video Preview Frame -->
+<div class="relative w-full h-36 rounded-lg overflow-hidden bg-inverse-surface border border-surface-variant flex items-center justify-center group">
+<img alt="Candidate real-time webcam feed" class="w-full h-full object-cover opacity-90" data-alt="An authentic high-resolution candidate test taker looking straight into the computer camera during an online exam session. Realistic ambient home-office lighting, neutral modern ed-tech test room context, with subtle AI bounding box overlay graphics around the candidate's face illustrating proctoring detection." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC4pYop2Qiwv3SKXsheWx_s0Q69HVIBo9kXchxQTgOvU3b0AVrZDu1SfTJ3LHEvvIHl65uL8v7Cx2ND6d3K3K-IiG8IyDXKabYj3rgYd7RN8guV5K50xxuR5P5N-G0EfjbPkUY2YDu-BzY9Me8sBrXSNBeipBZU4yXo6TqqC5LZgyqoRfUx1Fx_LPPVDHkRx_3dgC796fTLdg37RFbDwLip35NiZjL98_TAwe7Qsc7a7prhj9zjkfcqII61INDwjDaNNLF_cXoAKgHv"/>
+<!-- Bounding box simulation -->
+<div class="absolute inset-4 border border-tertiary/60 rounded-md pointer-events-none flex flex-col justify-between p-1">
+<span class="text-[9px] text-tertiary bg-inverse-surface/80 px-1 rounded w-max">AI Face Detected (99%)</span>
+<span class="text-[9px] text-surface-container-lowest bg-inverse-surface/80 px-1 rounded self-end">Tư thế: Chuẩn</span>
+</div>
+<!-- Bottom status line -->
+<div class="absolute bottom-1.5 left-2 right-2 flex justify-between text-[10px] text-surface-container-lowest bg-inverse-surface/70 px-2 py-0.5 rounded backdrop-blur-sm">
+<span>Ping: <strong class="text-tertiary">22ms</strong></span>
+<span>Audio: Bình thường</span>
+</div>
+</div>
+<div class="mt-2 text-[11px] text-on-surface-variant flex items-center justify-between">
+<span>Camera &amp; Micro đang hoạt động</span>
+<span class="text-tertiary font-semibold">Bảo mật SSL 256-bit</span>
+</div>
+</div>
+<!-- Question Palette Box (Grid 30 câu) -->
+<div class="bg-surface-container-lowest rounded-xl p-5 border border-surface-variant shadow-sm">
+<div class="flex items-center justify-between border-b border-surface-variant pb-3">
+<div>
+<h2 class="font-headline font-bold text-sm text-on-surface">Bảng câu hỏi</h2>
+<p class="text-[11px] text-on-surface-variant">Tổng cộng 30 câu thi</p>
+</div>
+<span class="text-xs font-bold text-primary bg-primary/10 px-2.5 py-1 rounded-lg">22/30 hoàn thành</span>
+</div>
+<!-- Legend / Chú giải màu sắc -->
+<div class="mt-3 grid grid-cols-3 gap-1.5 text-[11px] pb-3 border-b border-surface-variant">
+<div class="flex items-center space-x-1.5">
+<span class="w-3 h-3 rounded-full bg-tertiary"></span>
+<span class="text-on-surface-variant">Đã làm (22)</span>
+</div>
+<div class="flex items-center space-x-1.5">
+<span class="w-3 h-3 rounded-full bg-secondary"></span>
+<span class="text-on-surface-variant">Cờ xem lại (3)</span>
+</div>
+<div class="flex items-center space-x-1.5">
+<span class="w-3 h-3 rounded-full bg-surface-variant"></span>
+<span class="text-on-surface-variant">Chưa làm (5)</span>
+</div>
+</div>
+<!-- Grid 30 Questions -->
+<div class="mt-4 grid grid-cols-6 gap-2">
+<!-- 1 (Current Active) -->
+<button class="relative h-9 rounded-lg font-headline text-xs font-bold bg-primary text-on-primary ring-2 ring-primary ring-offset-2 flex items-center justify-center shadow-sm">
+            01
+          </button>
+<!-- 2 - 6 (Completed) -->
+<button class="h-9 rounded-lg font-headline text-xs font-bold bg-tertiary/15 text-tertiary border border-tertiary/30 hover:bg-tertiary/25 flex items-center justify-center">02</button>
+<button class="h-9 rounded-lg font-headline text-xs font-bold bg-tertiary/15 text-tertiary border border-tertiary/30 hover:bg-tertiary/25 flex items-center justify-center">03</button>
+<button class="h-9 rounded-lg font-headline text-xs font-bold bg-tertiary/15 text-tertiary border border-tertiary/30 hover:bg-tertiary/25 flex items-center justify-center">04</button>
+<button class="h-9 rounded-lg font-headline text-xs font-bold bg-tertiary/15 text-tertiary border border-tertiary/30 hover:bg-tertiary/25 flex items-center justify-center">05</button>
+<button class="h-9 rounded-lg font-headline text-xs font-bold bg-tertiary/15 text-tertiary border border-tertiary/30 hover:bg-tertiary/25 flex items-center justify-center">06</button>
+<!-- 7 (Flagged for Review) -->
+<button class="relative h-9 rounded-lg font-headline text-xs font-bold bg-secondary-container/40 text-secondary border border-secondary hover:bg-secondary-container flex items-center justify-center">
+            07
+            <span class="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-secondary"></span>
+</button>
+<!-- 8 - 13 (Completed) -->
+<button class="h-9 rounded-lg font-headline text-xs font-bold bg-tertiary/15 text-tertiary border border-tertiary/30 hover:bg-tertiary/25 flex items-center justify-center">08</button>
+<button class="h-9 rounded-lg font-headline text-xs font-bold bg-tertiary/15 text-tertiary border border-tertiary/30 hover:bg-tertiary/25 flex items-center justify-center">09</button>
+<button class="h-9 rounded-lg font-headline text-xs font-bold bg-tertiary/15 text-tertiary border border-tertiary/30 hover:bg-tertiary/25 flex items-center justify-center">10</button>
+<button class="h-9 rounded-lg font-headline text-xs font-bold bg-tertiary/15 text-tertiary border border-tertiary/30 hover:bg-tertiary/25 flex items-center justify-center">11</button>
+<button class="h-9 rounded-lg font-headline text-xs font-bold bg-tertiary/15 text-tertiary border border-tertiary/30 hover:bg-tertiary/25 flex items-center justify-center">12</button>
+<button class="h-9 rounded-lg font-headline text-xs font-bold bg-tertiary/15 text-tertiary border border-tertiary/30 hover:bg-tertiary/25 flex items-center justify-center">13</button>
+<!-- 14 (Flagged) -->
+<button class="relative h-9 rounded-lg font-headline text-xs font-bold bg-secondary-container/40 text-secondary border border-secondary hover:bg-secondary-container flex items-center justify-center">
+            14
+            <span class="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-secondary"></span>
+</button>
+<!-- 15 - 20 (Completed) -->
+<button class="h-9 rounded-lg font-headline text-xs font-bold bg-tertiary/15 text-tertiary border border-tertiary/30 hover:bg-tertiary/25 flex items-center justify-center">15</button>
+<button class="h-9 rounded-lg font-headline text-xs font-bold bg-tertiary/15 text-tertiary border border-tertiary/30 hover:bg-tertiary/25 flex items-center justify-center">16</button>
+<button class="h-9 rounded-lg font-headline text-xs font-bold bg-tertiary/15 text-tertiary border border-tertiary/30 hover:bg-tertiary/25 flex items-center justify-center">17</button>
+<button class="h-9 rounded-lg font-headline text-xs font-bold bg-tertiary/15 text-tertiary border border-tertiary/30 hover:bg-tertiary/25 flex items-center justify-center">18</button>
+<button class="h-9 rounded-lg font-headline text-xs font-bold bg-tertiary/15 text-tertiary border border-tertiary/30 hover:bg-tertiary/25 flex items-center justify-center">19</button>
+<button class="h-9 rounded-lg font-headline text-xs font-bold bg-tertiary/15 text-tertiary border border-tertiary/30 hover:bg-tertiary/25 flex items-center justify-center">20</button>
+<!-- 21 (Flagged) -->
+<button class="relative h-9 rounded-lg font-headline text-xs font-bold bg-secondary-container/40 text-secondary border border-secondary hover:bg-secondary-container flex items-center justify-center">
+            21
+            <span class="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-secondary"></span>
+</button>
+<!-- 22 (Completed) -->
+<button class="h-9 rounded-lg font-headline text-xs font-bold bg-tertiary/15 text-tertiary border border-tertiary/30 hover:bg-tertiary/25 flex items-center justify-center">22</button>
+<!-- 23 - 30 (Unanswered) -->
+<button class="h-9 rounded-lg font-headline text-xs font-medium bg-surface-container-low border border-surface-variant text-on-surface-variant hover:border-primary/50 flex items-center justify-center">23</button>
+<button class="h-9 rounded-lg font-headline text-xs font-medium bg-surface-container-low border border-surface-variant text-on-surface-variant hover:border-primary/50 flex items-center justify-center">24</button>
+<button class="h-9 rounded-lg font-headline text-xs font-medium bg-surface-container-low border border-surface-variant text-on-surface-variant hover:border-primary/50 flex items-center justify-center">25</button>
+<button class="h-9 rounded-lg font-headline text-xs font-medium bg-surface-container-low border border-surface-variant text-on-surface-variant hover:border-primary/50 flex items-center justify-center">26</button>
+<button class="h-9 rounded-lg font-headline text-xs font-medium bg-surface-container-low border border-surface-variant text-on-surface-variant hover:border-primary/50 flex items-center justify-center">27</button>
+<button class="h-9 rounded-lg font-headline text-xs font-medium bg-surface-container-low border border-surface-variant text-on-surface-variant hover:border-primary/50 flex items-center justify-center">28</button>
+<button class="h-9 rounded-lg font-headline text-xs font-medium bg-surface-container-low border border-surface-variant text-on-surface-variant hover:border-primary/50 flex items-center justify-center">29</button>
+<button class="h-9 rounded-lg font-headline text-xs font-medium bg-surface-container-low border border-surface-variant text-on-surface-variant hover:border-primary/50 flex items-center justify-center">30</button>
+</div>
+<!-- Filter / Quick Action CTA -->
+<div class="mt-4 pt-3 border-t border-surface-variant space-y-2">
+<button class="w-full py-2 px-3 rounded-xl border border-surface-variant bg-surface-bright hover:bg-surface-container text-xs font-semibold text-on-surface-variant hover:text-on-surface flex items-center justify-center space-x-1.5 transition-all" type="button">
+<span class="material-symbols-outlined text-sm" data-icon="filter_alt">filter_alt</span>
+<span>Chuyển đến câu chưa làm (5)</span>
+</button>
+<button class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-primary to-primary-dim text-on-primary font-headline font-bold text-xs shadow-md hover:shadow-lg active:scale-[0.98] transition-all flex items-center justify-center space-x-1.5" type="button">
+<span class="material-symbols-outlined text-sm" data-icon="send">send</span>
+<span>Nộp bài thi ngay</span>
+</button>
+</div>
+</div>
+<!-- Cloud Autosave & System Health status -->
+<div class="bg-surface-container-lowest rounded-xl p-3.5 border border-surface-variant flex items-center justify-between text-xs text-on-surface-variant">
+<div class="flex items-center space-x-2">
+<span class="relative flex h-2 w-2">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-tertiary opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-tertiary"></span>
+</span>
+<span class="text-[11px]">Đồng bộ máy chủ: <strong class="text-tertiary">Đã lưu</strong> (10s trước)</span>
+</div>
+<span class="material-symbols-outlined text-sm text-tertiary" data-icon="cloud_done">cloud_done</span>
+</div>
+</aside>
+</main>
+<!-- ================= FOOTER / EXAM INTEGRITY DISCLAIMER ================= -->
+<footer class="border-t border-surface-variant bg-surface-container-lowest py-3 px-4 text-center text-xs text-on-surface-variant mt-auto">
+<div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+<div class="flex items-center space-x-2">
+<span class="font-headline font-bold text-primary">DUNGlish Proctor Engine v4.2</span>
+<span>• Bản quyền khảo thí quốc tế IELTS Academic</span>
+</div>
+<div class="flex items-center space-x-4 text-[11px]">
+<span class="hover:underline cursor-pointer">Quy chế thi trực tuyến</span>
+<span class="hover:underline cursor-pointer">Báo cáo sự cố kỹ thuật</span>
+<span class="text-tertiary font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-xs" data-icon="lock">lock</span>
+          Chế độ phong tỏa toàn màn hình đang bật
+        </span>
+</div>
+</div>
+</footer>
+<!-- Light interactive script for countdown timer simulation -->
+<script>
+    let timeLeft = 44 * 60 + 12;
+    const timerElem = document.getElementById('countdownDisplay');
+
+    function updateCountdown() {
+      if (!timerElem) return;
+      const minutes = Math.floor(timeLeft / 60);
+      const seconds = timeLeft % 60;
+      timerElem.textContent = `${minutes < 10 ? '0' : ''}${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+      if (timeLeft > 0) {
+        timeLeft--;
+      }
+    }
+    setInterval(updateCountdown, 1000);
+  </script>
+</body></html>

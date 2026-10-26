@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+
+<html class="h-full bg-surface" lang="vi"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>DUNGlish - Bảng Điều Khiển Học Viên (Student Dashboard)</title>
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols Icons -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Theme Configuration -->
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-fixed": "#69f6b8",
+            "on-surface-variant": "#595c5e",
+            "on-background": "#2c2f31",
+            "primary-fixed": "#c285ff",
+            "on-tertiary-fixed": "#00452d",
+            "surface-container-high": "#dfe3e6",
+            "inverse-primary": "#b66dff",
+            "on-primary-fixed-variant": "#430077",
+            "secondary-fixed": "#ffc885",
+            "secondary-container": "#ffc885",
+            "secondary-fixed-dim": "#ffb554",
+            "primary": "#8026d0",
+            "surface-dim": "#d0d5d8",
+            "tertiary": "#006947",
+            "secondary": "#815100",
+            "surface-container-lowest": "#ffffff",
+            "surface-container": "#e5e9eb",
+            "on-primary-fixed": "#000000",
+            "on-secondary": "#fff0e3",
+            "on-tertiary-fixed-variant": "#006544",
+            "tertiary-container": "#69f6b8",
+            "surface-bright": "#f5f7f9",
+            "background": "#f5f7f9",
+            "surface-tint": "#8026d0",
+            "inverse-on-surface": "#9a9d9f",
+            "on-primary": "#fbefff",
+            "tertiary-dim": "#005c3d",
+            "outline": "#747779",
+            "primary-fixed-dim": "#b871ff",
+            "tertiary-fixed-dim": "#58e7ab",
+            "error": "#b41340",
+            "on-primary-container": "#360061",
+            "on-surface": "#2c2f31",
+            "error-container": "#f74b6d",
+            "secondary-dim": "#714600",
+            "on-error": "#ffefef",
+            "on-secondary-fixed": "#4c2e00",
+            "on-tertiary-container": "#005a3c",
+            "on-error-container": "#510017",
+            "surface": "#f5f7f9",
+            "on-tertiary": "#c8ffe0",
+            "surface-container-low": "#eef1f3",
+            "outline-variant": "#abadaf",
+            "on-secondary-fixed-variant": "#724700",
+            "on-secondary-container": "#663f00",
+            "primary-container": "#c285ff",
+            "surface-container-highest": "#d9dde0",
+            "inverse-surface": "#0b0f10",
+            "primary-dim": "#730cc4",
+            "error-dim": "#a70138",
+            "surface-variant": "#d9dde0"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "fontFamily": {
+            "headline": ["Plus Jakarta Sans", "sans-serif"],
+            "display": ["Plus Jakarta Sans", "sans-serif"],
+            "body": ["Be Vietnam Pro", "sans-serif"],
+            "label": ["Be Vietnam Pro", "sans-serif"]
+          }
+        },
+      },
+    }
+  </script>
+</head>
+<body class="h-full font-body text-on-surface bg-surface antialiased overflow-hidden flex">
+<!-- ================= 1. SIDEBAR BÊN TRÁI ================= -->
+<aside class="w-72 bg-surface-container-lowest border-r border-outline-variant/30 flex flex-col justify-between h-screen shrink-0 shadow-sm z-30 select-none">
+<!-- Top Branding & Navigation -->
+<div class="p-5 flex flex-col gap-6 overflow-y-auto">
+<!-- Brand Logo Header -->
+<div class="flex items-center gap-3 px-2">
+<div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-primary to-primary-fixed flex items-center justify-center shadow-md text-on-primary">
+<span class="material-symbols-outlined text-28" data-icon="videocam" style="font-variation-settings: 'FILL' 1;">videocam</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline text-2xl font-extrabold text-primary tracking-tight leading-none">DUNGlish</span>
+<span class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mt-1">Modern EdTech Platform</span>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav aria-label="Main Navigation" class="flex flex-col gap-1.5">
+<!-- Tab: Tổng quan (Active) -->
+<a class="flex items-center justify-between px-4 py-3 rounded-xl bg-primary text-on-primary font-medium shadow-sm transition-transform active:scale-[0.98]" href="#tong-quan">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined" data-icon="dashboard" style="font-variation-settings: 'FILL' 1;">dashboard</span>
+<span class="font-headline text-sm font-semibold">Tổng quan</span>
+</div>
+<span class="bg-primary-container text-on-primary-container text-[11px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">Mới</span>
+</a>
+<!-- Tab: Lớp học của tôi -->
+<a class="flex items-center justify-between px-4 py-3 rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" href="#lop-hoc">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined" data-icon="school">school</span>
+<span class="font-headline text-sm font-medium">Lớp học của tôi</span>
+</div>
+</a>
+<!-- Tab: Bài thi & Đánh giá -->
+<a class="flex items-center justify-between px-4 py-3 rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" href="#bai-thi">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined" data-icon="assignment">assignment</span>
+<span class="font-headline text-sm font-medium">Bài thi &amp; Đánh giá</span>
+</div>
+<span class="bg-secondary-container text-on-secondary-container text-xs font-bold px-2 py-0.5 rounded-full">2 cần nộp</span>
+</a>
+<!-- Tab: Lịch học Meet -->
+<a class="flex items-center justify-between px-4 py-3 rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" href="#lich-hoc">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined" data-icon="videocam">videocam</span>
+<span class="font-headline text-sm font-medium">Lịch học Meet</span>
+</div>
+<span class="flex h-2.5 w-2.5 relative">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-error opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-error"></span>
+</span>
+</a>
+<!-- Tab: Bản ghi bài giảng -->
+<a class="flex items-center justify-between px-4 py-3 rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" href="#ban-ghi">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined" data-icon="video_library">video_library</span>
+<span class="font-headline text-sm font-medium">Bản ghi bài giảng</span>
+</div>
+</a>
+<!-- Tab: Tiến độ học tập -->
+<a class="flex items-center justify-between px-4 py-3 rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" href="#tien-do">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined" data-icon="insights">insights</span>
+<span class="font-headline text-sm font-medium">Tiến độ học tập</span>
+</div>
+</a>
+<!-- Tab: Cài đặt cá nhân -->
+<a class="flex items-center justify-between px-4 py-3 rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" href="#cai-dat">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+<span class="font-headline text-sm font-medium">Cài đặt cá nhân</span>
+</div>
+</a>
+</nav>
+</div>
+<!-- Bottom Actions & Quick Join -->
+<div class="p-4 border-t border-outline-variant/30 flex flex-col gap-3.5 bg-surface-bright/50">
+<!-- Quick Join Box -->
+<div class="bg-surface-container-lowest rounded-xl p-3 border border-outline-variant/40 shadow-sm">
+<label class="text-xs font-semibold text-on-surface-variant block mb-1.5 flex items-center justify-between">
+<span>Tham gia lớp bằng mã</span>
+<span class="material-symbols-outlined text-sm text-primary" data-icon="key">key</span>
+</label>
+<div class="flex gap-1.5">
+<input class="w-full text-xs px-2.5 py-1.5 rounded-lg border border-outline-variant/60 focus:outline-none focus:ring-1 focus:ring-primary bg-surface font-mono" placeholder="Nhập mã Meet..." type="text"/>
+<button class="bg-primary text-on-primary text-xs px-3 py-1.5 rounded-lg font-semibold hover:bg-primary-dim transition-colors shrink-0 shadow-sm">
+            Vào lớp
+          </button>
+</div>
+</div>
+<!-- Technical Support Link -->
+<a class="flex items-center justify-between px-3 py-2 text-xs font-medium text-on-surface-variant hover:text-primary transition-colors" href="#support">
+<span class="flex items-center gap-2">
+<span class="material-symbols-outlined text-base" data-icon="help">help</span>
+<span>Hỗ trợ kỹ thuật 24/7</span>
+</span>
+<span class="text-[11px] font-bold text-tertiary">Online</span>
+</a>
+</div>
+</aside>
+<!-- ================= MAIN WRAPPER (Top Header + Dashboard + Aside) ================= -->
+<div class="flex-1 flex flex-col h-screen overflow-hidden">
+<!-- ================= 2. TOPBAR HEADER ================= -->
+<header class="h-18 px-8 bg-surface-container-lowest border-b border-outline-variant/30 flex items-center justify-between shrink-0 shadow-sm z-20">
+<!-- Search Box -->
+<div class="w-96 relative">
+<span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-xl" data-icon="search">search</span>
+<input class="w-full pl-11 pr-4 py-2 text-sm bg-surface rounded-xl border border-outline-variant/40 text-on-surface placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition-all shadow-inner" placeholder="Tìm kiếm bài học, từ vựng, tài liệu IELTS &amp; TOEIC..." type="text"/>
+</div>
+<!-- Right Header Actions -->
+<div class="flex items-center gap-5">
+<!-- Streak Counter -->
+<div class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-bold text-xs shadow-sm border border-secondary-fixed-dim/40 cursor-pointer hover:scale-105 transition-transform">
+<span class="material-symbols-outlined text-secondary-dim text-lg" data-icon="local_fire_department" style="font-variation-settings: 'FILL' 1;">local_fire_department</span>
+<span>15 Ngày liên tục</span>
+</div>
+<!-- Notification Bell -->
+<button class="relative p-2 rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors" title="Thông báo mới">
+<span class="material-symbols-outlined text-22" data-icon="notifications">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-4 h-4 bg-error text-on-error rounded-full text-[10px] font-bold flex items-center justify-center ring-2 ring-surface-container-lowest">
+            3
+          </span>
+</button>
+<!-- Language Selector -->
+<div class="flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-outline-variant/40 text-on-surface cursor-pointer hover:bg-surface-container transition-colors">
+<span class="material-symbols-outlined text-base text-primary" data-icon="translate">translate</span>
+<span>Tiếng Việt (VN)</span>
+</div>
+<!-- Quick Classroom Entry CTA -->
+<button class="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-primary to-primary-dim text-on-primary font-headline text-xs font-bold shadow-md hover:shadow-lg transition-all active:scale-[0.98]">
+<span class="material-symbols-outlined text-base" data-icon="video_call" style="font-variation-settings: 'FILL' 1;">video_call</span>
+<span>Vào phòng học WebRTC</span>
+</button>
+<!-- Vertical Divider -->
+<div class="h-8 w-px bg-outline-variant/40"></div>
+<!-- Student Profile Card -->
+<div class="flex items-center gap-3 pl-1">
+<div class="relative">
+<img class="w-10 h-10 rounded-full object-cover border-2 border-primary shadow-sm" data-alt="Close-up professional portrait of a Vietnamese young woman student Nguyen Minh Anh with confident joyful smile wearing smart navy blazer against clean modern architectural edtech campus background, cinematic soft studio lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBoEoGartaAWqio-7qUk39VFrr6b1lnPFCGImE9l4RdnJvuZFFJLLpGU3hwYRp7mmspKujdf1s8STZzc9BbmSiKhr4YsdPjR-QX5CFCadRLm03PEAGJHmEE677os3tSr8hryRK6rtlTudhl3EjXWoXnOEGrrH3MFF3OviLasEo2yYob22nfXceWnEgqkBwkkeK98iLe1R2GwLWjKSCW5oJYva8LRiiQUpu9fASkOABr1hDzI9CLK_S9RxkFRQLsj3TE2jj16wwFF1FL"/>
+<span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-tertiary ring-2 ring-surface-container-lowest" title="Đang trực tuyến"></span>
+</div>
+<div class="flex flex-col text-left">
+<span class="font-headline text-sm font-bold text-on-surface leading-tight">Nguyễn Minh Anh</span>
+<span class="text-xs text-on-surface-variant font-medium">IELTS Master Learner • Aim 7.5</span>
+</div>
+</div>
+</div>
+</header>
+<!-- ================= SCROLLABLE CONTENT BODY (Split: Left Main + Right Aside) ================= -->
+<div class="flex-1 flex overflow-hidden">
+<!-- ================= 3. MAIN DASHBOARD AREA ================= -->
+<main class="flex-1 overflow-y-auto px-8 py-6 flex flex-col gap-6">
+<!-- A. HERO WELCOME BANNER -->
+<section class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primary-dim via-primary to-on-primary-container text-on-primary p-7 shadow-lg">
+<!-- Background Decorative Shapes -->
+<div class="absolute -right-10 -bottom-10 w-72 h-72 bg-primary-fixed/20 rounded-full blur-3xl pointer-events-none"></div>
+<div class="absolute right-40 -top-12 w-48 h-48 bg-secondary-fixed/20 rounded-full blur-2xl pointer-events-none"></div>
+<div class="relative z-10 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+<div class="max-w-xl">
+<div class="inline-flex items-center gap-2 bg-on-primary-container/40 border border-primary-fixed/30 px-3 py-1 rounded-full text-xs font-semibold mb-3 backdrop-blur-md">
+<span class="text-secondary-fixed">✨ Khởi đầu tuần mới đầy năng lượng</span>
+</div>
+<h1 class="font-headline text-2xl lg:text-3xl font-extrabold tracking-tight mb-2">
+                Chào buổi sáng, Nguyễn Minh Anh! 🚀
+              </h1>
+<p class="text-on-primary/80 text-sm leading-relaxed">
+                Tiếp tục duy trì chuỗi 15 ngày học tập liên tục. Mục tiêu hôm nay: Hoàn thành 1 bài luyện Nói Speaking Part 2 và tham gia lớp học trực tuyến.
+              </p>
+</div>
+<!-- Urgent Classroom Card Highlight -->
+<div class="bg-surface-container-lowest/15 backdrop-blur-md border border-white/20 p-4 rounded-xl flex flex-col gap-3 min-w-[320px] shadow-sm">
+<div class="flex items-center justify-between text-xs font-bold text-on-primary">
+<span class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-error animate-ping"></span>
+<span class="text-error-container tracking-wide font-extrabold uppercase">LỚP HỌC TRỰC TUYẾN SẮP DIỄN RA</span>
+</span>
+<span class="bg-surface-container-lowest/20 px-2 py-0.5 rounded text-[11px]">19:30 - Hôm nay</span>
+</div>
+<div>
+<h4 class="font-headline text-sm font-bold text-on-primary leading-tight">
+                  IELTS Intensive Speaking &amp; Listening: Mastering Coherence
+                </h4>
+<p class="text-xs text-on-primary/75 mt-1 flex items-center gap-1">
+<span class="material-symbols-outlined text-xs" data-icon="person">person</span>
+                  Ms. Sarah Johnson (Cựu giám khảo BC)
+                </p>
+</div>
+<div class="flex items-center justify-between pt-1">
+<span class="text-xs font-semibold text-secondary-fixed flex items-center gap-1">
+<span class="material-symbols-outlined text-sm" data-icon="schedule">schedule</span>
+                  Bắt đầu sau 45 phút
+                </span>
+<button class="bg-secondary-fixed hover:bg-secondary-fixed-dim text-on-secondary-fixed text-xs font-bold px-3.5 py-2 rounded-lg flex items-center gap-1.5 shadow-md transition-all active:scale-95">
+<span class="material-symbols-outlined text-base" data-icon="videocam" style="font-variation-settings: 'FILL' 1;">videocam</span>
+                  Vào phòng học ngay
+                </button>
+</div>
+</div>
+</div>
+</section>
+<!-- B. BENTO GRID - THỐNG KÊ CHỈ SỐ HỌC TẬP -->
+<section aria-label="Thống kê học tập" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+<!-- Thẻ 1: Chuỗi ngày học -->
+<div class="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/30 shadow-sm flex flex-col justify-between hover:shadow-md transition-all">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-on-surface-variant">Chuỗi ngày học liên tục</span>
+<div class="w-9 h-9 rounded-xl bg-secondary-container/40 text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-xl" data-icon="local_fire_department" style="font-variation-settings: 'FILL' 1;">local_fire_department</span>
+</div>
+</div>
+<div class="my-2">
+<span class="font-headline text-3xl font-extrabold text-on-surface tracking-tight">15 Ngày</span>
+</div>
+<div>
+<div class="flex justify-between text-xs text-on-surface-variant font-medium mb-1.5">
+<span>Mục tiêu tháng: 15/30</span>
+<span class="text-secondary font-bold">50%</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+<div class="h-full bg-secondary-fixed-dim rounded-full" style="width: 50%;"></div>
+</div>
+<div class="mt-2.5 flex items-center gap-1 text-[11px] font-bold text-secondary">
+<span class="material-symbols-outlined text-sm" data-icon="military_tech">military_tech</span>
+<span>Kỷ lục học đều nhất tháng này!</span>
+</div>
+</div>
+</div>
+<!-- Thẻ 2: Giờ học tích lũy -->
+<div class="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/30 shadow-sm flex flex-col justify-between hover:shadow-md transition-all">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-on-surface-variant">Giờ học tích lũy</span>
+<div class="w-9 h-9 rounded-xl bg-primary-container/30 text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-xl" data-icon="history_toggle_off">history_toggle_off</span>
+</div>
+</div>
+<div class="my-2">
+<span class="font-headline text-3xl font-extrabold text-on-surface tracking-tight">48.5 Giờ</span>
+</div>
+<div>
+<div class="flex items-center gap-1.5 text-xs text-tertiary font-bold mb-1">
+<span class="material-symbols-outlined text-sm" data-icon="trending_up">trending_up</span>
+<span>+12% so với tháng trước</span>
+</div>
+<!-- Mini Sparkline visual -->
+<div class="flex items-end gap-1 h-6 pt-2">
+<div class="flex-1 bg-primary/20 h-2 rounded-t"></div>
+<div class="flex-1 bg-primary/30 h-3 rounded-t"></div>
+<div class="flex-1 bg-primary/40 h-4 rounded-t"></div>
+<div class="flex-1 bg-primary/30 h-3.5 rounded-t"></div>
+<div class="flex-1 bg-primary/60 h-5 rounded-t"></div>
+<div class="flex-1 bg-primary h-6 rounded-t"></div>
+</div>
+</div>
+</div>
+<!-- Thẻ 3: Điểm trung bình bài thi -->
+<div class="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/30 shadow-sm flex flex-col justify-between hover:shadow-md transition-all">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-on-surface-variant">Điểm trung bình bài thi</span>
+<div class="w-9 h-9 rounded-xl bg-tertiary-container/40 text-tertiary flex items-center justify-center">
+<span class="material-symbols-outlined text-xl" data-icon="grade" style="font-variation-settings: 'FILL' 1;">grade</span>
+</div>
+</div>
+<div class="my-2 flex items-baseline gap-2">
+<span class="font-headline text-3xl font-extrabold text-on-surface tracking-tight">8.2</span>
+<span class="text-xs font-semibold text-on-surface-variant">/ 10.0</span>
+<span class="ml-auto text-xs bg-tertiary/10 text-tertiary font-bold px-2 py-0.5 rounded">Hạng A</span>
+</div>
+<div class="pt-1 flex justify-between border-t border-surface-container text-[11px] font-medium text-on-surface-variant">
+<span>Nói: <strong class="text-on-surface">8.0</strong></span>
+<span>Nghe: <strong class="text-on-surface">8.5</strong></span>
+<span>Viết: <strong class="text-on-surface">8.0</strong></span>
+</div>
+</div>
+<!-- Thẻ 4: Bài tập & Đánh giá -->
+<div class="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/30 shadow-sm flex flex-col justify-between hover:shadow-md transition-all">
+<div class="flex items-center justify-between">
+<span class="text-xs font-semibold text-on-surface-variant">Bài tập &amp; Đánh giá</span>
+<div class="w-9 h-9 rounded-xl bg-error/10 text-error flex items-center justify-center">
+<span class="material-symbols-outlined text-xl" data-icon="pending_actions">pending_actions</span>
+</div>
+</div>
+<div class="my-2">
+<span class="font-headline text-3xl font-extrabold text-error tracking-tight">2 Cần nộp</span>
+</div>
+<div class="flex flex-col gap-2">
+<span class="text-[11px] font-semibold text-error flex items-center gap-1">
+<span class="material-symbols-outlined text-xs" data-icon="alarm">alarm</span>
+                Hạn chót: Trước 23:59 Chủ Nhật
+              </span>
+<button class="w-full bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-bold py-1.5 rounded-lg transition-colors flex items-center justify-center gap-1">
+                Làm bài ngay
+                <span class="material-symbols-outlined text-xs" data-icon="arrow_forward">arrow_forward</span>
+</button>
+</div>
+</div>
+</section>
+<!-- C. ONGOING COURSES (KHÓA HỌC ĐANG THEO HỌC) -->
+<section class="bg-surface-container-lowest rounded-2xl p-6 border border-outline-variant/30 shadow-sm flex flex-col gap-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-primary text-22" data-icon="menu_book">menu_book</span>
+<h2 class="font-headline text-lg font-bold text-on-surface">Khóa học đang học</h2>
+</div>
+<a class="text-xs font-bold text-primary hover:text-primary-dim flex items-center gap-1" href="#all-courses">
+              Xem toàn bộ 4 khóa học
+              <span class="material-symbols-outlined text-sm" data-icon="chevron_right">chevron_right</span>
+</a>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<!-- Khóa 1: IELTS Master Class -->
+<div class="rounded-xl border border-outline-variant/30 p-5 bg-surface-bright/40 flex flex-col justify-between hover:border-primary/50 transition-all group">
+<div>
+<div class="flex items-start justify-between gap-3 mb-2">
+<span class="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold">Chuyên sâu IELTS</span>
+<span class="text-xs font-semibold text-on-surface-variant">24/36 bài</span>
+</div>
+<h3 class="font-headline text-base font-bold text-on-surface group-hover:text-primary transition-colors">
+                  IELTS Master Class - Target 7.5+
+                </h3>
+<div class="flex items-center gap-2 mt-2">
+<img class="w-6 h-6 rounded-full object-cover" data-alt="Professional female English educator Ms Sarah Johnson wearing navy blazer in bright modern language studio classroom smiling warmly, soft daylight portrait photography." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCpZYL4qSszpMBNm0eoyIV4h-q-5caQzUmr_U7RSFoD0yplL6SpJLD67vi1efYWVauyBS-RHt0uJNtAY7ZYI41Z4aVwWg4_iLx4wuX1Km7TbXyxviOxyURO89Yox3NgF64Zrmm81sWaTHKvMwiJL7O923yUElu1sdzdgSEr6xPkteb_E-16QINeudA3WQhRfp_KnYKSGD2m7NsjMyvDMGY53RkGVheZQGULXdl-TPBLpiYxKcsIbf3KZEEkGf9STasgKa2h1SPsBTfj"/>
+<span class="text-xs text-on-surface-variant font-medium">Giảng viên: Ms. Sarah Johnson</span>
+</div>
+</div>
+<div class="mt-4 pt-3 border-t border-outline-variant/20 flex flex-col gap-3">
+<div class="flex justify-between items-center text-xs font-medium">
+<span class="text-on-surface-variant">Tiến độ khóa học</span>
+<span class="font-bold text-primary">68%</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+<div class="h-full bg-primary rounded-full" style="width: 68%;"></div>
+</div>
+<div class="flex items-center justify-between pt-1">
+<span class="text-xs text-on-surface-variant truncate max-w-[200px]" title="Unit 18: Complex Sentence Structures in Speaking Part 3">
+                    Tiếp: <strong>Unit 18: Complex Sentences...</strong>
+</span>
+<button class="px-3 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-dim transition-colors flex items-center gap-1 shadow-sm">
+                    Tiếp tục học
+                    <span class="material-symbols-outlined text-xs" data-icon="play_arrow">play_arrow</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Khóa 2: Giao tiếp Công sở & Đàm phán -->
+<div class="rounded-xl border border-outline-variant/30 p-5 bg-surface-bright/40 flex flex-col justify-between hover:border-secondary/50 transition-all group">
+<div>
+<div class="flex items-start justify-between gap-3 mb-2">
+<span class="px-2.5 py-0.5 rounded-full bg-secondary-container/50 text-secondary text-[11px] font-bold">Business English</span>
+<span class="text-xs font-semibold text-on-surface-variant">10/24 bài</span>
+</div>
+<h3 class="font-headline text-base font-bold text-on-surface group-hover:text-secondary transition-colors">
+                  Giao tiếp Công sở &amp; Đàm phán Quốc tế
+                </h3>
+<div class="flex items-center gap-2 mt-2">
+<img class="w-6 h-6 rounded-full object-cover" data-alt="Professional Vietnamese corporate English instructor Mr David Tran wearing tailored dark gray suit with glasses in high-tech boardroom setting, clean modern lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAsKBPf58Op0jLoupo9DwEmlAbFqDgyjRDuF79p3CbB0LJjsU8Iy7oYgGhMxalUtLbo0Bf816b3xQqq_GfwhFOHHq51ybJKskur0NO9mEdvrCX4q8e37zWaYZ-R0i9IJUXtDobKa3llgnnVHSsbQtSUF3GAnPnEPjN9g97Bo8O1jNHI_O4fLHEBfUe1OvdD7XPFqbV9bBvSkwJ1wuoKyup2-SaXvcZgIujtI2jRiBxh5dzWb-mWGdGzXlLOXQSdQVPxw7EytFu7zGu5"/>
+<span class="text-xs text-on-surface-variant font-medium">Giảng viên: Mr. David Tran</span>
+</div>
+</div>
+<div class="mt-4 pt-3 border-t border-outline-variant/20 flex flex-col gap-3">
+<div class="flex justify-between items-center text-xs font-medium">
+<span class="text-on-surface-variant">Tiến độ khóa học</span>
+<span class="font-bold text-secondary">42%</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+<div class="h-full bg-secondary-fixed-dim rounded-full" style="width: 42%;"></div>
+</div>
+<div class="flex items-center justify-between pt-1">
+<span class="text-xs text-on-surface-variant truncate max-w-[200px]" title="Module 5: Email Etiquette &amp; Persuasive Proposals">
+                    Tiếp: <strong>Module 5: Email Etiquette...</strong>
+</span>
+<button class="px-3 py-1.5 rounded-lg bg-secondary hover:bg-secondary-dim text-on-secondary text-xs font-bold transition-colors flex items-center gap-1 shadow-sm">
+                    Tiếp tục học
+                    <span class="material-symbols-outlined text-xs" data-icon="play_arrow">play_arrow</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- D. LỊCH HỌC TRỰC TUYẾN TUẦN NÀY (WEEKLY MEET SCHEDULE) -->
+<section class="bg-surface-container-lowest rounded-2xl p-6 border border-outline-variant/30 shadow-sm flex flex-col gap-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-primary text-22" data-icon="calendar_month">calendar_month</span>
+<h2 class="font-headline text-lg font-bold text-on-surface">Lịch học trực tuyến WebRTC tuần này</h2>
+</div>
+<div class="flex items-center gap-2 text-xs font-semibold text-on-surface-variant">
+<span class="px-2.5 py-1 bg-surface-container rounded-lg">Tuần 42 (16/10 - 22/10)</span>
+</div>
+</div>
+<div class="flex flex-col gap-3">
+<!-- Buổi 1: Hôm nay -->
+<div class="flex flex-col md:flex-row md:items-center justify-between p-4 rounded-xl border-l-4 border-l-primary bg-primary/5 border border-outline-variant/20 gap-4">
+<div class="flex items-start gap-4">
+<div class="w-14 text-center shrink-0">
+<span class="text-xs font-bold text-primary block uppercase">Hôm nay</span>
+<span class="font-headline text-lg font-extrabold text-on-surface">Thứ Tư</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<span class="bg-error text-on-error text-[10px] font-extrabold px-2 py-0.5 rounded-full flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                      19:30 - 21:00
+                    </span>
+<span class="text-xs text-on-surface-variant font-medium">Phòng WebRTC 01</span>
+</div>
+<h4 class="font-headline text-sm font-bold text-on-surface mt-1">
+                    Luyện phát âm &amp; Ngữ điệu bản xứ (Intonation Mastery)
+                  </h4>
+<p class="text-xs text-on-surface-variant mt-0.5">Giảng viên hướng dẫn: Ms. Sarah Johnson</p>
+</div>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<span class="text-xs font-bold text-primary bg-primary-container/30 px-2.5 py-1 rounded-lg">Sắp diễn ra</span>
+<button class="bg-primary hover:bg-primary-dim text-on-primary text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 shadow-sm transition-all active:scale-95">
+<span class="material-symbols-outlined text-sm" data-icon="videocam" style="font-variation-settings: 'FILL' 1;">videocam</span>
+                  Vào Meet
+                </button>
+</div>
+</div>
+<!-- Buổi 2: Thứ Sáu -->
+<div class="flex flex-col md:flex-row md:items-center justify-between p-4 rounded-xl border border-outline-variant/30 bg-surface-container-lowest gap-4 hover:bg-surface-container-low transition-colors">
+<div class="flex items-start gap-4">
+<div class="w-14 text-center shrink-0">
+<span class="text-xs font-semibold text-on-surface-variant block">18 Th10</span>
+<span class="font-headline text-lg font-extrabold text-on-surface">Thứ Sáu</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<span class="bg-surface-container text-on-surface text-[10px] font-bold px-2 py-0.5 rounded-full">
+                      20:00 - 21:30
+                    </span>
+<span class="text-xs text-on-surface-variant font-medium">Phòng WebRTC 04</span>
+</div>
+<h4 class="font-headline text-sm font-bold text-on-surface mt-1">
+                    Chiến lược giải đề IELTS Reading Cambridge 19 Test 2
+                  </h4>
+<p class="text-xs text-on-surface-variant mt-0.5">Giảng viên hướng dẫn: Mr. David Tran</p>
+</div>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<span class="text-xs font-semibold text-tertiary bg-tertiary-container/30 px-2.5 py-1 rounded-lg">Đã đăng ký</span>
+<button class="bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-sm" data-icon="alarm">alarm</span>
+                  Nhắc tôi
+                </button>
+</div>
+</div>
+<!-- Buổi 3: Chủ Nhật -->
+<div class="flex flex-col md:flex-row md:items-center justify-between p-4 rounded-xl border border-outline-variant/30 bg-surface-container-lowest gap-4 hover:bg-surface-container-low transition-colors">
+<div class="flex items-start gap-4">
+<div class="w-14 text-center shrink-0">
+<span class="text-xs font-semibold text-on-surface-variant block">20 Th10</span>
+<span class="font-headline text-lg font-extrabold text-on-surface">Chủ Nhật</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<span class="bg-secondary-container/40 text-secondary text-[10px] font-bold px-2 py-0.5 rounded-full">
+                      09:00 - 11:00
+                    </span>
+<span class="text-xs text-on-surface-variant font-medium">Phòng VIP 1:1</span>
+</div>
+<h4 class="font-headline text-sm font-bold text-on-surface mt-1">
+                    Mock Test Speaking 1:1 cùng Chuyên gia Bản ngữ
+                  </h4>
+<p class="text-xs text-on-surface-variant mt-0.5">Chuyên gia: Mr. Michael Robinson</p>
+</div>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<span class="text-xs font-semibold text-secondary bg-secondary-container/40 px-2.5 py-1 rounded-lg">Lịch hẹn riêng</span>
+<button class="bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-sm" data-icon="edit_calendar">edit_calendar</span>
+                  Đổi lịch
+                </button>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- ================= 4. CỘT TIỆN ÍCH BÊN PHẢI (RIGHT RAIL) ================= -->
+<aside class="w-80 border-l border-outline-variant/30 bg-surface-container-lowest flex flex-col p-6 gap-6 overflow-y-auto shrink-0 shadow-sm">
+<!-- KHỐI NHIỆM VỤ HÀNG NGÀY (DAILY QUESTS) -->
+<div class="flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<h3 class="font-headline text-sm font-bold text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary" data-icon="task_alt">task_alt</span>
+              Nhiệm vụ hôm nay
+            </h3>
+<span class="text-xs font-bold text-primary">1/3 Hoàn thành</span>
+</div>
+<!-- XP Level Card -->
+<div class="p-3 bg-surface-bright rounded-xl border border-outline-variant/30 flex flex-col gap-2">
+<div class="flex justify-between items-center text-xs">
+<span class="font-bold text-on-surface">Cấp độ 14: Chiến binh IELTS</span>
+<span class="font-extrabold text-primary">680 / 1000 XP</span>
+</div>
+<div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+<div class="h-full bg-gradient-to-r from-primary to-primary-fixed rounded-full" style="width: 68%;"></div>
+</div>
+</div>
+<!-- Checklist Quests -->
+<div class="flex flex-col gap-2">
+<!-- Quest 1 (Completed) -->
+<label class="flex items-start gap-2.5 p-2 rounded-lg bg-surface-bright/60 border border-outline-variant/20 cursor-pointer">
+<input checked="" class="mt-0.5 rounded text-primary focus:ring-primary border-outline-variant" type="checkbox"/>
+<div class="flex-1">
+<span class="text-xs font-semibold text-on-surface line-through text-outline">Luyện 20 từ vựng chuyên sâu Environment</span>
+<span class="block text-[11px] font-bold text-tertiary mt-0.5">+50 XP (Đã nhận)</span>
+</div>
+</label>
+<!-- Quest 2 -->
+<label class="flex items-start gap-2.5 p-2 rounded-lg bg-surface-container-lowest border border-outline-variant/30 hover:bg-surface-bright transition-colors cursor-pointer">
+<input class="mt-0.5 rounded text-primary focus:ring-primary border-outline-variant" type="checkbox"/>
+<div class="flex-1">
+<span class="text-xs font-semibold text-on-surface">Luyện Nghe Full Test Section 3</span>
+<span class="block text-[11px] font-bold text-secondary mt-0.5">+100 XP</span>
+</div>
+</label>
+<!-- Quest 3 -->
+<label class="flex items-start gap-2.5 p-2 rounded-lg bg-surface-container-lowest border border-outline-variant/30 hover:bg-surface-bright transition-colors cursor-pointer">
+<input class="mt-0.5 rounded text-primary focus:ring-primary border-outline-variant" type="checkbox"/>
+<div class="flex-1">
+<span class="text-xs font-semibold text-on-surface">15 phút phòng AI Speaking Simulator</span>
+<span class="block text-[11px] font-bold text-secondary mt-0.5">+80 XP</span>
+</div>
+</label>
+</div>
+</div>
+<!-- BẢNG XẾP HẠNG THI ĐUA TUẦN (WEEKLY LEADERBOARD) -->
+<div class="flex flex-col gap-3 pt-3 border-t border-outline-variant/30">
+<div class="flex items-center justify-between">
+<h3 class="font-headline text-sm font-bold text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary" data-icon="leaderboard">leaderboard</span>
+              Bảng xếp hạng tuần
+            </h3>
+<span class="text-[11px] font-semibold text-on-surface-variant">Top 3 Toàn quốc</span>
+</div>
+<div class="flex flex-col gap-2">
+<!-- Top 1 -->
+<div class="flex items-center justify-between p-2.5 rounded-xl bg-surface-bright/50 border border-outline-variant/20">
+<div class="flex items-center gap-2.5">
+<span class="text-sm font-extrabold text-secondary w-4 text-center">🥇</span>
+<img class="w-7 h-7 rounded-full object-cover" data-alt="Young female Asian student avatar Tran Thao Linh with sweet professional smile high definition clear lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDwqROBHiNO8tFUpLCfvCIkO0jUXKcwz9LuZUN4ABwa0i1DTVkn19mxVowq9N22YjZNn0twMGcRM4BFyBHS-b0_X__csKUA58tTivZtGN6ds5Sgj65porRVGY5zmpqjOudLf-7vOzC8E5h-N7ogmBMx2pZDpFDAAXaaHKlOAV5uIlMxp6VXkQShJK5hyA80ITNqMr9gv4U2Xzz35Gp1S7kKCg7SYflkJ4BSLhULmHs7YElMzr3wMcDsZc-rkTaPPbNoSbRmgr204JI7"/>
+<div class="flex flex-col">
+<span class="text-xs font-bold text-on-surface leading-none">Trần Thảo Linh</span>
+<span class="text-[10px] text-on-surface-variant mt-1">Cơ sở Hà Nội</span>
+</div>
+</div>
+<span class="text-xs font-extrabold text-secondary">2,450 XP</span>
+</div>
+<!-- Top 2 (Current User Highlight) -->
+<div class="flex items-center justify-between p-2.5 rounded-xl bg-primary/10 border border-primary/40">
+<div class="flex items-center gap-2.5">
+<span class="text-sm font-extrabold text-outline w-4 text-center">🥈</span>
+<img class="w-7 h-7 rounded-full object-cover ring-2 ring-primary" data-alt="Close-up professional portrait of a Vietnamese young woman student Nguyen Minh Anh with confident joyful smile wearing smart navy blazer against clean modern architectural edtech campus background, cinematic soft studio lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuApNRioLmRABjI1AJliVF3sprdDc-d_f45yL1X0DwfxufRmsDwfqkfgKfcKo3MTWvO8arzqOwK6spdE6ztsl7HTyWaRvATP3teSCInDWZOJ07xrvHt-2-f3IM7QM_9mUat4SNRb9X8t4HNn1tfq0tXznC5clfziPfvYbUuu-vTsLy2DigIwA6VZgEHfMvj9ID0kPHqAQJxHDUSzoFj4adO2ky-BXzHWK9VTcAtzXBaCMX0UaNuQ9gYz1bMfNsd2KaFCsdU4969QctvD"/>
+<div class="flex flex-col">
+<span class="text-xs font-bold text-primary leading-none">Nguyễn Minh Anh (Bạn)</span>
+<span class="text-[10px] text-primary/80 mt-1">Cơ sở TP.HCM</span>
+</div>
+</div>
+<span class="text-xs font-extrabold text-primary">2,180 XP</span>
+</div>
+<!-- Top 3 -->
+<div class="flex items-center justify-between p-2.5 rounded-xl bg-surface-bright/50 border border-outline-variant/20">
+<div class="flex items-center gap-2.5">
+<span class="text-sm font-extrabold text-secondary-dim w-4 text-center">🥉</span>
+<img class="w-7 h-7 rounded-full object-cover" data-alt="Young Vietnamese male student avatar Le Hoang Nam with glasses smiling cheerfully in university library." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA5VHEK-wrLcJI3qRvnulNX4Wh106j-PrMTZyp3B5pfvJ_lHLM2sQMIreLem07qoForU9_D-dePRbCas6bEWsrbHQaGkV5qJodciRZd7NRr6ilGi9Al3WRUlOm7grUqw91pJIxJFYt41IKV89vchJaEW1rqahADeIeRjCE0Y_Euvu4vwsCJRmnfDkbMQFYn9mkM5xFKD1Bwpo44suOA2qMKk7HjCJmvcq-z56SfduRu4S0IeN9zRo7FYKs3Mr6YJmG8Jyy8x5cRY3oV"/>
+<div class="flex flex-col">
+<span class="text-xs font-bold text-on-surface leading-none">Lê Hoàng Nam</span>
+<span class="text-[10px] text-on-surface-variant mt-1">Cơ sở Đà Nẵng</span>
+</div>
+</div>
+<span class="text-xs font-extrabold text-on-surface-variant">1,990 XP</span>
+</div>
+</div>
+<div class="p-2.5 rounded-lg bg-secondary-fixed/30 border border-secondary-fixed-dim/40 text-[11px] text-on-secondary-fixed font-semibold flex items-center gap-1.5">
+<span class="material-symbols-outlined text-sm text-secondary" data-icon="rocket_launch">rocket_launch</span>
+<span>Chỉ còn <strong>270 XP</strong> để bứt phá lên Top 1 tuần này!</span>
+</div>
+</div>
+<!-- BẢN GHI BÀI GIẢNG GẦN NHẤT (RECENT RECORDINGS) -->
+<div class="flex flex-col gap-3 pt-3 border-t border-outline-variant/30">
+<div class="flex items-center justify-between">
+<h3 class="font-headline text-sm font-bold text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-primary" data-icon="video_library">video_library</span>
+              Bản ghi gần nhất
+            </h3>
+<a class="text-[11px] font-bold text-primary hover:underline" href="#all-recordings">Tất cả</a>
+</div>
+<!-- Video Thumbnail Card -->
+<div class="bg-surface-bright rounded-xl overflow-hidden border border-outline-variant/30 group">
+<div class="relative h-28 bg-on-surface/90 flex items-center justify-center">
+<img class="w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform" data-alt="High resolution screenshot of an online WebRTC English classroom interface with video tiles of teacher and students practicing pronunciation charts on shared whiteboard." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAn5DCxpZc46K28KJ3iG1hOv1jrV_9PYu2yx5ylumQZQsiG8SnHoKTMnZ48vbUqtQEMdKrxs92VAtHnTNPZBLRGSjeLHsHru5-hu25H2qsv9LlMmVovZni3_PR5b2FX69GfZByiE85J6jNjoiK_zLQ8hbO6mDoelvyc1oW23byglgbueo3jOsGjv3mbSOR9QUqqaXcsUYwWN0cTyORG5jD9pZtKek9zibK92rQwRGA7Kwy4PRu7RLL3sm2Eh0RJx5FEN_Z7f_lmYyKh"/>
+<div class="absolute inset-0 bg-primary/20 backdrop-blur-[1px]"></div>
+<button class="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-lg transform group-hover:scale-110 transition-all z-10">
+<span class="material-symbols-outlined text-xl" data-icon="play_arrow" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</button>
+<span class="absolute bottom-2 right-2 bg-inverse-surface/80 text-surface text-[10px] font-bold px-1.5 py-0.5 rounded">
+                52:14
+              </span>
+</div>
+<div class="p-3 flex flex-col gap-1.5">
+<h4 class="font-headline text-xs font-bold text-on-surface line-clamp-1">
+                IELTS Speaking Mock Test Part 2 &amp; 3
+              </h4>
+<p class="text-[11px] text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-xs" data-icon="smart_toy">smart_toy</span>
+                AI đã phân tích sửa lỗi phát âm &amp; từ vựng
+              </p>
+<button class="w-full mt-1 py-1.5 bg-surface-container hover:bg-surface-container-high text-primary font-headline text-xs font-bold rounded-lg transition-colors flex items-center justify-center gap-1">
+                Xem lại &amp; Báo cáo AI
+                <span class="material-symbols-outlined text-xs" data-icon="arrow_outward">arrow_outward</span>
+</button>
+</div>
+</div>
+</div>
+</aside>
+</div>
+</div>
+</body></html>

@@ -102,6 +102,9 @@ Toàn bộ tài liệu kiến trúc, thiết kế cơ sở dữ liệu, đặc t
 | **[05. Đặc Tả REST API & WebSocket](./docs/05_API_SPECIFICATION.md)** | Danh mục endpoints đầy đủ, Cấu trúc JSON Request/Response, Kênh WebSocket STOMP. |
 | **[06. Hướng Dẫn Triển Khai Production](./docs/06_DEPLOYMENT_GUIDE.md)** | Triển khai Backend lên Render Docker, Frontend lên Vercel, MySQL Cloud TiDB, SPA Rewrite. |
 | **[07. Sổ Tay Hướng Dẫn Sử Dụng](./docs/07_USER_GUIDE.md)** | Cẩm nang thao tác trực quan từng bước dành cho Admin, Giáo viên và Học viên. |
+| **[08. Hệ Thống Thiết Kế (Stitch Design System)](./docs/08_DESIGN_SYSTEM.md)** | Ngôn ngữ thiết kế DUNGlish v2.5, bảng màu Royal Purple, typography, đặc tả 8 màn hình chuẩn. |
+
+> 🎨 **Trải Nghiệm Bộ Màn Hình Thiết Kế Stitch Trực Quan:** Bạn có thể mở trực tiếp trang gallery tương tác đa thiết bị tại [`stitch-designs/index.html`](./stitch-designs/index.html) để xem và tương tác với 8 màn hình hoàn chỉnh (Login Portal, Student Dashboard, Meet Hub 2.0, WebRTC Classroom, Take Exam Hall, Teacher Dashboard, Admin Portal, Exam Creator).
 
 ---
 
