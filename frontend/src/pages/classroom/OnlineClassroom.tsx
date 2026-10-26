@@ -13,7 +13,7 @@ import { Whiteboard } from '../../components/classroom/Whiteboard';
 import { 
   MessageSquare, Users, Link, Check, Radio, Clock, 
   Palette, LayoutGrid, Maximize2, Shield, Info, X, AlertTriangle,
-  Zap, Settings2, ShieldCheck, Sparkles
+  Zap, Settings2, ShieldCheck, Sparkles, Film
 } from 'lucide-react';
 import { attendanceApi } from '../../api/attendanceApi';
 import { recordingApi } from '../../api/recordingApi';
@@ -66,6 +66,9 @@ const OnlineClassroom = () => {
   const [isRecording, setIsRecording] = useState(false);
   const [showAutoRecordToast, setShowAutoRecordToast] = useState(false);
   const [isSavingRecording, setIsSavingRecording] = useState(false);
+  const [savingProgress, setSavingProgress] = useState(0);
+  const [savingStatusText, setSavingStatusText] = useState('Đang khởi tạo lưu trữ...');
+  const [savingBytes, setSavingBytes] = useState<{ loaded: number; total: number } | null>(null);
   const [scheduleId, setScheduleId] = useState<number | null>(null);
   const [classroomId, setClassroomId] = useState<number | null>(null);
   const [meetingTitle, setMeetingTitle] = useState<string>('Phòng học trực tuyến');
@@ -297,6 +300,11 @@ const OnlineClassroom = () => {
       };
 
       recorder.onstop = async () => {
+        setIsSavingRecording(true);
+        setSavingProgress(5);
+        setSavingStatusText('Đang nén và chuẩn bị tệp video...');
+        setSavingBytes(null);
+
         const recordedBlob = new Blob(recordedChunksRef.current, { type: 'video/webm' });
         if (recordedBlob.size === 0) {
           setIsSavingRecording(false);
@@ -307,10 +315,20 @@ const OnlineClassroom = () => {
         const fileName = `meet-${roomId}-${Date.now()}.webm`;
         const file = new File([recordedBlob], fileName, { type: 'video/webm' });
 
+        setSavingProgress(15);
+        setSavingStatusText('Đang lưu bản sao bộ nhớ trình duyệt...');
+
         // Save local copy to IndexedDB immediately for offline / persistent recovery
         if (roomId) {
-          await saveLocalRecording(`room-${roomId}`, recordedBlob, meetingTitle);
+          try {
+            await saveLocalRecording(`room-${roomId}`, recordedBlob, meetingTitle);
+          } catch (e) {
+            console.warn('Local recording cache skipped', e);
+          }
         }
+
+        setSavingProgress(25);
+        setSavingStatusText('Bắt đầu tải video lên máy chủ...');
 
         try {
           const res = await recordingApi.uploadRecording({
@@ -318,12 +336,33 @@ const OnlineClassroom = () => {
             roomId: roomId,
             file: file,
             title: `Bản ghi phòng meet ${meetingTitle || roomId} - ${new Date().toLocaleDateString('vi-VN')} ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`,
-            durationSeconds: Math.max(elapsedSecondsRef.current, 1)
+            durationSeconds: Math.max(elapsedSecondsRef.current, 1),
+            onProgress: (percent, loaded, total) => {
+              // Scale upload progress between 25% and 95%
+              const overallPercent = Math.min(95, Math.round(25 + (percent * 0.7)));
+              setSavingProgress(overallPercent);
+              setSavingBytes({ loaded, total });
+              setSavingStatusText(`Đang tải video lên máy chủ (${percent}%)...`);
+            }
           });
+
+          setSavingProgress(98);
+          setSavingStatusText('Đang hoàn tất chỉ mục bài học...');
+
           if (res?.id) {
-            await saveLocalRecording(res.id, recordedBlob, res.title);
+            try {
+              await saveLocalRecording(res.id, recordedBlob, res.title);
+            } catch (e) {
+              console.warn('Local indexed recording update skipped', e);
+            }
           }
+
+          setSavingProgress(100);
+          setSavingStatusText('Đã lưu trữ thành công!');
           toast.success('Bản ghi cuộc họp đã được lưu trữ thành công!');
+          
+          // Brief pause so user sees 100% completion
+          await new Promise((resolve) => setTimeout(resolve, 600));
         } catch (err: any) {
           console.error('Failed to upload recording to backend, downloading locally', err);
           toast.warning('Không thể lưu lên máy chủ, đã tự động tải bản ghi về máy để bảo toàn video.');
@@ -481,27 +520,27 @@ const OnlineClassroom = () => {
       )}
 
       {/* 1. Modern Meet Header Bar - Light Pastel Theme */}
-      <header className="h-14 bg-white/95 backdrop-blur-md border-b border-rose-100 flex items-center justify-between px-3 sm:px-4 z-30 shrink-0 text-slate-800 shadow-xs">
+      <header className="h-14 bg-white/95 backdrop-blur-md border-b border-rose-100 flex items-center justify-between px-2 sm:px-4 z-30 shrink-0 text-slate-800 shadow-xs">
         {/* Left: Branding & Status */}
-        <div className="flex items-center gap-2.5 sm:gap-3">
-          <div className="flex items-center gap-1.5 bg-rose-50 border border-rose-200/80 px-2.5 py-1 rounded-full">
-            <Radio className="w-3.5 h-3.5 text-rose-500 animate-pulse" />
-            <span className="text-[11px] font-bold text-rose-600 uppercase tracking-wider">Trực tiếp</span>
+        <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 bg-rose-50 border border-rose-200/80 px-2 sm:px-2.5 py-1 rounded-full shrink-0">
+            <Radio className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-rose-500 animate-pulse" />
+            <span className="text-[10px] sm:text-[11px] font-bold text-rose-600 uppercase tracking-wider">Trực tiếp</span>
           </div>
 
           {isRecording && (
-            <div className="flex items-center gap-1.5 bg-rose-100/80 border border-rose-300 px-2.5 py-1 rounded-full animate-pulse" title="Đang tự động ghi hình cuộc họp">
-              <span className="w-2 h-2 rounded-full bg-rose-500" />
-              <span className="text-[11px] font-bold text-rose-700 tracking-wider">REC</span>
+            <div className="flex items-center gap-1 sm:gap-1.5 bg-rose-100/80 border border-rose-300 px-2 sm:px-2.5 py-1 rounded-full animate-pulse shrink-0" title="Đang tự động ghi hình cuộc họp">
+              <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-rose-500" />
+              <span className="text-[10px] sm:text-[11px] font-bold text-rose-700 tracking-wider">REC</span>
             </div>
           )}
 
           <div className="hidden sm:block h-4 w-px bg-rose-100"></div>
 
-          <div>
-            <h1 className="text-xs sm:text-sm font-bold text-slate-800 flex items-center gap-2">
-              <span className="truncate max-w-[150px] sm:max-w-[220px] md:max-w-[320px]">{classroomName ? `${classroomName} - ${meetingTitle}` : meetingTitle}</span>
-              <span className="text-[11px] font-semibold text-rose-600 bg-rose-50 border border-rose-100 px-2 py-0.5 rounded-lg hidden sm:inline">
+          <div className="min-w-0">
+            <h1 className="text-xs sm:text-sm font-bold text-slate-800 flex items-center gap-1 sm:gap-2">
+              <span className="truncate max-w-[100px] xs:max-w-[140px] sm:max-w-[220px] md:max-w-[320px]">{classroomName ? `${classroomName} - ${meetingTitle}` : meetingTitle}</span>
+              <span className="text-[11px] font-semibold text-rose-600 bg-rose-50 border border-rose-100 px-2 py-0.5 rounded-lg hidden md:inline">
                 Mã: {roomId}
               </span>
             </h1>
@@ -509,49 +548,50 @@ const OnlineClassroom = () => {
         </div>
 
         {/* Center: Meeting Duration */}
-        <div className="hidden md:flex items-center gap-2 bg-rose-50/70 px-3 py-1 rounded-full border border-rose-100 text-xs font-semibold text-rose-700">
+        <div className="hidden sm:flex items-center gap-2 bg-rose-50/70 px-2.5 sm:px-3 py-1 rounded-full border border-rose-100 text-[11px] sm:text-xs font-semibold text-rose-700 shrink-0">
           <Clock className="w-3.5 h-3.5 text-rose-500" />
           <span>{formatDuration(elapsedSeconds)}</span>
         </div>
 
         {/* Center-Right: Connection Mode Indicator */}
-        <div className="flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full border border-emerald-200 text-xs font-semibold">
-          <span className="flex h-2 w-2 relative">
+        <div className="flex items-center gap-1 sm:gap-1.5 bg-emerald-50 text-emerald-700 px-2 sm:px-3 py-1 rounded-full border border-emerald-200 text-[10px] sm:text-xs font-semibold shrink-0">
+          <span className="flex h-1.5 w-1.5 sm:h-2 sm:w-2 relative">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+            <span className="relative inline-flex rounded-full h-1.5 w-1.5 sm:h-2 sm:w-2 bg-emerald-500"></span>
           </span>
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-          <span>WebRTC P2P & Relay</span>
+          <ShieldCheck className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-600" />
+          <span className="hidden sm:inline">WebRTC P2P & Relay</span>
+          <span className="sm:hidden font-mono font-bold">P2P</span>
         </div>
 
         {/* Right: Quick Action Buttons */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           {/* Copy Invite Link */}
           <button
             onClick={handleCopyLink}
-            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-semibold transition-all shadow-2xs cursor-pointer"
+            className="flex items-center gap-1.5 p-1.5 sm:px-3 sm:py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-semibold transition-all shadow-2xs cursor-pointer"
             title="Sao chép link mời tham gia"
           >
             {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Link className="w-3.5 h-3.5" />}
-            <span className="hidden sm:inline">{copiedLink ? 'Đã chép link!' : 'Chép link mời'}</span>
+            <span className="hidden md:inline">{copiedLink ? 'Đã chép link!' : 'Chép link mời'}</span>
           </button>
 
           {/* Whiteboard Toggle */}
           <button
             onClick={() => setIsWhiteboardOpen(!isWhiteboardOpen)}
-            className={`p-2 rounded-xl transition-all border ${
+            className={`p-1.5 sm:p-2 rounded-xl transition-all border ${
               isWhiteboardOpen 
                 ? 'bg-rose-500 text-white border-rose-500 shadow-sm shadow-rose-500/20' 
                 : 'bg-white text-slate-600 hover:text-rose-600 hover:bg-rose-50 border-rose-100'
             }`}
             title="Bảng trắng tương tác"
           >
-            <Palette className="w-4 h-4" />
+            <Palette className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
 
           {/* Participants */}
           <button 
-            className={`relative p-2 rounded-xl transition-all border ${
+            className={`relative p-1.5 sm:p-2 rounded-xl transition-all border ${
               activeSidebar === 'participants' 
                 ? 'bg-purple-600 text-white border-purple-600 shadow-sm shadow-purple-600/20' 
                 : 'bg-white text-slate-600 hover:text-purple-600 hover:bg-purple-50 border-slate-200'
@@ -559,15 +599,15 @@ const OnlineClassroom = () => {
             onClick={() => setActiveSidebar(activeSidebar === 'participants' ? null : 'participants')}
             title="Danh sách người tham gia"
           >
-            <Users className="w-4 h-4" />
-            <span className="absolute -top-1 -right-1 bg-purple-600 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center shadow-xs">
+            <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <span className="absolute -top-1 -right-1 bg-purple-600 text-white text-[9px] sm:text-[10px] font-bold w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full flex items-center justify-center shadow-xs">
               {participants.length}
             </span>
           </button>
 
           {/* Chat */}
           <button 
-            className={`relative p-2 rounded-xl transition-all border ${
+            className={`relative p-1.5 sm:p-2 rounded-xl transition-all border ${
               activeSidebar === 'chat' 
                 ? 'bg-purple-600 text-white border-purple-600 shadow-sm shadow-purple-600/20' 
                 : 'bg-white text-slate-600 hover:text-purple-600 hover:bg-purple-50 border-slate-200'
@@ -578,9 +618,9 @@ const OnlineClassroom = () => {
             }}
             title="Trò chuyện trong phòng"
           >
-            <MessageSquare className="w-4 h-4" />
+            <MessageSquare className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             {unreadChatCount > 0 && (
-              <span className="absolute -top-1 -right-1 bg-purple-600 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center animate-bounce shadow-xs">
+              <span className="absolute -top-1 -right-1 bg-purple-600 text-white text-[9px] sm:text-[10px] font-bold w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full flex items-center justify-center animate-bounce shadow-xs">
                 {unreadChatCount}
               </span>
             )}
@@ -792,7 +832,7 @@ const OnlineClassroom = () => {
 
         {/* Sidebar: Chat */}
         {activeSidebar === 'chat' && (
-          <div className="w-80 sm:w-88 border-l border-rose-100 bg-white flex flex-col z-30 shadow-xl">
+          <div className="fixed inset-0 z-40 sm:static sm:z-30 w-full sm:w-80 md:w-88 border-l border-rose-100 bg-white flex flex-col shadow-2xl sm:shadow-xl animate-in slide-in-from-right duration-200">
             <ChatPanel 
               messages={messages} 
               onSendMessage={handleSendMessage} 
@@ -803,14 +843,16 @@ const OnlineClassroom = () => {
 
         {/* Sidebar: Participant List */}
         {activeSidebar === 'participants' && (
-          <ParticipantList 
-            participants={participants} 
-            isCurrentUserTeacher={isTeacher}
-            onLowerAllHands={lowerAllHands}
-            onCopyInviteLink={handleCopyLink}
-            onClose={() => setActiveSidebar(null)}
-            copied={copiedLink}
-          />
+          <div className="fixed inset-0 z-40 sm:static sm:z-30 w-full sm:w-80 md:w-88 border-l border-rose-100 bg-white flex flex-col shadow-2xl sm:shadow-xl animate-in slide-in-from-right duration-200">
+            <ParticipantList 
+              participants={participants} 
+              isCurrentUserTeacher={isTeacher}
+              onLowerAllHands={lowerAllHands}
+              onCopyInviteLink={handleCopyLink}
+              onClose={() => setActiveSidebar(null)}
+              copied={copiedLink}
+            />
+          </div>
         )}
       </div>
 
@@ -908,14 +950,59 @@ const OnlineClassroom = () => {
         </div>
       )}
 
-      {/* 6. Saving Recording Overlay */}
+      {/* 6. Saving Recording Overlay with Percentage Progress */}
       {isSavingRecording && (
-        <div className="fixed inset-0 bg-white/90 backdrop-blur-md z-50 flex flex-col items-center justify-center p-6 text-slate-800 text-center">
-          <div className="w-14 h-14 rounded-full border-4 border-purple-200 border-t-purple-600 animate-spin mb-4" />
-          <h3 className="text-lg font-bold mb-2 text-slate-900">Đang lưu bản ghi cuộc họp...</h3>
-          <p className="text-xs text-slate-500 max-w-sm">
-            Hệ thống đang tải bản ghi video lên máy chủ để học viên và giáo viên có thể xem lại trong mục Bản ghi bài học.
-          </p>
+        <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-md z-50 flex flex-col items-center justify-center p-4 sm:p-6 text-center animate-in fade-in duration-300">
+          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-purple-100 flex flex-col items-center text-slate-800">
+            {/* Animated Icon */}
+            <div className="relative mb-5">
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-purple-600/30">
+                <Film className="w-8 h-8 animate-pulse" />
+              </div>
+              <span className="absolute -bottom-1 -right-1 flex h-4 w-4">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-4 w-4 bg-emerald-500 border-2 border-white"></span>
+              </span>
+            </div>
+
+            <h3 className="text-lg sm:text-xl font-display font-black text-slate-900 mb-1">
+              Đang lưu bản ghi cuộc họp
+            </h3>
+            <p className="text-xs text-slate-500 mb-5">
+              Vui lòng không đóng tab trình duyệt trong quá trình đồng bộ dữ liệu.
+            </p>
+
+            {/* Progress Percentage Display */}
+            <div className="w-full mb-2 flex items-center justify-between text-xs">
+              <span className="font-semibold text-purple-700 truncate max-w-[220px]">
+                {savingStatusText}
+              </span>
+              <span className="font-mono font-black text-purple-900 text-sm">
+                {savingProgress}%
+              </span>
+            </div>
+
+            {/* Modern Animated Progress Bar */}
+            <div className="w-full h-3 bg-purple-100 rounded-full overflow-hidden p-0.5 shadow-inner mb-3">
+              <div 
+                className="h-full bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-500 rounded-full transition-all duration-300 ease-out shadow-xs"
+                style={{ width: `${Math.max(5, savingProgress)}%` }}
+              />
+            </div>
+
+            {/* Transferred Bytes info */}
+            {savingBytes && savingBytes.total > 0 && (
+              <div className="flex items-center justify-between w-full text-[11px] text-slate-400 font-mono mb-4 px-1">
+                <span>{(savingBytes.loaded / (1024 * 1024)).toFixed(1)} MB</span>
+                <span>/ {(savingBytes.total / (1024 * 1024)).toFixed(1)} MB</span>
+              </div>
+            )}
+
+            <div className="w-full bg-purple-50/60 rounded-2xl p-3 border border-purple-100/80 text-[11px] text-slate-600 text-left flex items-start gap-2.5">
+              <div className="w-2 h-2 rounded-full bg-purple-600 mt-1 shrink-0 animate-ping" />
+              <span>Bản ghi video đang được lưu trữ kép an toàn trên máy chủ để xem lại trực tuyến, đồng thời tạo bản sao dự phòng trên trình duyệt.</span>
+            </div>
+          </div>
         </div>
       )}
 

@@ -33,7 +33,8 @@ export const recordingApi = {
     roomId?: string; 
     file: File; 
     title?: string; 
-    durationSeconds?: number 
+    durationSeconds?: number;
+    onProgress?: (percent: number, loadedBytes: number, totalBytes: number) => void;
   }): Promise<Recording> => {
     const formData = new FormData();
     if (data.scheduleId) formData.append('scheduleId', data.scheduleId.toString());
@@ -45,7 +46,13 @@ export const recordingApi = {
       formData.append('durationSeconds', data.durationSeconds.toString());
     }
     const response = await axiosInstance.post('/recordings/upload', formData, {
-      headers: { 'Content-Type': undefined }
+      headers: { 'Content-Type': undefined },
+      onUploadProgress: (progressEvent) => {
+        if (progressEvent.total && data.onProgress) {
+          const percent = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+          data.onProgress(percent, progressEvent.loaded, progressEvent.total);
+        }
+      }
     });
     return response.data;
   },

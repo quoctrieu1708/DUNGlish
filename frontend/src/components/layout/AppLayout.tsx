@@ -16,7 +16,7 @@ const AppLayout = () => {
         "lg:ml-64" // Always margin left on large screens
       )}>
         <Header />
-        <main className="flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-8">
+        <main className="flex-1 overflow-x-hidden overflow-y-auto p-3 sm:p-6 lg:p-8">
           <div className="mx-auto max-w-7xl animate-in fade-in duration-500">
             <Outlet />
           </div>

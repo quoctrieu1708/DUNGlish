@@ -3,7 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { 
   ChevronLeft, ChevronRight, AlertTriangle, Clock, Award, 
-  HelpCircle, ShieldCheck, Flag, CheckCircle2, Bookmark
+  HelpCircle, ShieldCheck, Flag, CheckCircle2, Bookmark,
+  LayoutGrid, X
 } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -40,6 +41,8 @@ const TakeExam = () => {
   const [answers, setAnswers] = useState<Record<number, any>>({});
   // Flagged questions for review
   const [flaggedQuestions, setFlaggedQuestions] = useState<Record<number, boolean>>({});
+  // Mobile question palette drawer toggle
+  const [isMobilePaletteOpen, setIsMobilePaletteOpen] = useState(false);
 
   useEffect(() => {
     if (examId) {
@@ -247,7 +250,7 @@ const TakeExam = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 sm:gap-4 shrink-0">
           <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold">
             <ShieldCheck className="w-3.5 h-3.5 text-purple-600" />
             <span>Chống gian lận active</span>
@@ -259,11 +262,23 @@ const TakeExam = () => {
             onTimeUp={handleSubmit} 
           />
 
+          {/* Mobile Question Palette Toggle */}
+          <button
+            type="button"
+            onClick={() => setIsMobilePaletteOpen(true)}
+            className="lg:hidden p-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 transition-colors shadow-2xs flex items-center gap-1 text-xs font-bold"
+            title="Mở danh sách câu hỏi"
+          >
+            <LayoutGrid className="w-4 h-4 text-purple-700" />
+            <span className="hidden xs:inline">{Object.keys(answers).length}/{questions.length}</span>
+          </button>
+
           <Button 
             onClick={() => setIsSubmitModalOpen(true)} 
-            className="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-display font-bold text-xs rounded-xl px-4 py-2 shadow-xs"
+            className="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-display font-bold text-xs rounded-xl px-3 sm:px-4 py-2 shadow-xs"
           >
-            Nộp bài thi
+            <span className="hidden xs:inline">Nộp bài thi</span>
+            <span className="xs:hidden">Nộp</span>
           </Button>
         </div>
       </div>
@@ -466,6 +481,96 @@ const TakeExam = () => {
           </div>
         </div>
       </div>
+
+      {/* Mobile Question Palette Drawer */}
+      {isMobilePaletteOpen && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex justify-end lg:hidden animate-in fade-in duration-200">
+          <div className="w-full max-w-xs bg-white h-full flex flex-col shadow-2xl animate-in slide-in-from-right duration-200">
+            <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 className="font-display font-bold text-slate-900 text-sm">Bảng câu hỏi</h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Đã làm: <strong className="text-purple-700 font-bold">{Object.keys(answers).length}</strong>/{questions.length} câu
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsMobilePaletteOpen(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Legend */}
+            <div className="flex items-center gap-3 px-4 py-2.5 bg-slate-50 border-b border-slate-100 text-[11px] text-slate-500">
+              <span className="flex items-center gap-1">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                Đã làm
+              </span>
+              <span className="flex items-center gap-1">
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+                Đánh dấu
+              </span>
+              <span className="flex items-center gap-1">
+                <span className="w-2.5 h-2.5 rounded-full bg-slate-200" />
+                Chưa làm
+              </span>
+            </div>
+
+            {/* Question buttons */}
+            <div className="p-4 flex-1 overflow-y-auto">
+              <div className="grid grid-cols-4 gap-2">
+                {questions.map((qItem, idx) => {
+                  const isAnswered = answers[qItem.id] !== undefined && answers[qItem.id] !== '';
+                  const isFlagged = flaggedQuestions[qItem.id];
+                  const isCurrent = currentQuestionIdx === idx;
+
+                  let btnBg = 'bg-slate-100 text-slate-600 hover:bg-slate-200';
+                  if (isFlagged) {
+                    btnBg = 'bg-amber-400 text-slate-950 font-black shadow-xs';
+                  } else if (isAnswered) {
+                    btnBg = 'bg-emerald-600 text-white shadow-xs';
+                  }
+
+                  return (
+                    <button
+                      key={qItem.id}
+                      onClick={() => {
+                        setCurrentQuestionIdx(idx);
+                        setIsMobilePaletteOpen(false);
+                      }}
+                      className={`
+                        h-11 rounded-xl flex items-center justify-center font-bold text-sm transition-all relative
+                        ${isCurrent ? 'ring-2 ring-purple-600 ring-offset-2' : ''}
+                        ${btnBg}
+                      `}
+                    >
+                      {idx + 1}
+                      {isFlagged && (
+                        <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-red-600"></span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="p-4 border-t border-slate-100 bg-slate-50">
+              <Button 
+                fullWidth 
+                onClick={() => {
+                  setIsMobilePaletteOpen(false);
+                  setIsSubmitModalOpen(true);
+                }} 
+                className="py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-display font-bold text-xs rounded-xl shadow-xs"
+              >
+                Nộp bài thi ngay
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Confirmation Modal */}
       <Modal
