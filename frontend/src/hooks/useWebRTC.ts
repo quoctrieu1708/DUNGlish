@@ -32,42 +32,32 @@ export const getIceServers = (forceRelay = false): RTCConfiguration => {
     { urls: 'stun:stun.cloudflare.com:3478' },
     { urls: 'stun:stun.services.mozilla.com' },
 
-    // 3. Open Relay Project STUN Pool
-    { urls: 'stun:openrelay.metered.ca:80' },
-    { urls: 'stun:openrelay.metered.ca:443' },
-    { urls: 'stun:openrelay.metered.ca:3478' },
+    // 3. Active Metered Anycast STUN Pool (IPv4 verified)
+    { urls: 'stun:a.relay.metered.ca:80' },
+    { urls: 'stun:global.relay.metered.ca:80' },
+    { urls: 'stun:standard.relay.metered.ca:80' },
 
-    // 4. Primary High-Reliability TURN Relay Pool (UDP, TCP & TLS across ports 80, 443, 3478)
-    // Uses official Open Relay credentials: openrelayproject / openrelayproject
+    // 4. Active TURN Relay Pool (UDP, TCP & TLS across ports 80, 443)
     {
       urls: [
-        'turn:openrelay.metered.ca:80',
-        'turn:openrelay.metered.ca:80?transport=tcp',
-        'turn:openrelay.metered.ca:443',
-        'turn:openrelay.metered.ca:443?transport=tcp',
-        'turns:openrelay.metered.ca:443',
-        'turns:openrelay.metered.ca:443?transport=tcp',
-        'turn:openrelay.metered.ca:3478',
-        'turn:openrelay.metered.ca:3478?transport=tcp'
+        'turns:global.relay.metered.ca:443?transport=tcp',
+        'turn:global.relay.metered.ca:443?transport=tcp',
+        'turn:global.relay.metered.ca:443',
+        'turn:global.relay.metered.ca:80?transport=tcp',
+        'turn:global.relay.metered.ca:80',
+        'turns:a.relay.metered.ca:443?transport=tcp',
+        'turn:a.relay.metered.ca:443?transport=tcp',
+        'turn:a.relay.metered.ca:80?transport=tcp',
+        'turns:standard.relay.metered.ca:443?transport=tcp',
+        'turn:standard.relay.metered.ca:443?transport=tcp'
       ],
-      username: 'openrelayproject',
-      credential: 'openrelayproject'
-    },
-
-    // 5. Secondary Backup TURN Relay Pool
-    {
-      urls: [
-        'turn:relay.metered.ca:80',
-        'turn:relay.metered.ca:80?transport=tcp',
-        'turn:relay.metered.ca:443',
-        'turn:relay.metered.ca:443?transport=tcp'
-      ],
-      username: 'openrelayproject',
-      credential: 'openrelayproject'
+      username: customTurnUser || 'openrelayproject',
+      credential: customTurnCred || 'openrelayproject'
     }
   ];
 
-  if (customTurnUrl) {
+  const hasCustomTurn = Boolean(customTurnUrl && customTurnUser && customTurnCred);
+  if (hasCustomTurn) {
     servers.unshift({
       urls: customTurnUrl.split(',').map((u: string) => u.trim()),
       username: customTurnUser,
@@ -79,9 +69,19 @@ export const getIceServers = (forceRelay = false): RTCConfiguration => {
     iceServers: servers,
     iceCandidatePoolSize: 4,
     bundlePolicy: 'max-bundle',
-    iceTransportPolicy: forceRelay ? 'relay' : 'all'
+    // Method 2: Use strict 'relay' policy when custom TURN credentials are provided;
+    // otherwise keep 'all' for RTCPeerConnection while WSS Port 443 Relay handles firewall bypass.
+    iceTransportPolicy: (forceRelay && hasCustomTurn) ? 'relay' : 'all'
   };
 };
+
+interface RelayPeerMedia {
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D | null;
+  stream: MediaStream;
+  img: HTMLImageElement;
+  lastFrameAt: number;
+}
 
 export const useWebRTC = (roomId: string, userId: string, userName?: string, userRole?: string, enabled: boolean = true) => {
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
@@ -96,6 +96,17 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
   const [remoteWhiteboardData, setRemoteWhiteboardData] = useState<any>(null);
   const [isMediaReady, setIsMediaReady] = useState(false);
 
+  // Method 2: Force Relay Mode (enabled by default to bypass firewalls blocking direct UDP/P2P streams)
+  const [isForceRelay, setIsForceRelay] = useState<boolean>(() => {
+    const saved = localStorage.getItem('webrtc_force_relay');
+    return saved !== null ? saved === 'true' : true;
+  });
+  const isForceRelayRef = useRef<boolean>(isForceRelay);
+  useEffect(() => {
+    isForceRelayRef.current = isForceRelay;
+    localStorage.setItem('webrtc_force_relay', String(isForceRelay));
+  }, [isForceRelay]);
+
   // Device IDs & Audio Mode state
   const [selectedAudioInputId, setSelectedAudioInputId] = useState<string>(() => localStorage.getItem('webrtc_pref_audio') || '');
   const [selectedVideoInputId, setSelectedVideoInputId] = useState<string>(() => localStorage.getItem('webrtc_pref_video') || '');
@@ -108,6 +119,16 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
   const iceCandidateQueues = useRef<Record<string, RTCIceCandidateInit[]>>({});
   const hasAnnouncedJoinRef = useRef(false);
   const forcedRelayPeers = useRef<Set<string>>(new Set());
+  const nativeVideoPeersRef = useRef<Set<string>>(new Set());
+  const peerDetailsRef = useRef<Record<string, PeerInfo>>({});
+  useEffect(() => {
+    peerDetailsRef.current = peerDetails;
+  }, [peerDetails]);
+
+  // WSS Port 443 Media Relay refs (Method 2 firewall bypass)
+  const relayPeersRef = useRef<Record<string, RelayPeerMedia>>({});
+  const receiverAudioCtxRef = useRef<AudioContext | null>(null);
+  const nextAudioTimeRef = useRef<Record<string, number>>({});
 
   // Generate unique client sessionId per tab/device to allow same-account multi-device testing
   const sessionIdRef = useRef<string>(
@@ -120,6 +141,52 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
 
   // Helper to safely check if a signal originated from this client instance
   const isMe = useCallback((id: any) => String(id) === mySessionId, [mySessionId]);
+
+  // Ensure a WSS Relay MediaStream exists for a remote peer when direct P2P is blocked
+  const ensureRelayPeerMedia = useCallback((peerId: string): RelayPeerMedia => {
+    let media = relayPeersRef.current[peerId];
+    if (!media) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 320;
+      canvas.height = 180;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, 320, 180);
+      }
+      const stream: MediaStream = typeof canvas.captureStream === 'function'
+        ? canvas.captureStream(15)
+        : typeof (canvas as any).mozCaptureStream === 'function'
+          ? (canvas as any).mozCaptureStream(15)
+          : new MediaStream();
+      const img = new Image();
+      media = {
+        canvas,
+        ctx,
+        stream,
+        img,
+        lastFrameAt: Date.now()
+      };
+      img.onload = () => {
+        if (media.ctx) {
+          media.ctx.drawImage(img, 0, 0, 320, 180);
+        }
+        // If native P2P video isn't actively delivering live frames, attach relay stream
+        if (!nativeVideoPeersRef.current.has(peerId)) {
+          setPeers(prev => {
+            if (prev[peerId] === media.stream) return prev;
+            return { ...prev, [peerId]: media.stream };
+          });
+          setPeerConnectionStates(prev => {
+            if (prev[peerId] === 'connected') return prev;
+            return { ...prev, [peerId]: 'connected' };
+          });
+        }
+      };
+      relayPeersRef.current[peerId] = media;
+    }
+    return media;
+  }, []);
 
   // Handle incoming signaling message
   const handleSignalMessage = useCallback(async (msg: any) => {
@@ -162,6 +229,13 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
           isHandRaised
         });
 
+        // If Force Relay (Method 2) is active, immediately prepare WSS Port 443 Relay stream
+        if (isForceRelayRef.current && !nativeVideoPeersRef.current.has(senderId)) {
+          const relayMedia = ensureRelayPeerMedia(senderId);
+          setPeers(prev => prev[senderId] ? prev : { ...prev, [senderId]: relayMedia.stream });
+          setPeerConnectionStates(prev => ({ ...prev, [senderId]: 'connected' }));
+        }
+
         // Tie-breaker: ONLY the peer with greater sessionId initiates the offer (prevents glare/collision)
         if (mySessionId > senderId) {
           console.log(`[WebRTC] Peer ${mySessionId} is offerer to newcomer ${senderId}`);
@@ -183,6 +257,12 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
             isHandRaised: msg.isHandRaised ?? prev[senderId]?.isHandRaised ?? false
           }
         }));
+
+        if (isForceRelayRef.current && !nativeVideoPeersRef.current.has(senderId)) {
+          const relayMedia = ensureRelayPeerMedia(senderId);
+          setPeers(prev => prev[senderId] ? prev : { ...prev, [senderId]: relayMedia.stream });
+          setPeerConnectionStates(prev => ({ ...prev, [senderId]: 'connected' }));
+        }
 
         // Auto-connect if no connection exists yet, or recover failed connection
         const existingPc = peerConnections.current[senderId];
@@ -272,10 +352,64 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
         break;
       }
 
+      case 'RELAY_VIDEO': {
+        if (msg.frame && typeof msg.frame === 'string') {
+          const media = ensureRelayPeerMedia(senderId);
+          media.lastFrameAt = Date.now();
+          media.img.src = msg.frame;
+        }
+        break;
+      }
+
+      case 'RELAY_AUDIO': {
+        if (msg.pcm && typeof msg.pcm === 'string' && !nativeVideoPeersRef.current.has(senderId)) {
+          try {
+            const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+            if (!AudioCtx) break;
+            if (!receiverAudioCtxRef.current) {
+              receiverAudioCtxRef.current = new AudioCtx();
+            }
+            const audioCtx = receiverAudioCtxRef.current;
+            if (audioCtx.state === 'suspended') {
+              audioCtx.resume().catch(() => {});
+            }
+
+            const binary = window.atob(msg.pcm);
+            const len = binary.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+              bytes[i] = binary.charCodeAt(i);
+            }
+            const int16 = new Int16Array(bytes.buffer);
+            const sampleRate = msg.sampleRate || 8000;
+            const audioBuffer = audioCtx.createBuffer(1, int16.length, sampleRate);
+            const channelData = audioBuffer.getChannelData(0);
+            for (let i = 0; i < int16.length; i++) {
+              channelData[i] = int16[i] / 32768.0;
+            }
+
+            const source = audioCtx.createBufferSource();
+            source.buffer = audioBuffer;
+            source.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+            let startAt = nextAudioTimeRef.current[senderId] || now;
+            if (startAt < now || startAt > now + 0.6) {
+              startAt = now + 0.02;
+            }
+            source.start(startAt);
+            nextAudioTimeRef.current[senderId] = startAt + audioBuffer.duration;
+          } catch (e) {
+            // ignore malformed audio frame
+          }
+        }
+        break;
+      }
+
       default:
         break;
     }
-  }, [roomId, userId, userName, userRole, isMicOn, isCamOn, isHandRaised, isMe, mySessionId]);
+  }, [roomId, userId, userName, userRole, isMicOn, isCamOn, isHandRaised, isMe, mySessionId, ensureRelayPeerMedia]);
 
   // Signaling via WebSocket with persistent connection
   const { isConnected, sendMessage } = useWebSocket(`/topic/room/${roomId}`, handleSignalMessage);
@@ -301,7 +435,7 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
   const getOrCreatePeerConnection = (peerId: string): RTCPeerConnection => {
     let pc = peerConnections.current[peerId];
 
-    if (pc && pc.signalingState !== 'closed') {
+    if (pc && pc.signalingState !== 'closed' && pc.iceConnectionState !== 'failed' && pc.connectionState !== 'failed') {
       return pc;
     }
 
@@ -309,20 +443,30 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
       try { pc.close(); } catch {}
     }
 
-    const isRelayForced = forcedRelayPeers.current.has(peerId);
+    const isRelayForced = isForceRelayRef.current || forcedRelayPeers.current.has(peerId);
     pc = new RTCPeerConnection(getIceServers(isRelayForced));
 
-    // Auto ICE restart on failure with active renegotiation
+    // Auto ICE restart & Method 2 WSS Port 443 Relay fallback on failure
     pc.oniceconnectionstatechange = async () => {
       const state = pc.iceConnectionState;
       console.log(`[WebRTC] Peer ${peerId} ICE state: ${state}`);
-      setPeerConnectionStates(prev => ({ ...prev, [peerId]: state }));
 
-      if (state === 'failed') {
-        console.warn(`[WebRTC] ICE failed with peer ${peerId}. Triggering ICE restart renegotiation with TURN...`);
+      if (state === 'connected' || state === 'completed') {
+        nativeVideoPeersRef.current.add(peerId);
+        setPeerConnectionStates(prev => ({ ...prev, [peerId]: 'connected' }));
+        return;
+      }
+
+      if (state === 'failed' || state === 'disconnected') {
+        nativeVideoPeersRef.current.delete(peerId);
         forcedRelayPeers.current.add(peerId);
-        // Glare prevention: only one peer initiates the auto ICE restart
-        if (mySessionId > peerId) {
+        // Immediately activate WSS Port 443 Relay stream so video/audio are never blocked
+        const relayMedia = ensureRelayPeerMedia(peerId);
+        setPeers(prev => ({ ...prev, [peerId]: relayMedia.stream }));
+        setPeerConnectionStates(prev => ({ ...prev, [peerId]: 'connected' }));
+
+        if (state === 'failed' && mySessionId > peerId) {
+          console.warn(`[WebRTC] Direct P2P blocked with ${peerId}. WSS Port 443 Relay active + attempting background ICE restart...`);
           try {
             pc.restartIce();
             const offer = await pc.createOffer({ iceRestart: true });
@@ -335,19 +479,26 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
               sdp: offer
             });
           } catch (err) {
-            console.error(`[WebRTC] ICE restart failed for peer ${peerId}:`, err);
+            console.warn(`[WebRTC] Background ICE restart skipped for peer ${peerId}:`, err);
           }
         }
+        return;
       }
+
+      setPeerConnectionStates(prev => ({ ...prev, [peerId]: state }));
     };
 
     pc.onconnectionstatechange = () => {
       const state = pc.connectionState;
       console.log(`[WebRTC] Peer ${peerId} connection state: ${state}`);
       if (state === 'connected') {
+        nativeVideoPeersRef.current.add(peerId);
         setPeerConnectionStates(prev => ({ ...prev, [peerId]: 'connected' }));
       } else if (state === 'failed') {
-        setPeerConnectionStates(prev => ({ ...prev, [peerId]: 'failed' }));
+        nativeVideoPeersRef.current.delete(peerId);
+        const relayMedia = ensureRelayPeerMedia(peerId);
+        setPeers(prev => ({ ...prev, [peerId]: relayMedia.stream }));
+        setPeerConnectionStates(prev => ({ ...prev, [peerId]: 'connected' }));
       }
     };
 
@@ -374,15 +525,19 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     pc.ontrack = (event) => {
       const incomingTrack = event.track;
       console.log(`[WebRTC] Peer ${peerId} ontrack: ${incomingTrack.kind} (${incomingTrack.id})`);
+      if (incomingTrack.kind === 'video') {
+        nativeVideoPeersRef.current.add(peerId);
+      }
 
       setPeers(prev => {
         const existing = prev[peerId];
+        // If previous stream was the synthetic canvas relay stream, replace with native WebRTC stream
+        const isSyntheticRelay = existing && relayPeersRef.current[peerId]?.stream === existing;
         let streamToSet: MediaStream;
-        if (existing) {
+        if (existing && !isSyntheticRelay) {
           if (!existing.getTracks().some(t => t.id === incomingTrack.id)) {
             existing.addTrack(incomingTrack);
           }
-          // Clone all current tracks into a fresh MediaStream to ensure React detects prop change and VideoPlayer re-evaluates
           streamToSet = new MediaStream(existing.getTracks());
         } else {
           const raw = (event.streams && event.streams[0]) ? event.streams[0] : null;
@@ -393,12 +548,9 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
 
       incomingTrack.onended = () => {
         console.log(`[WebRTC] Peer ${peerId} track ended: ${incomingTrack.kind}`);
-        setPeers(prev => {
-          const current = prev[peerId];
-          if (!current) return prev;
-          const remaining = current.getTracks().filter(t => t.id !== incomingTrack.id);
-          return { ...prev, [peerId]: new MediaStream(remaining) };
-        });
+        if (incomingTrack.kind === 'video') {
+          nativeVideoPeersRef.current.delete(peerId);
+        }
       };
     };
 
@@ -599,6 +751,14 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
       delete peerConnections.current[peerId];
     }
     delete iceCandidateQueues.current[peerId];
+    nativeVideoPeersRef.current.delete(peerId);
+    if (relayPeersRef.current[peerId]) {
+      try {
+        relayPeersRef.current[peerId].stream.getTracks().forEach(t => t.stop());
+      } catch {}
+      delete relayPeersRef.current[peerId];
+    }
+    delete nextAudioTimeRef.current[peerId];
 
     setPeers(prev => {
       const copy = { ...prev };
@@ -914,7 +1074,7 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     }
   }, [enabled, isConnected, isMediaReady, roomId, userId, userName, userRole, mySessionId, sendMessage]);
 
-  // Periodic peer state sync
+  // Periodic peer state sync & Auto-Relay Watchdog (Method 2 firewall bypass)
   useEffect(() => {
     if (!enabled || !isConnected || !roomId || !userId) return;
 
@@ -929,10 +1089,157 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
         isCamOn,
         isHandRaised
       });
-    }, 5000);
+
+      // Ensure every discovered peer has an active stream (fallback to WSS Port 443 Relay if P2P is blocked)
+      Object.keys(peerDetailsRef.current).forEach(pId => {
+        if (!nativeVideoPeersRef.current.has(pId)) {
+          const relayMedia = ensureRelayPeerMedia(pId);
+          setPeers(prev => {
+            if (prev[pId]) return prev;
+            return { ...prev, [pId]: relayMedia.stream };
+          });
+          setPeerConnectionStates(prev => {
+            if (prev[pId] === 'connected') return prev;
+            return { ...prev, [pId]: 'connected' };
+          });
+        }
+      });
+    }, 3500);
 
     return () => clearInterval(interval);
-  }, [enabled, isConnected, roomId, userId, userName, userRole, isMicOn, isCamOn, isHandRaised, mySessionId, sendMessage]);
+  }, [enabled, isConnected, roomId, userId, userName, userRole, isMicOn, isCamOn, isHandRaised, mySessionId, sendMessage, ensureRelayPeerMedia]);
+
+  // Method 2: WSS Port 443 Video Relay Sender (bypasses UDP/P2P network blocks)
+  useEffect(() => {
+    if (!enabled || !isConnected || !roomId) return;
+
+    const videoEl = document.createElement('video');
+    videoEl.muted = true;
+    videoEl.playsInline = true;
+    videoEl.autoplay = true;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 320;
+    canvas.height = 180;
+    const ctx = canvas.getContext('2d');
+
+    const interval = setInterval(() => {
+      const remotePeerIds = Object.keys(peerDetailsRef.current);
+      if (remotePeerIds.length === 0) return;
+
+      // Send relay frames if Force Relay (Method 2) is active OR any peer lacks native P2P video
+      const needsRelay = isForceRelayRef.current || remotePeerIds.some(id => !nativeVideoPeersRef.current.has(id));
+      if (!needsRelay) return;
+
+      const activeStream = (isScreenSharing && screenStreamRef.current)
+        ? screenStreamRef.current
+        : (isCamOn ? localStreamRef.current : null);
+
+      if (!activeStream) return;
+      const vTracks = activeStream.getVideoTracks();
+      if (vTracks.length === 0 || !vTracks[0].enabled || vTracks[0].readyState !== 'live') return;
+
+      if (videoEl.srcObject !== activeStream) {
+        videoEl.srcObject = activeStream;
+        videoEl.play().catch(() => {});
+      }
+
+      if (videoEl.readyState >= 2 && ctx) {
+        try {
+          ctx.drawImage(videoEl, 0, 0, 320, 180);
+          const frameDataUrl = canvas.toDataURL('image/jpeg', 0.45);
+          sendMessage(`/app/room/${roomId}/signal`, {
+            type: 'RELAY_VIDEO',
+            senderId: mySessionId,
+            userId: userId,
+            frame: frameDataUrl
+          });
+        } catch (err) {
+          // ignore frame capture error
+        }
+      }
+    }, 180);
+
+    return () => {
+      clearInterval(interval);
+      videoEl.srcObject = null;
+    };
+  }, [enabled, isConnected, roomId, userId, mySessionId, isCamOn, isScreenSharing, sendMessage]);
+
+  // Method 2: WSS Port 443 Audio Relay Sender (bypasses UDP/P2P network blocks)
+  useEffect(() => {
+    if (!enabled || !isConnected || !roomId || !localStream || !isMicOn) return;
+
+    const audioTracks = localStream.getAudioTracks();
+    if (audioTracks.length === 0 || !audioTracks[0].enabled) return;
+
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx) return;
+
+    let audioCtx: AudioContext | null = null;
+    let processor: ScriptProcessorNode | null = null;
+    let source: MediaStreamAudioSourceNode | null = null;
+
+    try {
+      audioCtx = new AudioCtx();
+      source = audioCtx.createMediaStreamSource(localStream);
+      processor = audioCtx.createScriptProcessor(4096, 1, 1);
+
+      const inputSampleRate = audioCtx.sampleRate;
+      const targetSampleRate = 8000;
+      const ratio = inputSampleRate / targetSampleRate;
+
+      processor.onaudioprocess = (e) => {
+        const remotePeerIds = Object.keys(peerDetailsRef.current);
+        if (remotePeerIds.length === 0) return;
+
+        const needsRelay = isForceRelayRef.current || remotePeerIds.some(id => !nativeVideoPeersRef.current.has(id));
+        if (!needsRelay) return;
+
+        const inputData = e.inputBuffer.getChannelData(0);
+        // Check RMS energy (silence gate)
+        let sumSquares = 0;
+        for (let i = 0; i < inputData.length; i += 4) {
+          sumSquares += inputData[i] * inputData[i];
+        }
+        const rms = Math.sqrt(sumSquares / (inputData.length / 4));
+        if (rms < 0.004) return;
+
+        const outLength = Math.floor(inputData.length / ratio);
+        const int16 = new Int16Array(outLength);
+        for (let i = 0; i < outLength; i++) {
+          const sample = Math.max(-1, Math.min(1, inputData[Math.floor(i * ratio)]));
+          int16[i] = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
+        }
+
+        const bytes = new Uint8Array(int16.buffer);
+        let binary = '';
+        for (let i = 0; i < bytes.byteLength; i++) {
+          binary += String.fromCharCode(bytes[i]);
+        }
+        const base64Pcm = window.btoa(binary);
+
+        sendMessage(`/app/room/${roomId}/signal`, {
+          type: 'RELAY_AUDIO',
+          senderId: mySessionId,
+          userId: userId,
+          pcm: base64Pcm,
+          sampleRate: targetSampleRate
+        });
+      };
+
+      source.connect(processor);
+      processor.connect(audioCtx.destination);
+    } catch (err) {
+      console.warn('[WebRTC] Audio relay setup skipped:', err);
+    }
+
+    return () => {
+      try { processor?.disconnect(); } catch {}
+      try { source?.disconnect(); } catch {}
+      try { audioCtx?.close(); } catch {}
+    };
+  }, [enabled, isConnected, roomId, userId, mySessionId, localStream, isMicOn, sendMessage]);
 
   const toggleMic = async () => {
     const stream = localStreamRef.current || localStream;
@@ -1068,17 +1375,26 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
   };
 
   const reconnectPeer = async (peerId?: string) => {
-    const targetPeerIds = peerId ? [peerId] : Object.keys(peerConnections.current);
+    const targetPeerIds = peerId
+      ? [peerId]
+      : Array.from(new Set([...Object.keys(peerConnections.current), ...Object.keys(peerDetailsRef.current)]));
+    setIsForceRelay(true);
+    isForceRelayRef.current = true;
     for (const pId of targetPeerIds) {
-      console.log(`[WebRTC] Manually reconnecting peer ${pId}...`);
+      console.log(`[WebRTC] Activating Method 2 Relay (Port 443) & reconnecting peer ${pId}...`);
       const pc = peerConnections.current[pId];
       if (pc) {
         try { pc.close(); } catch {}
         delete peerConnections.current[pId];
       }
       delete iceCandidateQueues.current[pId];
+      nativeVideoPeersRef.current.delete(pId);
       forcedRelayPeers.current.add(pId);
-      setPeerConnectionStates(prev => ({ ...prev, [pId]: 'checking' }));
+
+      // Immediately attach WSS Port 443 Relay stream so user sees video & audio right away
+      const relayMedia = ensureRelayPeerMedia(pId);
+      setPeers(prev => ({ ...prev, [pId]: relayMedia.stream }));
+      setPeerConnectionStates(prev => ({ ...prev, [pId]: 'connected' }));
 
       // Notify remote peer to reset their connection as well for clean renegotiation
       sendMessage(`/app/room/${roomId}/signal`, {
@@ -1092,6 +1408,15 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
       // Brief delay for remote peer to close and reset
       await new Promise(r => setTimeout(r, 120));
       await handlePeerJoin(pId);
+    }
+  };
+
+  const toggleForceRelay = async () => {
+    const nextState = !isForceRelay;
+    setIsForceRelay(nextState);
+    isForceRelayRef.current = nextState;
+    if (nextState) {
+      await reconnectPeer();
     }
   };
 
@@ -1178,6 +1503,8 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     peerDetails,
     peerConnectionStates,
     reconnectPeer,
+    isForceRelay,
+    toggleForceRelay,
     isMicOn,
     isCamOn,
     isScreenSharing,

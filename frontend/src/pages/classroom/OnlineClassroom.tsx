@@ -38,6 +38,8 @@ const OnlineClassroom = () => {
     peerDetails,
     peerConnectionStates,
     reconnectPeer,
+    isForceRelay,
+    toggleForceRelay,
     isMicOn,
     isCamOn,
     isScreenSharing,
@@ -553,16 +555,40 @@ const OnlineClassroom = () => {
           <span>{formatDuration(elapsedSeconds)}</span>
         </div>
 
-        {/* Center-Right: Connection Mode Indicator */}
-        <div className="flex items-center gap-1 sm:gap-1.5 bg-emerald-50 text-emerald-700 px-2 sm:px-3 py-1 rounded-full border border-emerald-200 text-[10px] sm:text-xs font-semibold shrink-0">
+        {/* Center-Right: Connection Mode Indicator & Method 2 Force Relay Toggle */}
+        <button
+          type="button"
+          onClick={() => {
+            toggleForceRelay();
+            toast.info(
+              !isForceRelay
+                ? 'Đã bật chế độ Ép Relay (Port 443) để vượt tường lửa mạng chặn luồng trực tiếp.'
+                : 'Đã chuyển sang chế độ Tự động (P2P kết hợp Relay dự phòng).'
+            );
+          }}
+          title={
+            isForceRelay
+              ? 'Đang bật Phương pháp 2: Ép Relay qua cổng 443 (Vượt tường lửa chặn luồng trực tiếp). Nhấn để chuyển sang Tự động.'
+              : 'Đang dùng chế độ Tự động (P2P + Relay). Nhấn để bật Ép Relay qua cổng 443.'
+          }
+          className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 rounded-full border text-[10px] sm:text-xs font-semibold shrink-0 transition-all cursor-pointer ${
+            isForceRelay
+              ? 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100'
+              : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+          }`}
+        >
           <span className="flex h-1.5 w-1.5 sm:h-2 sm:w-2 relative">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-1.5 w-1.5 sm:h-2 sm:w-2 bg-emerald-500"></span>
+            <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${isForceRelay ? 'bg-purple-400' : 'bg-emerald-400'}`}></span>
+            <span className={`relative inline-flex rounded-full h-1.5 w-1.5 sm:h-2 sm:w-2 ${isForceRelay ? 'bg-purple-600' : 'bg-emerald-500'}`}></span>
           </span>
-          <ShieldCheck className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-600" />
-          <span className="hidden sm:inline">WebRTC P2P & Relay</span>
-          <span className="sm:hidden font-mono font-bold">P2P</span>
-        </div>
+          <ShieldCheck className={`w-3 h-3 sm:w-3.5 sm:h-3.5 ${isForceRelay ? 'text-purple-600' : 'text-emerald-600'}`} />
+          <span className="hidden sm:inline">
+            {isForceRelay ? 'Ép Relay (Port 443)' : 'WebRTC P2P & Relay'}
+          </span>
+          <span className="sm:hidden font-mono font-bold">
+            {isForceRelay ? 'Relay 443' : 'P2P'}
+          </span>
+        </button>
 
         {/* Right: Quick Action Buttons */}
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
