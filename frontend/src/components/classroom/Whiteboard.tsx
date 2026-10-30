@@ -1,4 +1,4 @@
-﻿import React, { useRef, useState, useEffect, useCallback } from 'react';
+import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { 
   Pencil, Eraser, Trash2, Download, X, Undo2, 
   Palette, Minus, Circle 
@@ -26,60 +26,153 @@ export const Whiteboard: React.FC<WhiteboardProps> = ({ onClose, onDrawSignal, r
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const isDrawingRef = useRef(false);
   const lastPointRef = useRef<{ x: number; y: number } | null>(null);
+  const pendingPointsRef = useRef<Array<{ x: number; y: number }>>([]);
+  const flushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const processedIdsRef = useRef<Set<string>>(new Set());
 
   const [tool, setTool] = useState<'pen' | 'eraser'>('pen');
   const [color, setColor] = useState('#1e293b');
   const [lineWidth, setLineWidth] = useState(4);
 
-  // Resize canvas to match display size
+  // Resize canvas to match display size while preserving existing drawing
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     const parent = canvas.parentElement;
-    if (parent) {
-      canvas.width = parent.clientWidth;
-      canvas.height = parent.clientHeight;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (!parent) return;
+
+    const initCanvas = () => {
+      const w = parent.clientWidth || 800;
+      const h = parent.clientHeight || 500;
+      if (canvas.width !== w || canvas.height !== h) {
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = canvas.width;
+        tempCanvas.height = canvas.height;
+        const tempCtx = tempCanvas.getContext('2d');
+        const hasExisting = canvas.width > 0 && canvas.height > 0;
+        if (hasExisting && tempCtx) {
+          tempCtx.drawImage(canvas, 0, 0);
+        }
+
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          if (hasExisting && tempCanvas.width > 0) {
+            ctx.drawImage(tempCanvas, 0, 0, canvas.width, canvas.height);
+          }
+        }
       }
-    }
+    };
+
+    initCanvas();
+    const observer = new ResizeObserver(() => initCanvas());
+    observer.observe(parent);
+    return () => observer.disconnect();
   }, []);
 
-  // Draw remote stroke
-  useEffect(() => {
-    if (!remoteDrawData || !canvasRef.current) return;
+  const renderRemoteEvent = useCallback((evt: any) => {
     const canvas = canvasRef.current;
+    if (!canvas || !evt) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    if (remoteDrawData.type === 'CLEAR') {
+    if (evt.type === 'CLEAR') {
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       return;
     }
 
-    if (remoteDrawData.type === 'STROKE') {
-      const { x0, y0, x1, y1, strokeColor, strokeWidth } = remoteDrawData;
+    if (evt.type === 'PATH' && Array.isArray(evt.points) && evt.points.length >= 2) {
+      const { points, strokeColor, strokeWidth } = evt;
+      ctx.save();
+      ctx.beginPath();
+      ctx.strokeStyle = strokeColor || '#1e293b';
+      ctx.lineWidth = strokeWidth || 4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      ctx.moveTo(points[0].x * canvas.width, points[0].y * canvas.height);
+      for (let i = 1; i < points.length; i++) {
+        const prev = points[i - 1];
+        const curr = points[i];
+        const midX = ((prev.x + curr.x) / 2) * canvas.width;
+        const midY = ((prev.y + curr.y) / 2) * canvas.height;
+        ctx.quadraticCurveTo(prev.x * canvas.width, prev.y * canvas.height, midX, midY);
+      }
+      const last = points[points.length - 1];
+      ctx.lineTo(last.x * canvas.width, last.y * canvas.height);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    if (evt.type === 'STROKE') {
+      const { x0, y0, x1, y1, strokeColor, strokeWidth } = evt;
+      ctx.save();
       ctx.beginPath();
       ctx.moveTo(x0 * canvas.width, y0 * canvas.height);
       ctx.lineTo(x1 * canvas.width, y1 * canvas.height);
-      ctx.strokeStyle = strokeColor;
-      ctx.lineWidth = strokeWidth;
+      ctx.strokeStyle = strokeColor || '#1e293b';
+      ctx.lineWidth = strokeWidth || 4;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.stroke();
+      ctx.restore();
     }
-  }, [remoteDrawData]);
+  }, []);
 
-  const drawLine = (x0: number, y0: number, x1: number, y1: number, strokeColor: string, strokeWidth: number, emit = true) => {
+  // Process all queued remote strokes without dropping intermediate segments
+  useEffect(() => {
+    if (!remoteDrawData || !canvasRef.current) return;
+    const events = Array.isArray(remoteDrawData) ? remoteDrawData : [remoteDrawData];
+    for (const evt of events) {
+      if (!evt) continue;
+      const id = evt._wid;
+      if (id) {
+        if (processedIdsRef.current.has(id)) continue;
+        processedIdsRef.current.add(id);
+        if (processedIdsRef.current.size > 1000) {
+          const first = processedIdsRef.current.values().next().value;
+          if (first) processedIdsRef.current.delete(first);
+        }
+      }
+      renderRemoteEvent(evt);
+    }
+  }, [remoteDrawData, renderRemoteEvent]);
+
+  const flushPendingPoints = useCallback((strokeColor: string, strokeWidth: number, keepLast = true) => {
+    const canvas = canvasRef.current;
+    if (!canvas || !onDrawSignal) return;
+    const pts = pendingPointsRef.current;
+    if (pts.length < 2) return;
+
+    const normalized = pts.map(p => ({
+      x: Number((p.x / canvas.width).toFixed(4)),
+      y: Number((p.y / canvas.height).toFixed(4))
+    }));
+
+    onDrawSignal({
+      type: 'PATH',
+      points: normalized,
+      strokeColor,
+      strokeWidth
+    });
+
+    // Keep the last point as the start of the next batch so connected paths never have gaps
+    pendingPointsRef.current = keepLast ? [pts[pts.length - 1]] : [];
+  }, [onDrawSignal]);
+
+  const drawSegmentLocal = (x0: number, y0: number, x1: number, y1: number, strokeColor: string, strokeWidth: number) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    ctx.save();
     ctx.beginPath();
     ctx.moveTo(x0, y0);
     ctx.lineTo(x1, y1);
@@ -88,49 +181,82 @@ export const Whiteboard: React.FC<WhiteboardProps> = ({ onClose, onDrawSignal, r
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.stroke();
-
-    if (emit && onDrawSignal) {
-      onDrawSignal({
-        type: 'STROKE',
-        x0: x0 / canvas.width,
-        y0: y0 / canvas.height,
-        x1: x1 / canvas.width,
-        y1: y1 / canvas.height,
-        strokeColor,
-        strokeWidth
-      });
-    }
+    ctx.restore();
   };
 
-  const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
+  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {}
     const rect = canvas.getBoundingClientRect();
+    const pt = {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top
+    };
     isDrawingRef.current = true;
-    lastPointRef.current = {
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top
-    };
-  };
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (!isDrawingRef.current || !lastPointRef.current || !canvasRef.current) return;
-    const rect = canvasRef.current.getBoundingClientRect();
-    const currentPoint = {
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top
-    };
+    lastPointRef.current = pt;
+    pendingPointsRef.current = [pt, { x: pt.x + 0.1, y: pt.y + 0.1 }];
 
     const strokeColor = tool === 'eraser' ? '#ffffff' : color;
     const strokeWidth = tool === 'eraser' ? lineWidth * 3 : lineWidth;
-
-    drawLine(lastPointRef.current.x, lastPointRef.current.y, currentPoint.x, currentPoint.y, strokeColor, strokeWidth);
-    lastPointRef.current = currentPoint;
+    drawSegmentLocal(pt.x, pt.y, pt.x + 0.1, pt.y + 0.1, strokeColor, strokeWidth);
   };
 
-  const handleMouseUp = () => {
+  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!isDrawingRef.current || !lastPointRef.current || !canvasRef.current) return;
+    const canvas = canvasRef.current;
+    const rect = canvas.getBoundingClientRect();
+    const strokeColor = tool === 'eraser' ? '#ffffff' : color;
+    const strokeWidth = tool === 'eraser' ? lineWidth * 3 : lineWidth;
+
+    const nativeEvt = e.nativeEvent as PointerEvent;
+    const coalesced = typeof nativeEvt.getCoalescedEvents === 'function'
+      ? nativeEvt.getCoalescedEvents()
+      : [nativeEvt];
+
+    const eventsToProcess = coalesced.length > 0 ? coalesced : [nativeEvt];
+
+    for (const ev of eventsToProcess) {
+      const currentPoint = {
+        x: ev.clientX - rect.left,
+        y: ev.clientY - rect.top
+      };
+      drawSegmentLocal(
+        lastPointRef.current.x,
+        lastPointRef.current.y,
+        currentPoint.x,
+        currentPoint.y,
+        strokeColor,
+        strokeWidth
+      );
+      lastPointRef.current = currentPoint;
+      pendingPointsRef.current.push(currentPoint);
+    }
+
+    if (!flushTimerRef.current) {
+      flushTimerRef.current = setTimeout(() => {
+        flushTimerRef.current = null;
+        flushPendingPoints(strokeColor, strokeWidth, true);
+      }, 28);
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!isDrawingRef.current) return;
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {}
     isDrawingRef.current = false;
     lastPointRef.current = null;
+    if (flushTimerRef.current) {
+      clearTimeout(flushTimerRef.current);
+      flushTimerRef.current = null;
+    }
+    const strokeColor = tool === 'eraser' ? '#ffffff' : color;
+    const strokeWidth = tool === 'eraser' ? lineWidth * 3 : lineWidth;
+    flushPendingPoints(strokeColor, strokeWidth, false);
   };
 
   const handleClear = () => {
@@ -247,14 +373,14 @@ export const Whiteboard: React.FC<WhiteboardProps> = ({ onClose, onDrawSignal, r
       </div>
 
       {/* Canvas Area */}
-      <div className="flex-1 relative w-full h-full bg-white cursor-crosshair">
+      <div className="flex-1 relative w-full h-full bg-white cursor-crosshair touch-none">
         <canvas
           ref={canvasRef}
-          onMouseDown={handleMouseDown}
-          onMouseMove={handleMouseMove}
-          onMouseUp={handleMouseUp}
-          onMouseLeave={handleMouseUp}
-          className="absolute inset-0 w-full h-full"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          className="absolute inset-0 w-full h-full touch-none"
         />
       </div>
     </div>

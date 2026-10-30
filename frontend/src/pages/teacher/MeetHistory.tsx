@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   Calendar, Clock, Users, MessageSquare, Video, FileText, 
   CheckCircle2, AlertCircle, Play, ChevronRight, Search, 
-  Filter, Edit3, Save, X, BookOpen, ExternalLink, ShieldCheck 
+  Filter, Edit3, Save, X, BookOpen, ExternalLink, ShieldCheck,
+  FolderOpen, Download
 } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -10,6 +11,8 @@ import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
 import { meetSessionApi, MeetSession } from '../../api/meetSessionApi';
 import { recordingApi } from '../../api/recordingApi';
+import { getLocalRecording, saveLocalRecording } from '../../utils/recordingStorage';
+import axiosInstance from '../../api/axiosConfig';
 import { classApi } from '../../api/classApi';
 import { Classroom } from '../../types';
 import { toast } from '../../store/toastStore';
@@ -29,6 +32,17 @@ export const MeetHistory: React.FC = () => {
   const [editedNotes, setEditedNotes] = useState('');
   const [isSavingNotes, setIsSavingNotes] = useState(false);
   const [notesSuccess, setNotesSuccess] = useState(false);
+  const [resolvedVideoUrl, setResolvedVideoUrl] = useState<string>('');
+  const [videoLoadError, setVideoLoadError] = useState(false);
+  const localVideoInputRef = useRef<HTMLInputElement | null>(null);
+  const videoObjectUrlRef = useRef<string | null>(null);
+
+  const cleanupVideoObjectUrl = () => {
+    if (videoObjectUrlRef.current) {
+      URL.revokeObjectURL(videoObjectUrlRef.current);
+      videoObjectUrlRef.current = null;
+    }
+  };
 
   useEffect(() => {
     loadClasses();
@@ -69,6 +83,48 @@ export const MeetHistory: React.FC = () => {
     loadSessions(classId);
   };
 
+  const resolveSessionVideo = async (detail: MeetSession) => {
+    cleanupVideoObjectUrl();
+    setVideoLoadError(false);
+    setResolvedVideoUrl('');
+
+    // 1. Check IndexedDB by recordingId or room-${roomId}
+    try {
+      let cachedBlob = detail.recordingId ? await getLocalRecording(detail.recordingId) : null;
+      if ((!cachedBlob || cachedBlob.size === 0) && detail.roomId) {
+        cachedBlob = await getLocalRecording(`room-${detail.roomId}`);
+      }
+      if (cachedBlob && cachedBlob.size > 0) {
+        const objUrl = URL.createObjectURL(cachedBlob);
+        videoObjectUrlRef.current = objUrl;
+        setResolvedVideoUrl(objUrl);
+        return;
+      }
+    } catch {}
+
+    // 2. Fetch blob from server API if recordingId is available
+    if (detail.recordingId) {
+      try {
+        const res = await axiosInstance.get(`/recordings/stream/${detail.recordingId}`, {
+          responseType: 'blob',
+          timeout: 60000
+        });
+        if (res.data && res.data.size > 0) {
+          const contentType = String(res.headers?.['content-type'] || 'video/webm');
+          const blob = new Blob([res.data], { type: contentType });
+          const objUrl = URL.createObjectURL(blob);
+          videoObjectUrlRef.current = objUrl;
+          setResolvedVideoUrl(objUrl);
+          saveLocalRecording(detail.recordingId, blob, detail.title).catch(() => {});
+          return;
+        }
+      } catch {}
+
+      const streamUrl = recordingApi.getRecordingStreamUrl(detail.recordingId, detail.recordingStreamUrl);
+      setResolvedVideoUrl(streamUrl);
+    }
+  };
+
   const handleOpenDetail = async (sessionId: number) => {
     setSelectedSessionId(sessionId);
     setIsLoadingDetail(true);
@@ -78,11 +134,29 @@ export const MeetHistory: React.FC = () => {
       const detail = await meetSessionApi.getSessionDetail(sessionId);
       setSessionDetail(detail);
       setEditedNotes(detail.notes || '');
+      resolveSessionVideo(detail);
     } catch (err) {
       console.error('Failed to load session detail', err);
     } finally {
       setIsLoadingDetail(false);
     }
+  };
+
+  const handleLocalVideoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !sessionDetail) return;
+    cleanupVideoObjectUrl();
+    const objUrl = URL.createObjectURL(file);
+    videoObjectUrlRef.current = objUrl;
+    setResolvedVideoUrl(objUrl);
+    setVideoLoadError(false);
+    if (sessionDetail.roomId) {
+      saveLocalRecording(`room-${sessionDetail.roomId}`, file, sessionDetail.title).catch(() => {});
+    }
+    if (sessionDetail.recordingId) {
+      saveLocalRecording(sessionDetail.recordingId, file, sessionDetail.title).catch(() => {});
+    }
+    toast.success(`Đã mở video: ${file.name}`);
   };
 
   const handleSaveNotes = async () => {
@@ -341,19 +415,17 @@ export const MeetHistory: React.FC = () => {
                   <span>Ghi chú của bạn</span>
                 </button>
 
-                {sessionDetail.recordingId && (
-                  <button
-                    onClick={() => setDetailTab('recording')}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors shrink-0 ${
-                      detailTab === 'recording'
-                        ? 'bg-indigo-600 text-white shadow-sm'
-                        : 'text-slate-600 hover:bg-slate-100'
-                    }`}
-                  >
-                    <Play className="w-3.5 h-3.5" />
-                    <span>Xem lại video</span>
-                  </button>
-                )}
+                <button
+                  onClick={() => setDetailTab('recording')}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors shrink-0 ${
+                    detailTab === 'recording'
+                      ? 'bg-indigo-600 text-white shadow-sm'
+                      : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  <Play className="w-3.5 h-3.5" />
+                  <span>Xem lại video</span>
+                </button>
               </div>
 
               {/* TAB 1: ATTENDANCE LIST */}
@@ -472,18 +544,68 @@ export const MeetHistory: React.FC = () => {
               )}
 
               {/* TAB 4: VIDEO PLAYBACK */}
-              {detailTab === 'recording' && sessionDetail.recordingId && (
+              {detailTab === 'recording' && (
                 <div className="space-y-3">
-                  <div className="aspect-video bg-black rounded-2xl overflow-hidden shadow-md">
-                    <video
-                      controls
-                      autoPlay
-                      playsInline
-                      crossOrigin="anonymous"
-                      className="w-full h-full"
-                      src={recordingApi.getRecordingStreamUrl(sessionDetail.recordingId, sessionDetail.recordingStreamUrl)}
-                    />
-                  </div>
+                  <input
+                    ref={localVideoInputRef}
+                    type="file"
+                    accept="video/webm,video/mp4,video/*"
+                    className="hidden"
+                    onChange={handleLocalVideoFileChange}
+                  />
+                  {resolvedVideoUrl && !videoLoadError ? (
+                    <div className="space-y-2">
+                      <div className="aspect-video bg-black rounded-2xl overflow-hidden shadow-md">
+                        <video
+                          key={resolvedVideoUrl}
+                          controls
+                          autoPlay
+                          playsInline
+                          preload="auto"
+                          className="w-full h-full object-contain"
+                          src={resolvedVideoUrl}
+                          onError={() => setVideoLoadError(true)}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between pt-1">
+                        <Button
+                          variant="outline"
+                          onClick={() => localVideoInputRef.current?.click()}
+                          className="text-xs gap-1.5 rounded-xl"
+                        >
+                          <FolderOpen className="w-3.5 h-3.5" />
+                          <span>Chọn tệp video từ máy</span>
+                        </Button>
+                        {sessionDetail.recordingId && (
+                          <a
+                            href={recordingApi.getRecordingDownloadUrl(sessionDetail.recordingId)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                            <span>Tải video về máy</span>
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 space-y-3">
+                      <Video className="w-10 h-10 text-slate-400 mx-auto" />
+                      <p className="text-xs text-slate-600 font-medium">
+                        {videoLoadError
+                          ? 'Không thể tải luồng phát trực tiếp từ máy chủ đám mây (tệp có thể đã bị dọn dẹp khi máy chủ khởi động lại).'
+                          : 'Chưa tìm thấy bản ghi trực tuyến cho phiên học này.'}
+                      </p>
+                      <Button
+                        onClick={() => localVideoInputRef.current?.click()}
+                        className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs gap-1.5 rounded-xl mx-auto"
+                      >
+                        <FolderOpen className="w-4 h-4" />
+                        <span>Mở tệp bản ghi từ máy tính để xem</span>
+                      </Button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

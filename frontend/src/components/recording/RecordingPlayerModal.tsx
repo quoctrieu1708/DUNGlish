@@ -8,6 +8,7 @@ import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { Recording, recordingApi } from '../../api/recordingApi';
 import { getLocalRecording, saveLocalRecording, deleteLocalRecording } from '../../utils/recordingStorage';
+import axiosInstance from '../../api/axiosConfig';
 import { useAuthStore } from '../../store/authStore';
 import { useConfirmStore } from '../../store/confirmStore';
 import { toast } from '../../store/toastStore';
@@ -67,37 +68,65 @@ export const RecordingPlayerModal: React.FC<RecordingPlayerModalProps> = ({
     setHasError(false);
     setSelectedLocalFile(null);
 
-    // 1. Check local IndexedDB first
-    getLocalRecording(recording.id).then((cachedBlob) => {
-      if (!isMounted) return;
+    // 1. Check local IndexedDB first (by recording.id or room-${roomId})
+    const resolveVideoSource = async () => {
+      try {
+        let cachedBlob = await getLocalRecording(recording.id);
+        if ((!cachedBlob || cachedBlob.size === 0) && recording.roomId) {
+          cachedBlob = await getLocalRecording(`room-${recording.roomId}`);
+        }
+        if (!isMounted) return;
 
-      if (cachedBlob && cachedBlob.size > 0) {
-        cleanupObjectUrl();
-        const objUrl = URL.createObjectURL(cachedBlob);
-        objectUrlRef.current = objUrl;
-        setVideoSrc(objUrl);
-        setSourceType('indexeddb');
-        setIsLoading(false);
-      } else {
-        // 2. Fall back to server streaming
-        cleanupObjectUrl();
-        const serverUrl = recordingApi.getRecordingStreamUrl(recording.id, recording.streamUrl);
-        setVideoSrc(serverUrl);
-        setSourceType('server');
+        if (cachedBlob && cachedBlob.size > 0) {
+          cleanupObjectUrl();
+          const objUrl = URL.createObjectURL(cachedBlob);
+          objectUrlRef.current = objUrl;
+          setVideoSrc(objUrl);
+          setSourceType('indexeddb');
+          setIsLoading(false);
+          return;
+        }
+      } catch (e) {
+        // ignore IndexedDB error
       }
-    }).catch(() => {
+
+      // 2. Fetch blob from server API (handles auth & avoids range/CORS issues)
+      try {
+        const res = await axiosInstance.get(`/recordings/stream/${recording.id}`, {
+          responseType: 'blob',
+          timeout: 60000
+        });
+        if (!isMounted) return;
+        if (res.data && res.data.size > 0) {
+          const contentType = String(res.headers?.['content-type'] || 'video/webm');
+          const videoBlob = new Blob([res.data], { type: contentType });
+          cleanupObjectUrl();
+          const objUrl = URL.createObjectURL(videoBlob);
+          objectUrlRef.current = objUrl;
+          setVideoSrc(objUrl);
+          setSourceType('server');
+          setIsLoading(false);
+          saveLocalRecording(recording.id, videoBlob, recording.title).catch(() => {});
+          return;
+        }
+      } catch (err) {
+        // Fallback to direct stream URL if blob fetch fails
+      }
+
       if (!isMounted) return;
       cleanupObjectUrl();
       const serverUrl = recordingApi.getRecordingStreamUrl(recording.id, recording.streamUrl);
       setVideoSrc(serverUrl);
       setSourceType('server');
-    });
+    };
+
+    resolveVideoSource();
 
     return () => {
       isMounted = false;
       cleanupObjectUrl();
     };
-  }, [recording?.id, isOpen]);
+  }, [recording?.id, recording?.roomId, isOpen]);
 
   if (!recording) return null;
 
@@ -106,10 +135,13 @@ export const RecordingPlayerModal: React.FC<RecordingPlayerModalProps> = ({
 
   // Video error handler
   const handleVideoError = async () => {
-    // If server failed, try IndexedDB once more as last resort
+    // If server failed, try IndexedDB by id or roomId as last resort
     if (sourceType === 'server') {
       try {
-        const cachedBlob = await getLocalRecording(recording.id);
+        let cachedBlob = await getLocalRecording(recording.id);
+        if ((!cachedBlob || cachedBlob.size === 0) && recording.roomId) {
+          cachedBlob = await getLocalRecording(`room-${recording.roomId}`);
+        }
         if (cachedBlob && cachedBlob.size > 0) {
           cleanupObjectUrl();
           const objUrl = URL.createObjectURL(cachedBlob);
@@ -250,17 +282,12 @@ export const RecordingPlayerModal: React.FC<RecordingPlayerModalProps> = ({
                 autoPlay
                 preload="auto"
                 playsInline
-                crossOrigin={sourceType === 'server' ? 'anonymous' : undefined}
                 className="w-full h-full object-contain"
                 onLoadedData={() => setIsLoading(false)}
                 onCanPlay={() => setIsLoading(false)}
                 onPlaying={() => setIsLoading(false)}
                 onError={handleVideoError}
-              >
-                <source src={videoSrc} type="video/webm" />
-                <source src={videoSrc} type="video/mp4" />
-                Trình duyệt của bạn không hỗ trợ phát video WebM/MP4.
-              </video>
+              />
 
               {/* Source Badge */}
               <div className="absolute top-3 left-3 z-10 pointer-events-none">

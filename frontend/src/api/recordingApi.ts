@@ -3,6 +3,7 @@ import { PageResponse } from '../types';
 
 export interface Recording {
   id: number;
+  roomId?: string;
   scheduleId?: number;
   classroomId?: number;
   classroomName?: string;

@@ -8,6 +8,7 @@ export interface PeerInfo {
   role?: string;
   isMicOn?: boolean;
   isCamOn?: boolean;
+  isScreenSharing?: boolean;
   isHandRaised?: boolean;
   stream?: MediaStream;
   connectionState?: RTCIceConnectionState;
@@ -87,24 +88,25 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [screenStream, setScreenStream] = useState<MediaStream | null>(null);
   const [peers, setPeers] = useState<Record<string, MediaStream>>({});
+  const [remoteScreenStreams, setRemoteScreenStreams] = useState<Record<string, MediaStream>>({});
   const [peerDetails, setPeerDetails] = useState<Record<string, PeerInfo>>({});
   
   const [isMicOn, setIsMicOn] = useState(true);
   const [isCamOn, setIsCamOn] = useState(true);
   const [isScreenSharing, setIsScreenSharing] = useState(false);
   const [isHandRaised, setIsHandRaised] = useState(false);
-  const [remoteWhiteboardData, setRemoteWhiteboardData] = useState<any>(null);
+  const [remoteWhiteboardData, setRemoteWhiteboardData] = useState<any[]>([]);
   const [isMediaReady, setIsMediaReady] = useState(false);
 
-  // Method 2: Force Relay Mode (enabled by default to bypass firewalls blocking direct UDP/P2P streams)
+  // Auto HD WebRTC P2P first, with automatic Method 2 Relay fallback if P2P is blocked
   const [isForceRelay, setIsForceRelay] = useState<boolean>(() => {
-    const saved = localStorage.getItem('webrtc_force_relay');
-    return saved !== null ? saved === 'true' : true;
+    const saved = localStorage.getItem('webrtc_force_relay_v2');
+    return saved === 'true';
   });
   const isForceRelayRef = useRef<boolean>(isForceRelay);
   useEffect(() => {
     isForceRelayRef.current = isForceRelay;
-    localStorage.setItem('webrtc_force_relay', String(isForceRelay));
+    localStorage.setItem('webrtc_force_relay_v2', String(isForceRelay));
   }, [isForceRelay]);
 
   // Device IDs & Audio Mode state
@@ -120,6 +122,8 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
   const hasAnnouncedJoinRef = useRef(false);
   const forcedRelayPeers = useRef<Set<string>>(new Set());
   const nativeVideoPeersRef = useRef<Set<string>>(new Set());
+  const nativeStreamsRef = useRef<Record<string, MediaStream>>({});
+  const peerLastSeenRef = useRef<Record<string, number>>({});
   const peerDetailsRef = useRef<Record<string, PeerInfo>>({});
   useEffect(() => {
     peerDetailsRef.current = peerDetails;
@@ -127,13 +131,32 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
 
   // WSS Port 443 Media Relay refs (Method 2 firewall bypass)
   const relayPeersRef = useRef<Record<string, RelayPeerMedia>>({});
+  const relayScreensRef = useRef<Record<string, RelayPeerMedia>>({});
   const receiverAudioCtxRef = useRef<AudioContext | null>(null);
   const nextAudioTimeRef = useRef<Record<string, number>>({});
 
-  // Generate unique client sessionId per tab/device to allow same-account multi-device testing
-  const sessionIdRef = useRef<string>(
-    `${userId || 'guest'}_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 7)}`
-  );
+  // Persist client sessionId per tab (sessionStorage) so reloading (F5) reuses the exact same sessionId
+  const sessionIdRef = useRef<string>('');
+  const previousSessionIdRef = useRef<string | null>(null);
+  if (!sessionIdRef.current) {
+    const storageKey = `etm_rtc_sid_${roomId || 'default'}_${userId || 'guest'}`;
+    const lastStorageKey = `etm_rtc_last_sid_${roomId || 'default'}_${userId || 'guest'}`;
+    let existingSid = '';
+    try {
+      existingSid = sessionStorage.getItem(storageKey) || '';
+      previousSessionIdRef.current = localStorage.getItem(lastStorageKey);
+    } catch {}
+    if (!existingSid) {
+      existingSid = `${userId || 'guest'}_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 7)}`;
+      try {
+        sessionStorage.setItem(storageKey, existingSid);
+      } catch {}
+    }
+    try {
+      localStorage.setItem(lastStorageKey, existingSid);
+    } catch {}
+    sessionIdRef.current = existingSid;
+  }
   const mySessionId = sessionIdRef.current;
 
   // Track connection states per peer
@@ -142,17 +165,73 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
   // Helper to safely check if a signal originated from this client instance
   const isMe = useCallback((id: any) => String(id) === mySessionId, [mySessionId]);
 
-  // Ensure a WSS Relay MediaStream exists for a remote peer when direct P2P is blocked
+  // Ensure a high-clarity 640x360 WSS Relay MediaStream exists for a remote peer when direct P2P is blocked
   const ensureRelayPeerMedia = useCallback((peerId: string): RelayPeerMedia => {
     let media = relayPeersRef.current[peerId];
     if (!media) {
       const canvas = document.createElement('canvas');
-      canvas.width = 320;
-      canvas.height = 180;
+      canvas.width = 640;
+      canvas.height = 360;
       const ctx = canvas.getContext('2d');
       if (ctx) {
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
         ctx.fillStyle = '#0f172a';
-        ctx.fillRect(0, 0, 320, 180);
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+      const stream: MediaStream = typeof canvas.captureStream === 'function'
+        ? canvas.captureStream(20)
+        : typeof (canvas as any).mozCaptureStream === 'function'
+          ? (canvas as any).mozCaptureStream(20)
+          : new MediaStream();
+      const img = new Image();
+      media = {
+        canvas,
+        ctx,
+        stream,
+        img,
+        lastFrameAt: Date.now()
+      };
+      img.onload = () => {
+        if (media.ctx) {
+          if (img.naturalWidth > 0 && img.naturalHeight > 0 && (media.canvas.width !== img.naturalWidth || media.canvas.height !== img.naturalHeight)) {
+            media.canvas.width = img.naturalWidth;
+            media.canvas.height = img.naturalHeight;
+            media.ctx.imageSmoothingEnabled = true;
+            media.ctx.imageSmoothingQuality = 'high';
+          }
+          media.ctx.drawImage(img, 0, 0, media.canvas.width, media.canvas.height);
+        }
+        // Only attach relay stream if native HD P2P video isn't actively connected or Force Relay is enabled
+        if (isForceRelayRef.current || !nativeVideoPeersRef.current.has(peerId)) {
+          setPeers(prev => {
+            if (prev[peerId] === media.stream) return prev;
+            return { ...prev, [peerId]: media.stream };
+          });
+          setPeerConnectionStates(prev => {
+            if (prev[peerId] === 'connected') return prev;
+            return { ...prev, [peerId]: 'connected' };
+          });
+        }
+      };
+      relayPeersRef.current[peerId] = media;
+    }
+    return media;
+  }, []);
+
+  // Ensure a high-resolution 960x540 WSS Relay MediaStream exists for remote screen sharing
+  const ensureRelayScreenMedia = useCallback((peerId: string): RelayPeerMedia => {
+    let media = relayScreensRef.current[peerId];
+    if (!media) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 960;
+      canvas.height = 540;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
       const stream: MediaStream = typeof canvas.captureStream === 'function'
         ? canvas.captureStream(15)
@@ -169,21 +248,20 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
       };
       img.onload = () => {
         if (media.ctx) {
-          media.ctx.drawImage(img, 0, 0, 320, 180);
+          if (img.naturalWidth > 0 && img.naturalHeight > 0 && (media.canvas.width !== img.naturalWidth || media.canvas.height !== img.naturalHeight)) {
+            media.canvas.width = img.naturalWidth;
+            media.canvas.height = img.naturalHeight;
+            media.ctx.imageSmoothingEnabled = true;
+            media.ctx.imageSmoothingQuality = 'high';
+          }
+          media.ctx.drawImage(img, 0, 0, media.canvas.width, media.canvas.height);
         }
-        // If native P2P video isn't actively delivering live frames, attach relay stream
-        if (!nativeVideoPeersRef.current.has(peerId)) {
-          setPeers(prev => {
-            if (prev[peerId] === media.stream) return prev;
-            return { ...prev, [peerId]: media.stream };
-          });
-          setPeerConnectionStates(prev => {
-            if (prev[peerId] === 'connected') return prev;
-            return { ...prev, [peerId]: 'connected' };
-          });
-        }
+        setRemoteScreenStreams(prev => {
+          if (prev[peerId] === media.stream) return prev;
+          return { ...prev, [peerId]: media.stream };
+        });
       };
-      relayPeersRef.current[peerId] = media;
+      relayScreensRef.current[peerId] = media;
     }
     return media;
   }, []);
@@ -198,6 +276,22 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     // Filter messages intended for specific peer
     if (targetId && !isMe(targetId)) return;
 
+    peerLastSeenRef.current[senderId] = Date.now();
+
+    // Evict any stale ghost session from the same user on reload
+    const incomingUserId = msg.userId ? String(msg.userId) : null;
+    if (msg.previousSenderId && msg.previousSenderId !== senderId && peerDetailsRef.current[msg.previousSenderId]) {
+      handlePeerLeave(String(msg.previousSenderId));
+    }
+    if ((msg.type === 'JOIN' || msg.type === 'INFO') && incomingUserId) {
+      Object.entries(peerDetailsRef.current).forEach(([existingPeerId, info]) => {
+        if (existingPeerId !== senderId && info.userId === incomingUserId) {
+          // If the same user joined/reloaded, clean up their previous sessionId
+          handlePeerLeave(existingPeerId);
+        }
+      });
+    }
+
     switch (msg.type) {
       case 'JOIN': {
         // Register peer details
@@ -209,8 +303,9 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
               userId: String(msg.userId || senderId),
               name: msg.senderName,
               role: msg.senderRole,
-              isMicOn: true,
-              isCamOn: true,
+              isMicOn: msg.isMicOn ?? true,
+              isCamOn: msg.isCamOn ?? true,
+              isScreenSharing: msg.isScreenSharing ?? false,
               isHandRaised: false
             }
           }));
@@ -226,6 +321,7 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
           senderRole: userRole,
           isMicOn,
           isCamOn,
+          isScreenSharing,
           isHandRaised
         });
 
@@ -245,6 +341,7 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
       }
 
       case 'INFO': {
+        const nextScreenSharing = msg.isScreenSharing ?? peerDetailsRef.current[senderId]?.isScreenSharing ?? false;
         setPeerDetails(prev => ({
           ...prev,
           [senderId]: {
@@ -254,9 +351,19 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
             role: msg.senderRole || prev[senderId]?.role,
             isMicOn: msg.isMicOn ?? prev[senderId]?.isMicOn ?? true,
             isCamOn: msg.isCamOn ?? prev[senderId]?.isCamOn ?? true,
+            isScreenSharing: nextScreenSharing,
             isHandRaised: msg.isHandRaised ?? prev[senderId]?.isHandRaised ?? false
           }
         }));
+
+        if (!nextScreenSharing) {
+          setRemoteScreenStreams(prev => {
+            if (!prev[senderId]) return prev;
+            const copy = { ...prev };
+            delete copy[senderId];
+            return copy;
+          });
+        }
 
         if (isForceRelayRef.current && !nativeVideoPeersRef.current.has(senderId)) {
           const relayMedia = ensureRelayPeerMedia(senderId);
@@ -341,14 +448,26 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
               ...prev[senderId],
               ...(msg.isMicOn !== undefined && { isMicOn: msg.isMicOn }),
               ...(msg.isCamOn !== undefined && { isCamOn: msg.isCamOn }),
+              ...(msg.isScreenSharing !== undefined && { isScreenSharing: msg.isScreenSharing }),
             }
           };
         });
+        if (msg.isScreenSharing === false) {
+          setRemoteScreenStreams(prev => {
+            if (!prev[senderId]) return prev;
+            const copy = { ...prev };
+            delete copy[senderId];
+            return copy;
+          });
+        }
         break;
       }
 
       case 'WHITEBOARD': {
-        setRemoteWhiteboardData(msg.data);
+        if (msg.data) {
+          const item = { ...msg.data, _wid: `${Date.now()}_${Math.random().toString(36).substring(2, 8)}` };
+          setRemoteWhiteboardData(prev => [...prev.slice(-400), item]);
+        }
         break;
       }
 
@@ -361,8 +480,24 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
         break;
       }
 
+      case 'RELAY_SCREEN': {
+        if (msg.frame && typeof msg.frame === 'string') {
+          const screenMedia = ensureRelayScreenMedia(senderId);
+          screenMedia.lastFrameAt = Date.now();
+          screenMedia.img.src = msg.frame;
+          setPeerDetails(prev => {
+            if (!prev[senderId] || prev[senderId].isScreenSharing) return prev;
+            return {
+              ...prev,
+              [senderId]: { ...prev[senderId], isScreenSharing: true }
+            };
+          });
+        }
+        break;
+      }
+
       case 'RELAY_AUDIO': {
-        if (msg.pcm && typeof msg.pcm === 'string' && !nativeVideoPeersRef.current.has(senderId)) {
+        if (msg.pcm && typeof msg.pcm === 'string' && (isForceRelayRef.current || !nativeVideoPeersRef.current.has(senderId))) {
           try {
             const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
             if (!AudioCtx) break;
@@ -409,7 +544,7 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
       default:
         break;
     }
-  }, [roomId, userId, userName, userRole, isMicOn, isCamOn, isHandRaised, isMe, mySessionId, ensureRelayPeerMedia]);
+  }, [roomId, userId, userName, userRole, isMicOn, isCamOn, isScreenSharing, isHandRaised, isMe, mySessionId, ensureRelayPeerMedia, ensureRelayScreenMedia]);
 
   // Signaling via WebSocket with persistent connection
   const { isConnected, sendMessage } = useWebSocket(`/topic/room/${roomId}`, handleSignalMessage);
@@ -452,7 +587,13 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
       console.log(`[WebRTC] Peer ${peerId} ICE state: ${state}`);
 
       if (state === 'connected' || state === 'completed') {
-        nativeVideoPeersRef.current.add(peerId);
+        if (!isForceRelayRef.current) {
+          nativeVideoPeersRef.current.add(peerId);
+          const nativeStream = nativeStreamsRef.current[peerId];
+          if (nativeStream && nativeStream.getVideoTracks().length > 0) {
+            setPeers(prev => ({ ...prev, [peerId]: nativeStream }));
+          }
+        }
         setPeerConnectionStates(prev => ({ ...prev, [peerId]: 'connected' }));
         return;
       }
@@ -492,7 +633,13 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
       const state = pc.connectionState;
       console.log(`[WebRTC] Peer ${peerId} connection state: ${state}`);
       if (state === 'connected') {
-        nativeVideoPeersRef.current.add(peerId);
+        if (!isForceRelayRef.current) {
+          nativeVideoPeersRef.current.add(peerId);
+          const nativeStream = nativeStreamsRef.current[peerId];
+          if (nativeStream && nativeStream.getVideoTracks().length > 0) {
+            setPeers(prev => ({ ...prev, [peerId]: nativeStream }));
+          }
+        }
         setPeerConnectionStates(prev => ({ ...prev, [peerId]: 'connected' }));
       } else if (state === 'failed') {
         nativeVideoPeersRef.current.delete(peerId);
@@ -525,26 +672,47 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     pc.ontrack = (event) => {
       const incomingTrack = event.track;
       console.log(`[WebRTC] Peer ${peerId} ontrack: ${incomingTrack.kind} (${incomingTrack.id})`);
-      if (incomingTrack.kind === 'video') {
+
+      const existingNative = nativeStreamsRef.current[peerId];
+      // If peer already has a live primary video track and a second video track arrives, it's a screen share track
+      if (
+        incomingTrack.kind === 'video' &&
+        existingNative &&
+        existingNative.getVideoTracks().length > 0 &&
+        !existingNative.getVideoTracks().some(t => t.id === incomingTrack.id)
+      ) {
+        const screenMediaStream = new MediaStream([incomingTrack]);
+        setRemoteScreenStreams(prev => ({ ...prev, [peerId]: screenMediaStream }));
+        incomingTrack.onended = () => {
+          setRemoteScreenStreams(prev => {
+            const copy = { ...prev };
+            delete copy[peerId];
+            return copy;
+          });
+        };
+        return;
+      }
+
+      let updatedNative: MediaStream;
+      if (existingNative) {
+        if (!existingNative.getTracks().some(t => t.id === incomingTrack.id)) {
+          existingNative.addTrack(incomingTrack);
+        }
+        updatedNative = new MediaStream(existingNative.getTracks());
+      } else {
+        const raw = (event.streams && event.streams[0]) ? event.streams[0] : null;
+        updatedNative = raw ? new MediaStream(raw.getTracks()) : new MediaStream([incomingTrack]);
+      }
+      nativeStreamsRef.current[peerId] = updatedNative;
+
+      const isIceConnected = pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed' || pc.connectionState === 'connected';
+      if (incomingTrack.kind === 'video' && isIceConnected && !isForceRelayRef.current) {
         nativeVideoPeersRef.current.add(peerId);
       }
 
-      setPeers(prev => {
-        const existing = prev[peerId];
-        // If previous stream was the synthetic canvas relay stream, replace with native WebRTC stream
-        const isSyntheticRelay = existing && relayPeersRef.current[peerId]?.stream === existing;
-        let streamToSet: MediaStream;
-        if (existing && !isSyntheticRelay) {
-          if (!existing.getTracks().some(t => t.id === incomingTrack.id)) {
-            existing.addTrack(incomingTrack);
-          }
-          streamToSet = new MediaStream(existing.getTracks());
-        } else {
-          const raw = (event.streams && event.streams[0]) ? event.streams[0] : null;
-          streamToSet = raw ? new MediaStream(raw.getTracks()) : new MediaStream([incomingTrack]);
-        }
-        return { ...prev, [peerId]: streamToSet };
-      });
+      if (!isForceRelayRef.current) {
+        setPeers(prev => ({ ...prev, [peerId]: updatedNative }));
+      }
 
       incomingTrack.onended = () => {
         console.log(`[WebRTC] Peer ${peerId} track ended: ${incomingTrack.kind}`);
@@ -614,14 +782,14 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
       console.warn('[WebRTC] Transceivers verification:', e);
     }
 
-    // Set bandwidth/bitrate parameters on video senders to avoid network congestion
+    // Set HD bitrate parameters on video senders for sharp video quality
     try {
       pc.getSenders().forEach(sender => {
         if (sender.track && sender.track.kind === 'video') {
           const params = sender.getParameters();
           if (params.encodings && params.encodings.length > 0) {
-            params.encodings[0].maxBitrate = 1200000; // 1.2 Mbps
-            params.degradationPreference = 'maintain-framerate';
+            params.encodings[0].maxBitrate = 2500000; // 2.5 Mbps HD
+            params.degradationPreference = 'maintain-resolution';
             sender.setParameters(params).catch(() => {});
           }
         }
@@ -752,25 +920,42 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     }
     delete iceCandidateQueues.current[peerId];
     nativeVideoPeersRef.current.delete(peerId);
+    delete nativeStreamsRef.current[peerId];
+    delete peerLastSeenRef.current[peerId];
     if (relayPeersRef.current[peerId]) {
       try {
         relayPeersRef.current[peerId].stream.getTracks().forEach(t => t.stop());
       } catch {}
       delete relayPeersRef.current[peerId];
     }
+    if (relayScreensRef.current[peerId]) {
+      try {
+        relayScreensRef.current[peerId].stream.getTracks().forEach(t => t.stop());
+      } catch {}
+      delete relayScreensRef.current[peerId];
+    }
     delete nextAudioTimeRef.current[peerId];
 
     setPeers(prev => {
+      if (!prev[peerId]) return prev;
+      const copy = { ...prev };
+      delete copy[peerId];
+      return copy;
+    });
+    setRemoteScreenStreams(prev => {
+      if (!prev[peerId]) return prev;
       const copy = { ...prev };
       delete copy[peerId];
       return copy;
     });
     setPeerDetails(prev => {
+      if (!prev[peerId]) return prev;
       const copy = { ...prev };
       delete copy[peerId];
       return copy;
     });
     setPeerConnectionStates(prev => {
+      if (!prev[peerId]) return prev;
       const copy = { ...prev };
       delete copy[peerId];
       return copy;
@@ -1044,8 +1229,18 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
 
     initMedia();
 
+    const handleBeforeUnload = () => {
+      try {
+        sendMessage(`/app/room/${roomId}/signal`, { type: 'LEAVE', senderId: mySessionId, userId: userId });
+      } catch {}
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    window.addEventListener('pagehide', handleBeforeUnload);
+
     return () => {
       isCancelled = true;
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      window.removeEventListener('pagehide', handleBeforeUnload);
       activeStream?.getTracks().forEach(track => track.stop());
       screenStreamRef.current?.getTracks().forEach(track => track.stop());
       Object.values(peerConnections.current).forEach(pc => {
@@ -1067,14 +1262,18 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
       sendMessage(`/app/room/${roomId}/signal`, { 
         type: 'JOIN', 
         senderId: mySessionId,
+        previousSenderId: previousSessionIdRef.current,
         userId: userId,
         senderName: userName || 'Thành viên',
-        senderRole: userRole
+        senderRole: userRole,
+        isMicOn,
+        isCamOn,
+        isScreenSharing
       });
     }
-  }, [enabled, isConnected, isMediaReady, roomId, userId, userName, userRole, mySessionId, sendMessage]);
+  }, [enabled, isConnected, isMediaReady, roomId, userId, userName, userRole, isMicOn, isCamOn, isScreenSharing, mySessionId, sendMessage]);
 
-  // Periodic peer state sync & Auto-Relay Watchdog (Method 2 firewall bypass)
+  // Periodic peer state sync, ghost session pruning & Auto-Relay Watchdog (Method 2 firewall bypass)
   useEffect(() => {
     if (!enabled || !isConnected || !roomId || !userId) return;
 
@@ -1082,17 +1281,27 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
       sendMessage(`/app/room/${roomId}/signal`, {
         type: 'INFO',
         senderId: mySessionId,
+        previousSenderId: previousSessionIdRef.current,
         userId: userId,
         senderName: userName || 'Thành viên',
         senderRole: userRole,
         isMicOn,
         isCamOn,
+        isScreenSharing,
         isHandRaised
       });
 
-      // Ensure every discovered peer has an active stream (fallback to WSS Port 443 Relay if P2P is blocked)
+      const now = Date.now();
+      // Ensure every discovered peer has an active stream (or prune ghost peers that reloaded/disconnected >11s ago)
       Object.keys(peerDetailsRef.current).forEach(pId => {
-        if (!nativeVideoPeersRef.current.has(pId)) {
+        const lastSeen = peerLastSeenRef.current[pId] || now;
+        if (now - lastSeen > 11500) {
+          console.log(`[WebRTC] Pruning stale/reloaded peer session ${pId}`);
+          handlePeerLeave(pId);
+          return;
+        }
+
+        if (isForceRelayRef.current || !nativeVideoPeersRef.current.has(pId)) {
           const relayMedia = ensureRelayPeerMedia(pId);
           setPeers(prev => {
             if (prev[pId]) return prev;
@@ -1104,12 +1313,12 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
           });
         }
       });
-    }, 3500);
+    }, 3000);
 
     return () => clearInterval(interval);
-  }, [enabled, isConnected, roomId, userId, userName, userRole, isMicOn, isCamOn, isHandRaised, mySessionId, sendMessage, ensureRelayPeerMedia]);
+  }, [enabled, isConnected, roomId, userId, userName, userRole, isMicOn, isCamOn, isScreenSharing, isHandRaised, mySessionId, sendMessage, ensureRelayPeerMedia]);
 
-  // Method 2: WSS Port 443 Video Relay Sender (bypasses UDP/P2P network blocks)
+  // Method 2: High-Clarity 640x360 WSS Port 443 Camera Relay Sender (bypasses UDP/P2P network blocks)
   useEffect(() => {
     if (!enabled || !isConnected || !roomId) return;
 
@@ -1119,22 +1328,23 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     videoEl.autoplay = true;
 
     const canvas = document.createElement('canvas');
-    canvas.width = 320;
-    canvas.height = 180;
+    canvas.width = 640;
+    canvas.height = 360;
     const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+    }
 
     const interval = setInterval(() => {
       const remotePeerIds = Object.keys(peerDetailsRef.current);
       if (remotePeerIds.length === 0) return;
 
-      // Send relay frames if Force Relay (Method 2) is active OR any peer lacks native P2P video
+      // Send camera relay frames if Force Relay (Method 2) is active OR any peer lacks native P2P video
       const needsRelay = isForceRelayRef.current || remotePeerIds.some(id => !nativeVideoPeersRef.current.has(id));
       if (!needsRelay) return;
 
-      const activeStream = (isScreenSharing && screenStreamRef.current)
-        ? screenStreamRef.current
-        : (isCamOn ? localStreamRef.current : null);
-
+      const activeStream = isCamOn ? localStreamRef.current : null;
       if (!activeStream) return;
       const vTracks = activeStream.getVideoTracks();
       if (vTracks.length === 0 || !vTracks[0].enabled || vTracks[0].readyState !== 'live') return;
@@ -1146,8 +1356,8 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
 
       if (videoEl.readyState >= 2 && ctx) {
         try {
-          ctx.drawImage(videoEl, 0, 0, 320, 180);
-          const frameDataUrl = canvas.toDataURL('image/jpeg', 0.45);
+          ctx.drawImage(videoEl, 0, 0, 640, 360);
+          const frameDataUrl = canvas.toDataURL('image/jpeg', 0.72);
           sendMessage(`/app/room/${roomId}/signal`, {
             type: 'RELAY_VIDEO',
             senderId: mySessionId,
@@ -1164,7 +1374,57 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
       clearInterval(interval);
       videoEl.srcObject = null;
     };
-  }, [enabled, isConnected, roomId, userId, mySessionId, isCamOn, isScreenSharing, sendMessage]);
+  }, [enabled, isConnected, roomId, userId, mySessionId, isCamOn, sendMessage]);
+
+  // Method 2: High-Resolution 960x540 WSS Port 443 Screen Share Relay Sender
+  // Ensures remote peers always see BOTH the presenter's shared screen AND the presenter's camera frame!
+  useEffect(() => {
+    if (!enabled || !isConnected || !roomId || !isScreenSharing || !screenStream) return;
+
+    const screenVideoEl = document.createElement('video');
+    screenVideoEl.muted = true;
+    screenVideoEl.playsInline = true;
+    screenVideoEl.autoplay = true;
+    screenVideoEl.srcObject = screenStream;
+    screenVideoEl.play().catch(() => {});
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 960;
+    canvas.height = 540;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+    }
+
+    const interval = setInterval(() => {
+      const remotePeerIds = Object.keys(peerDetailsRef.current);
+      if (remotePeerIds.length === 0) return;
+
+      const vTracks = screenStream.getVideoTracks();
+      if (vTracks.length === 0 || vTracks[0].readyState !== 'live') return;
+
+      if (screenVideoEl.readyState >= 2 && ctx) {
+        try {
+          ctx.drawImage(screenVideoEl, 0, 0, 960, 540);
+          const frameDataUrl = canvas.toDataURL('image/jpeg', 0.76);
+          sendMessage(`/app/room/${roomId}/signal`, {
+            type: 'RELAY_SCREEN',
+            senderId: mySessionId,
+            userId: userId,
+            frame: frameDataUrl
+          });
+        } catch (err) {
+          // ignore screen frame capture error
+        }
+      }
+    }, 220);
+
+    return () => {
+      clearInterval(interval);
+      screenVideoEl.srcObject = null;
+    };
+  }, [enabled, isConnected, roomId, userId, mySessionId, isScreenSharing, screenStream, sendMessage]);
 
   // Method 2: WSS Port 443 Audio Relay Sender (bypasses UDP/P2P network blocks)
   useEffect(() => {
@@ -1417,6 +1677,17 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     isForceRelayRef.current = nextState;
     if (nextState) {
       await reconnectPeer();
+    } else {
+      // Restore native HD streams for any connected peers
+      Object.entries(peerConnections.current).forEach(([pId, pc]) => {
+        if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed' || pc.connectionState === 'connected') {
+          nativeVideoPeersRef.current.add(pId);
+          const nativeStream = nativeStreamsRef.current[pId];
+          if (nativeStream) {
+            setPeers(prev => ({ ...prev, [pId]: nativeStream }));
+          }
+        }
+      });
     }
   };
 
@@ -1428,6 +1699,13 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
       screenStreamRef.current = null;
       setScreenStream(null);
       setIsScreenSharing(false);
+
+      sendMessage(`/app/room/${roomId}/signal`, {
+        type: 'STATUS_CHANGE',
+        senderId: mySessionId,
+        userId: userId,
+        isScreenSharing: false
+      });
 
       for (const [pId, pc] of Object.entries(peerConnections.current)) {
         if (pc.signalingState === 'stable') {
@@ -1461,10 +1739,23 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
         return;
       }
       try {
-        const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+        const stream = await navigator.mediaDevices.getDisplayMedia({
+          video: {
+            width: { ideal: 1920, max: 1920 },
+            height: { ideal: 1080, max: 1080 },
+            frameRate: { ideal: 24, max: 30 }
+          }
+        });
         screenStreamRef.current = stream;
         setScreenStream(stream);
         setIsScreenSharing(true);
+
+        sendMessage(`/app/room/${roomId}/signal`, {
+          type: 'STATUS_CHANGE',
+          senderId: mySessionId,
+          userId: userId,
+          isScreenSharing: true
+        });
         
         stream.getVideoTracks()[0].onended = () => {
           stopScreenShare();
@@ -1500,6 +1791,7 @@ export const useWebRTC = (roomId: string, userId: string, userName?: string, use
     localStream,
     screenStream,
     peers,
+    remoteScreenStreams,
     peerDetails,
     peerConnectionStates,
     reconnectPeer,

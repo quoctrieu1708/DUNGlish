@@ -35,6 +35,7 @@ const OnlineClassroom = () => {
     localStream,
     screenStream,
     peers,
+    remoteScreenStreams,
     peerDetails,
     peerConnectionStates,
     reconnectPeer,
@@ -84,11 +85,31 @@ const OnlineClassroom = () => {
   const [pinnedPeerId, setPinnedPeerId] = useState<string | null>(null);
   const [unreadChatCount, setUnreadChatCount] = useState(0);
 
-  // Discover all remote peers (via signaling info or media tracks)
-  const allRemotePeerIds = Array.from(new Set([...Object.keys(peerDetails), ...Object.keys(peers)]));
+  // Discover all remote peers and deduplicate by userId so page reloads never show ghost duplicates
+  const rawRemotePeerIds = Array.from(new Set([...Object.keys(peerDetails), ...Object.keys(peers)]));
+  const seenRemoteUsers = new Map<string, string>();
+  rawRemotePeerIds.forEach(pId => {
+    const uKey = peerDetails[pId]?.userId || pId;
+    seenRemoteUsers.set(uKey, pId);
+  });
+  const allRemotePeerIds = Array.from(seenRemoteUsers.values());
+
+  // Detect active screen share (either local or remote presenter)
+  const remotePresentingPeerId = allRemotePeerIds.find(
+    id => peerDetails[id]?.isScreenSharing || Boolean(remoteScreenStreams[id])
+  );
+  const activeScreenStream = (isScreenSharing && screenStream)
+    ? screenStream
+    : (remotePresentingPeerId ? (remoteScreenStreams[remotePresentingPeerId] || peers[remotePresentingPeerId] || null) : null);
+  const activeScreenPresenterName = (isScreenSharing && screenStream)
+    ? user!.fullName
+    : (remotePresentingPeerId ? (peerDetails[remotePresentingPeerId]?.name || `Thành viên ${remotePresentingPeerId.substring(0, 4)}`) : '');
+
   const isInsecureContext = !window.isSecureContext && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1';
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const recordingAudioCtxRef = useRef<AudioContext | null>(null);
+  const pendingSessionNotesRef = useRef<string | undefined>(undefined);
   const recordedChunksRef = useRef<Blob[]>([]);
   const hasAutoStartedRecordingRef = useRef(false);
   const isLeavingRef = useRef(false);
@@ -240,26 +261,36 @@ const OnlineClassroom = () => {
     try {
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
       if (!AudioCtx) return videoStream;
+      if (recordingAudioCtxRef.current) {
+        try { recordingAudioCtxRef.current.close(); } catch {}
+      }
       const audioCtx = new AudioCtx();
+      recordingAudioCtxRef.current = audioCtx;
       if (audioCtx.state === 'suspended') {
         audioCtx.resume().catch(console.warn);
       }
       const dest = audioCtx.createMediaStreamDestination();
-      let hasAudio = false;
+
+      // Keep a silent oscillator running so the audio track clock never stalls when mics are muted
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        gain.gain.value = 0.00001;
+        osc.connect(gain);
+        gain.connect(dest);
+        osc.start();
+      } catch {}
 
       audioStreams.forEach(s => {
         if (s && s.getAudioTracks().length > 0) {
           try {
             const src = audioCtx.createMediaStreamSource(s);
             src.connect(dest);
-            hasAudio = true;
           } catch (e) {
             // ignore
           }
         }
       });
-
-      if (!hasAudio) return videoStream;
 
       return new MediaStream([
         ...videoStream.getVideoTracks(),
@@ -281,15 +312,18 @@ const OnlineClassroom = () => {
       const streamToRecord = createMixedStream(currentStream, allAudioStreams);
 
       recordedChunksRef.current = [];
-      let mimeType = 'video/webm;codecs=vp9,opus';
-      if (!MediaRecorder.isTypeSupported(mimeType)) {
-        mimeType = 'video/webm;codecs=vp8,opus';
-      }
-      if (!MediaRecorder.isTypeSupported(mimeType)) {
-        mimeType = 'video/webm';
-      }
-      if (!MediaRecorder.isTypeSupported(mimeType)) {
-        mimeType = '';
+      const preferredTypes = [
+        'video/webm;codecs=vp8,opus',
+        'video/webm;codecs=vp9,opus',
+        'video/webm',
+        'video/mp4'
+      ];
+      let mimeType = '';
+      for (const candidate of preferredTypes) {
+        if (typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(candidate)) {
+          mimeType = candidate;
+          break;
+        }
       }
 
       const options = mimeType ? { mimeType } : undefined;
@@ -307,20 +341,27 @@ const OnlineClassroom = () => {
         setSavingStatusText('Đang nén và chuẩn bị tệp video...');
         setSavingBytes(null);
 
-        const recordedBlob = new Blob(recordedChunksRef.current, { type: 'video/webm' });
+        if (recordingAudioCtxRef.current) {
+          try { recordingAudioCtxRef.current.close(); } catch {}
+          recordingAudioCtxRef.current = null;
+        }
+
+        const blobMimeType = recorder.mimeType || mimeType || 'video/webm';
+        const recordedBlob = new Blob(recordedChunksRef.current, { type: blobMimeType });
         if (recordedBlob.size === 0) {
           setIsSavingRecording(false);
           if (isLeavingRef.current) navigate('/meet');
           return;
         }
 
-        const fileName = `meet-${roomId}-${Date.now()}.webm`;
-        const file = new File([recordedBlob], fileName, { type: 'video/webm' });
+        const ext = blobMimeType.includes('mp4') ? 'mp4' : 'webm';
+        const fileName = `meet-${roomId}-${Date.now()}.${ext}`;
+        const file = new File([recordedBlob], fileName, { type: blobMimeType });
 
         setSavingProgress(15);
         setSavingStatusText('Đang lưu bản sao bộ nhớ trình duyệt...');
 
-        // Save local copy to IndexedDB immediately for offline / persistent recovery
+        // Save local copy to IndexedDB immediately for offline / instant direct playback
         if (roomId) {
           try {
             await saveLocalRecording(`room-${roomId}`, recordedBlob, meetingTitle);
@@ -348,14 +389,33 @@ const OnlineClassroom = () => {
             }
           });
 
-          setSavingProgress(98);
-          setSavingStatusText('Đang hoàn tất chỉ mục bài học...');
+          setSavingProgress(96);
+          setSavingStatusText('Đang liên kết bản ghi với lịch sử cuộc họp...');
 
           if (res?.id) {
             try {
               await saveLocalRecording(res.id, recordedBlob, res.title);
             } catch (e) {
               console.warn('Local indexed recording update skipped', e);
+            }
+          }
+
+          // Re-sync MeetSession after upload so MeetSession.recordingId is guaranteed to link to this recording
+          if (roomId && (isTeacher || isAdmin)) {
+            try {
+              await meetSessionApi.saveSession({
+                roomId: roomId,
+                classroomId: classroomId || undefined,
+                scheduleId: scheduleId || undefined,
+                title: meetingTitle,
+                startedAt: sessionStartTimeRef.current,
+                endedAt: new Date().toISOString(),
+                durationSeconds: elapsedSecondsRef.current,
+                participantCount: maxParticipantCountRef.current,
+                notes: pendingSessionNotesRef.current
+              });
+            } catch (e) {
+              console.warn('MeetSession recording link sync skipped', e);
             }
           }
 
@@ -367,7 +427,7 @@ const OnlineClassroom = () => {
           await new Promise((resolve) => setTimeout(resolve, 600));
         } catch (err: any) {
           console.error('Failed to upload recording to backend, downloading locally', err);
-          toast.warning('Không thể lưu lên máy chủ, đã tự động tải bản ghi về máy để bảo toàn video.');
+          toast.warning('Không thể lưu lên máy chủ, đã tự động lưu bản ghi vào trình duyệt & tải về máy.');
           const url = URL.createObjectURL(recordedBlob);
           const a = document.createElement('a');
           a.href = url;
@@ -408,6 +468,9 @@ const OnlineClassroom = () => {
       if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
         mediaRecorderRef.current.stop();
       }
+      if (recordingAudioCtxRef.current) {
+        try { recordingAudioCtxRef.current.close(); } catch {}
+      }
     };
   }, []);
 
@@ -432,6 +495,8 @@ const OnlineClassroom = () => {
 
   const handleSaveMeetSessionAndLeave = async (notes: string) => {
     setIsSavingSession(true);
+    const trimmedNotes = notes.trim() ? notes.trim() : undefined;
+    pendingSessionNotesRef.current = trimmedNotes;
     try {
       await meetSessionApi.saveSession({
         roomId: roomId!,
@@ -442,7 +507,7 @@ const OnlineClassroom = () => {
         endedAt: new Date().toISOString(),
         durationSeconds: elapsedSecondsRef.current,
         participantCount: maxParticipantCountRef.current,
-        notes: notes.trim() ? notes.trim() : undefined
+        notes: trimmedNotes
       });
     } catch (err) {
       console.warn('Could not save meet session notes', err);
@@ -454,7 +519,7 @@ const OnlineClassroom = () => {
   };
 
   const handleLeaveOnly = () => {
-    // Auto-save basic session without extra notes in background
+    pendingSessionNotesRef.current = undefined;
     meetSessionApi.saveSession({
       roomId: roomId!,
       classroomId: classroomId || undefined,
@@ -703,14 +768,19 @@ const OnlineClassroom = () => {
                 })}
               </div>
             </div>
-          ) : isScreenSharing && screenStream ? (
-            /* Active Mode 2: Screen Sharing */
-            <div className="h-full flex flex-col">
-              <div className="flex-1 min-h-0 mb-3">
-                <ScreenShare stream={screenStream} />
+          ) : activeScreenStream ? (
+            /* Active Mode 2: Screen Sharing (Local or Remote Presenter) */
+            <div className="h-full flex flex-col gap-3">
+              <div className="flex-1 min-h-0">
+                <ScreenShare
+                  stream={activeScreenStream}
+                  presenterName={activeScreenPresenterName}
+                  isLocal={Boolean(isScreenSharing && screenStream)}
+                />
               </div>
-              <div className="h-36 shrink-0">
-                <VideoGrid count={totalVideos}>
+              {/* Participant camera strip (always shows presenter's camera frame + all participants) */}
+              <div className="h-32 sm:h-36 shrink-0 flex gap-2.5 overflow-x-auto pb-1">
+                <div className="w-44 sm:w-52 h-full shrink-0">
                   <VideoPlayer 
                     stream={localStream} 
                     name={user!.fullName} 
@@ -720,12 +790,13 @@ const OnlineClassroom = () => {
                     isHandRaised={isHandRaised}
                     role={user?.role}
                   />
-                  {allRemotePeerIds.map(id => {
-                    const p = peerDetails[id];
-                    const stream = peers[id] || null;
-                    return (
+                </div>
+                {allRemotePeerIds.map(id => {
+                  const p = peerDetails[id];
+                  const stream = peers[id] || null;
+                  return (
+                    <div key={id} className="w-44 sm:w-52 h-full shrink-0">
                       <VideoPlayer 
-                        key={id} 
                         stream={stream} 
                         name={p?.name || `Thành viên ${id.substring(0, 4)}`} 
                         isMuted={p?.isMicOn === false}
@@ -736,9 +807,9 @@ const OnlineClassroom = () => {
                         connectionState={peerConnectionStates[id]}
                         onReconnect={() => reconnectPeer(id)}
                       />
-                    );
-                  })}
-                </VideoGrid>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           ) : pinnedPeerId ? (
