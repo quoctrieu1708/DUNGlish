@@ -62,7 +62,9 @@ const OnlineClassroom = () => {
     toggleScreenShare
   } = useWebRTC(roomId!, user!.id.toString(), user?.fullName, user?.role, true);
 
-  const [activeSidebar, setActiveSidebar] = useState<'chat' | 'participants' | null>(null);
+  const [activeSidebar, setActiveSidebar] = useState<'chat' | 'participants' | null>(() =>
+    typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'chat' : null
+  );
   const [isWhiteboardOpen, setIsWhiteboardOpen] = useState(false);
   const [isDeviceSettingsModalOpen, setIsDeviceSettingsModalOpen] = useState(false);
   const [messages, setMessages] = useState<any[]>([]);
@@ -572,55 +574,80 @@ const OnlineClassroom = () => {
   const totalVideos = 1 + allRemotePeerIds.length;
 
   return (
-    <div className="fixed inset-0 bg-slate-50 flex flex-col z-50 overflow-hidden font-sans text-slate-800">
-      
-      {/* Insecure Context (HTTP across different machines) Warning Banner */}
+    <div
+      className="fixed inset-0 bg-gradient-to-b from-white to-[#EFE7FF] flex flex-col gap-3 p-2.5 sm:p-4 z-50 overflow-hidden font-sans text-[#2B1F4B]"
+      data-node-id="10:156"
+    >
+      {/* Ambient Glass Violet Blobs (Figma 10:157 - 10:158) */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden z-0">
+        <div className="absolute -left-28 -top-28 w-[520px] h-[520px] rounded-full bg-[#8B5CF6]/18 blur-[110px]" />
+        <div className="absolute right-[-120px] bottom-[-120px] w-[520px] h-[520px] rounded-full bg-[#38BDF8]/18 blur-[110px]" />
+      </div>
+
+      {/* Insecure Context Warning Banner */}
       {isInsecureContext && (
-        <div className="bg-amber-500 text-white text-xs px-4 py-2 flex items-center justify-between z-40 shrink-0 shadow-sm">
+        <div className="relative z-40 bg-[#F59E0B] text-white text-xs px-4 py-2 rounded-[14px] flex items-center justify-between shrink-0 shadow-sm">
           <div className="flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0 animate-bounce" />
             <span>
-              <strong>Lưu ý kết nối:</strong> Trình duyệt đang mở phòng học qua HTTP không mã hóa ({window.location.hostname}). Chrome/Safari có thể chặn camera & micro trên thiết bị từ xa. Vui lòng truy cập qua HTTPS hoặc cấu hình cờ <code className="bg-amber-600 px-1 py-0.5 rounded text-[11px]">chrome://flags/#unsafely-treat-insecure-origin-as-secure</code>.
+              <strong>Lưu ý kết nối:</strong> Trình duyệt đang mở phòng học qua HTTP không mã hóa ({window.location.hostname}). Vui lòng truy cập qua HTTPS hoặc cấu hình cờ{' '}
+              <code className="bg-amber-600 px-1 py-0.5 rounded text-[11px]">
+                chrome://flags/#unsafely-treat-insecure-origin-as-secure
+              </code>
+              .
             </span>
           </div>
         </div>
       )}
 
-      {/* 1. Modern Meet Header Bar - Light Pastel Theme */}
-      <header className="h-14 bg-white/95 backdrop-blur-md border-b border-rose-100 flex items-center justify-between px-2 sm:px-4 z-30 shrink-0 text-slate-800 shadow-xs">
-        {/* Left: Branding & Status */}
-        <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
-          <div className="flex items-center gap-1 sm:gap-1.5 bg-rose-50 border border-rose-200/80 px-2 sm:px-2.5 py-1 rounded-full shrink-0">
-            <Radio className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-rose-500 animate-pulse" />
-            <span className="text-[10px] sm:text-[11px] font-bold text-rose-600 uppercase tracking-wider">Trực tiếp</span>
-          </div>
+      {/* 1. Top Glass Bar (Figma 10:159) */}
+      <header
+        className="relative z-30 backdrop-blur-[12px] bg-[rgba(255,255,255,0.78)] border-[1.5px] border-[rgba(255,255,255,0.85)] rounded-[16px] px-3 sm:px-4 py-2.5 shadow-[0px_10px_32px_0px_rgba(139,92,246,0.16)] flex items-center gap-2 sm:gap-3 shrink-0"
+        data-node-id="10:159"
+      >
+        {/* TRỰC TIẾP Badge */}
+        <span className="bg-[rgba(239,68,68,0.14)] pl-2.5 pr-3 py-1 rounded-full flex items-center gap-1.5 shrink-0">
+          <span className="w-[7px] h-[7px] rounded-full bg-[#EF4444] animate-pulse" />
+          <span className="text-[11px] sm:text-[12px] leading-[18px] text-[#2B1F4B] font-medium">
+            TRỰC TIẾP
+          </span>
+        </span>
 
-          {isRecording && (
-            <div className="flex items-center gap-1 sm:gap-1.5 bg-rose-100/80 border border-rose-300 px-2 sm:px-2.5 py-1 rounded-full animate-pulse shrink-0" title="Đang tự động ghi hình cuộc họp">
-              <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-rose-500" />
-              <span className="text-[10px] sm:text-[11px] font-bold text-rose-700 tracking-wider">REC</span>
-            </div>
-          )}
+        {/* REC Badge */}
+        {isRecording && (
+          <span className="bg-[rgba(239,68,68,0.14)] pl-2.5 pr-3 py-1 rounded-full flex items-center gap-1.5 shrink-0">
+            <span className="w-[7px] h-[7px] rounded-full bg-[#EF4444] animate-ping" />
+            <span className="text-[11px] sm:text-[12px] leading-[18px] text-[#2B1F4B] font-medium">
+              REC
+            </span>
+          </span>
+        )}
 
-          <div className="hidden sm:block h-4 w-px bg-rose-100"></div>
-
-          <div className="min-w-0">
-            <h1 className="text-xs sm:text-sm font-bold text-slate-800 flex items-center gap-1 sm:gap-2">
-              <span className="truncate max-w-[100px] xs:max-w-[140px] sm:max-w-[220px] md:max-w-[320px]">{classroomName ? `${classroomName} - ${meetingTitle}` : meetingTitle}</span>
-              <span className="text-[11px] font-semibold text-rose-600 bg-rose-50 border border-rose-100 px-2 py-0.5 rounded-lg hidden md:inline">
-                Mã: {roomId}
-              </span>
-            </h1>
-          </div>
+        {/* Title & Subtitle */}
+        <div className="min-w-0 flex flex-col">
+          <p className="text-[13px] sm:text-[14px] leading-[20px] font-medium text-[#2B1F4B] truncate max-w-[140px] sm:max-w-[260px] md:max-w-[340px]">
+            {classroomName ? `${classroomName} · ${meetingTitle}` : meetingTitle}
+          </p>
+          <p className="text-[11px] sm:text-[12px] leading-[16px] text-[#6A5E8E] truncate hidden xs:block">
+            {user?.fullName || 'Phòng học trực tuyến'}
+          </p>
         </div>
 
-        {/* Center: Meeting Duration */}
-        <div className="hidden sm:flex items-center gap-2 bg-rose-50/70 px-2.5 sm:px-3 py-1 rounded-full border border-rose-100 text-[11px] sm:text-xs font-semibold text-rose-700 shrink-0">
-          <Clock className="w-3.5 h-3.5 text-rose-500" />
+        {/* Room Code Badge */}
+        <span className="hidden md:inline-flex items-center gap-1.5 bg-[rgba(139,92,246,0.14)] pl-2.5 pr-3 py-1 rounded-full text-[12px] leading-[18px] text-[#2B1F4B] shrink-0">
+          <span className="w-[7px] h-[7px] rounded-full bg-[#8B5CF6]" />
+          <span className="truncate max-w-[120px]">{roomId}</span>
+        </span>
+
+        {/* Timer */}
+        <div className="hidden sm:flex items-center gap-1.5 text-[14px] leading-[22px] font-medium text-[#2B1F4B] shrink-0">
+          <Clock className="w-4 h-4 text-[#7544E6]" />
           <span>{formatDuration(elapsedSeconds)}</span>
         </div>
 
-        {/* Center-Right: Connection Mode Indicator & Method 2 Force Relay Toggle */}
+        <div className="flex-1 min-w-2" />
+
+        {/* Connection Mode & Force Relay Toggle (Figma 10:179) */}
         <button
           type="button"
           onClick={() => {
@@ -633,97 +660,78 @@ const OnlineClassroom = () => {
           }}
           title={
             isForceRelay
-              ? 'Đang bật Phương pháp 2: Ép Relay qua cổng 443 (Vượt tường lửa chặn luồng trực tiếp). Nhấn để chuyển sang Tự động.'
+              ? 'Đang bật Ép Relay qua cổng 443. Nhấn để chuyển sang Tự động.'
               : 'Đang dùng chế độ Tự động (P2P + Relay). Nhấn để bật Ép Relay qua cổng 443.'
           }
-          className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 rounded-full border text-[10px] sm:text-xs font-semibold shrink-0 transition-all cursor-pointer ${
-            isForceRelay
-              ? 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100'
-              : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-          }`}
+          className="inline-flex items-center gap-1.5 bg-[rgba(56,189,248,0.18)] hover:bg-[rgba(56,189,248,0.28)] pl-2.5 pr-3 py-1 rounded-full text-[11px] sm:text-[12px] leading-[18px] text-[#2B1F4B] shrink-0 transition-all cursor-pointer"
         >
-          <span className="flex h-1.5 w-1.5 sm:h-2 sm:w-2 relative">
-            <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${isForceRelay ? 'bg-purple-400' : 'bg-emerald-400'}`}></span>
-            <span className={`relative inline-flex rounded-full h-1.5 w-1.5 sm:h-2 sm:w-2 ${isForceRelay ? 'bg-purple-600' : 'bg-emerald-500'}`}></span>
-          </span>
-          <ShieldCheck className={`w-3 h-3 sm:w-3.5 sm:h-3.5 ${isForceRelay ? 'text-purple-600' : 'text-emerald-600'}`} />
+          <span
+            className={`w-[7px] h-[7px] rounded-full shrink-0 ${
+              isForceRelay ? 'bg-[#8B5CF6] animate-ping' : 'bg-[#38BDF8]'
+            }`}
+          />
           <span className="hidden sm:inline">
             {isForceRelay ? 'Ép Relay (Port 443)' : 'WebRTC P2P & Relay'}
           </span>
-          <span className="sm:hidden font-mono font-bold">
-            {isForceRelay ? 'Relay 443' : 'P2P'}
-          </span>
+          <span className="sm:hidden">{isForceRelay ? 'Relay 443' : 'P2P & Relay'}</span>
         </button>
 
-        {/* Right: Quick Action Buttons */}
-        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-          {/* Copy Invite Link */}
-          <button
-            onClick={handleCopyLink}
-            className="flex items-center gap-1.5 p-1.5 sm:px-3 sm:py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-semibold transition-all shadow-2xs cursor-pointer"
-            title="Sao chép link mời tham gia"
-          >
-            {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Link className="w-3.5 h-3.5" />}
-            <span className="hidden md:inline">{copiedLink ? 'Đã chép link!' : 'Chép link mời'}</span>
-          </button>
+        {/* Secondary Topbar Action Buttons (Figma 10:182 - 10:188) */}
+        <button
+          type="button"
+          onClick={handleCopyLink}
+          className="bg-[rgba(139,92,246,0.14)] hover:bg-[rgba(139,92,246,0.22)] border border-[#D8C6FF] rounded-[12px] px-3 sm:px-4 py-2 text-xs sm:text-[14px] font-semibold text-[#5F34C7] transition-all shrink-0 flex items-center gap-1.5"
+        >
+          {copiedLink ? <Check className="w-3.5 h-3.5 text-[#10B981]" /> : null}
+          <span>{copiedLink ? 'Đã chép' : 'Chép link'}</span>
+        </button>
 
-          {/* Whiteboard Toggle */}
-          <button
-            onClick={() => setIsWhiteboardOpen(!isWhiteboardOpen)}
-            className={`p-1.5 sm:p-2 rounded-xl transition-all border ${
-              isWhiteboardOpen 
-                ? 'bg-rose-500 text-white border-rose-500 shadow-sm shadow-rose-500/20' 
-                : 'bg-white text-slate-600 hover:text-rose-600 hover:bg-rose-50 border-rose-100'
-            }`}
-            title="Bảng trắng tương tác"
-          >
-            <Palette className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-          </button>
+        <button
+          type="button"
+          onClick={() => setIsWhiteboardOpen(!isWhiteboardOpen)}
+          className={`hidden md:inline-flex items-center justify-center rounded-[12px] px-4 py-2 text-[14px] font-semibold transition-all shrink-0 ${
+            isWhiteboardOpen
+              ? 'bg-[#8B5CF6] text-white shadow-[0px_8px_12px_rgba(139,92,246,0.42)]'
+              : 'bg-[rgba(139,92,246,0.14)] hover:bg-[rgba(139,92,246,0.22)] border border-[#D8C6FF] text-[#5F34C7]'
+          }`}
+        >
+          Bảng trắng
+        </button>
 
-          {/* Participants */}
-          <button 
-            className={`relative p-1.5 sm:p-2 rounded-xl transition-all border ${
-              activeSidebar === 'participants' 
-                ? 'bg-purple-600 text-white border-purple-600 shadow-sm shadow-purple-600/20' 
-                : 'bg-white text-slate-600 hover:text-purple-600 hover:bg-purple-50 border-slate-200'
-            }`}
-            onClick={() => setActiveSidebar(activeSidebar === 'participants' ? null : 'participants')}
-            title="Danh sách người tham gia"
-          >
-            <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            <span className="absolute -top-1 -right-1 bg-purple-600 text-white text-[9px] sm:text-[10px] font-bold w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full flex items-center justify-center shadow-xs">
-              {participants.length}
-            </span>
-          </button>
+        <button
+          type="button"
+          onClick={() =>
+            setActiveSidebar(activeSidebar === 'participants' ? null : 'participants')
+          }
+          className={`hidden sm:inline-flex items-center justify-center rounded-[12px] px-3.5 py-2 text-xs sm:text-[14px] font-semibold transition-all shrink-0 ${
+            activeSidebar === 'participants'
+              ? 'bg-[#8B5CF6] text-white shadow-[0px_8px_12px_rgba(139,92,246,0.42)]'
+              : 'bg-[rgba(139,92,246,0.14)] hover:bg-[rgba(139,92,246,0.22)] border border-[#D8C6FF] text-[#5F34C7]'
+          }`}
+        >
+          Thành viên {participants.length}
+        </button>
 
-          {/* Chat */}
-          <button 
-            className={`relative p-1.5 sm:p-2 rounded-xl transition-all border ${
-              activeSidebar === 'chat' 
-                ? 'bg-purple-600 text-white border-purple-600 shadow-sm shadow-purple-600/20' 
-                : 'bg-white text-slate-600 hover:text-purple-600 hover:bg-purple-50 border-slate-200'
-            }`}
-            onClick={() => {
-              setActiveSidebar(activeSidebar === 'chat' ? null : 'chat');
-              setUnreadChatCount(0);
-            }}
-            title="Trò chuyện trong phòng"
-          >
-            <MessageSquare className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            {unreadChatCount > 0 && (
-              <span className="absolute -top-1 -right-1 bg-purple-600 text-white text-[9px] sm:text-[10px] font-bold w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full flex items-center justify-center animate-bounce shadow-xs">
-                {unreadChatCount}
-              </span>
-            )}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setActiveSidebar(activeSidebar === 'chat' ? null : 'chat');
+            setUnreadChatCount(0);
+          }}
+          className={`inline-flex items-center justify-center rounded-[12px] px-3.5 py-2 text-xs sm:text-[14px] font-semibold transition-all shrink-0 ${
+            activeSidebar === 'chat'
+              ? 'bg-[#8B5CF6] text-white shadow-[0px_8px_12px_rgba(139,92,246,0.42)]'
+              : 'bg-[rgba(139,92,246,0.14)] hover:bg-[rgba(139,92,246,0.22)] border border-[#D8C6FF] text-[#5F34C7]'
+          }`}
+        >
+          Chat {unreadChatCount > 0 ? unreadChatCount : messages.length}
+        </button>
       </header>
 
-      {/* 2. Main Stage & Sidebars */}
-      <div className="flex-1 flex overflow-hidden relative">
-        
+      {/* 2. Stage + Glass Sidebar Row (Figma 10:190) */}
+      <div className="relative z-10 flex-1 flex gap-3 min-h-0 overflow-hidden">
         {/* Main Video & Content Stage */}
-        <div className="flex-1 flex flex-col relative p-3 sm:p-4 overflow-hidden">
+        <div className="flex-1 flex flex-col min-w-0 relative overflow-hidden">
           
           {isWhiteboardOpen ? (
             <div className="h-full flex flex-col gap-3">
@@ -927,66 +935,112 @@ const OnlineClassroom = () => {
           )}
         </div>
 
-        {/* Sidebar: Chat */}
-        {activeSidebar === 'chat' && (
-          <div className="fixed inset-0 z-40 sm:static sm:z-30 w-full sm:w-80 md:w-88 border-l border-rose-100 bg-white flex flex-col shadow-2xl sm:shadow-xl animate-in slide-in-from-right duration-200">
-            <ChatPanel 
-              messages={messages} 
-              onSendMessage={handleSendMessage} 
-              onClose={() => setActiveSidebar(null)}
-            />
-          </div>
-        )}
+        {/* Unified Glass Violet Right Sidebar (Figma 10:295) */}
+        {activeSidebar && (
+          <div
+            className="fixed inset-3 z-40 sm:static sm:inset-auto sm:z-30 w-auto sm:w-[320px] shrink-0 backdrop-blur-[12px] bg-[rgba(255,255,255,0.78)] border-[1.5px] border-[rgba(255,255,255,0.85)] rounded-[24px] p-4 shadow-[0px_10px_32px_0px_rgba(139,92,246,0.16)] flex flex-col gap-3 animate-in slide-in-from-right duration-200"
+            data-node-id="10:295"
+          >
+            {/* Segmented Tabs (Figma 10:296) */}
+            <div className="flex items-center gap-2">
+              <div className="flex-1 bg-[rgba(139,92,246,0.14)] p-1 rounded-[14px] flex items-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveSidebar('chat');
+                    setUnreadChatCount(0);
+                  }}
+                  className={`flex-1 py-2 px-2.5 rounded-[11px] text-[14px] font-semibold transition-all ${
+                    activeSidebar === 'chat'
+                      ? 'bg-white text-[#5F34C7] shadow-[0px_4px_12px_0px_rgba(139,92,246,0.18)]'
+                      : 'text-[#6A5E8E] hover:text-[#2B1F4B]'
+                  }`}
+                >
+                  Trò chuyện
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveSidebar('participants')}
+                  className={`flex-1 py-2 px-2.5 rounded-[11px] text-[14px] font-semibold transition-all ${
+                    activeSidebar === 'participants'
+                      ? 'bg-white text-[#5F34C7] shadow-[0px_4px_12px_0px_rgba(139,92,246,0.18)]'
+                      : 'text-[#6A5E8E] hover:text-[#2B1F4B]'
+                  }`}
+                >
+                  Thành viên ({participants.length})
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveSidebar(null)}
+                className="sm:hidden p-2 rounded-[12px] bg-[rgba(139,92,246,0.14)] text-[#5F34C7]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
-        {/* Sidebar: Participant List */}
-        {activeSidebar === 'participants' && (
-          <div className="fixed inset-0 z-40 sm:static sm:z-30 w-full sm:w-80 md:w-88 border-l border-rose-100 bg-white flex flex-col shadow-2xl sm:shadow-xl animate-in slide-in-from-right duration-200">
-            <ParticipantList 
-              participants={participants} 
-              isCurrentUserTeacher={isTeacher}
-              onLowerAllHands={lowerAllHands}
-              onCopyInviteLink={handleCopyLink}
-              onClose={() => setActiveSidebar(null)}
-              copied={copiedLink}
-            />
+            {activeSidebar === 'chat' ? (
+              <ChatPanel
+                messages={messages}
+                onSendMessage={handleSendMessage}
+                onClose={() => setActiveSidebar(null)}
+              />
+            ) : (
+              <ParticipantList
+                participants={participants}
+                isCurrentUserTeacher={isTeacher}
+                onLowerAllHands={lowerAllHands}
+                onCopyInviteLink={handleCopyLink}
+                onClose={() => setActiveSidebar(null)}
+                copied={copiedLink}
+              />
+            )}
           </div>
         )}
       </div>
 
-      {/* 3. Bottom Meeting Control Bar */}
+      {/* 3. Bottom Floating Glass Control Dock (Figma 10:327) */}
       <ControlBar
         isMicOn={isMicOn}
         isCamOn={isCamOn}
         isScreenSharing={isScreenSharing}
         isRecording={isRecording}
+        recordingDurationFormatted={formatDuration(elapsedSeconds)}
         isTeacher={isTeacher}
         isHandRaised={isHandRaised}
         isWhiteboardOpen={isWhiteboardOpen}
+        isChatOpen={activeSidebar === 'chat'}
         onToggleMic={toggleMic}
         onToggleCam={toggleCam}
         onToggleScreenShare={toggleScreenShare}
         onToggleRecord={handleToggleRecord}
         onToggleRaiseHand={toggleRaiseHand}
         onToggleWhiteboard={() => setIsWhiteboardOpen(!isWhiteboardOpen)}
+        onToggleChat={() => {
+          setActiveSidebar(activeSidebar === 'chat' ? null : 'chat');
+          setUnreadChatCount(0);
+        }}
         onOpenInfo={() => setIsInfoModalOpen(true)}
         onOpenSettings={() => setIsDeviceSettingsModalOpen(true)}
         onLeave={handleLeave}
       />
 
-      {/* 4. Room Info Modal */}
+      {/* 4. Room Info Modal (Glass Violet) */}
       {isInfoModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white border border-rose-100 rounded-3xl w-full max-w-md p-6 text-slate-800 shadow-2xl">
-            <div className="flex items-center justify-between pb-4 border-b border-rose-100">
+        <div className="fixed inset-0 bg-[#2B1F4B]/35 backdrop-blur-md z-50 flex items-center justify-center p-4">
+          <div className="backdrop-blur-xl bg-[rgba(255,255,255,0.92)] border-[1.5px] border-[rgba(255,255,255,0.9)] rounded-[24px] w-full max-w-md p-6 text-[#2B1F4B] shadow-[0px_16px_48px_0px_rgba(139,92,246,0.24)]">
+            <div className="flex items-center justify-between pb-4 border-b border-[#D8C6FF]/60">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-rose-50 text-rose-500 rounded-xl border border-rose-100">
+                <div className="p-2 bg-[rgba(139,92,246,0.14)] text-[#7544E6] rounded-[12px]">
                   <Info className="w-5 h-5" />
                 </div>
-                <h3 className="font-bold text-lg text-slate-900">Chi tiết phòng Meet</h3>
+                <h3 className="font-display font-bold text-lg text-[#2B1F4B]">
+                  Chi tiết phòng học
+                </h3>
               </div>
-              <button 
+              <button
                 onClick={() => setIsInfoModalOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors"
+                className="p-1.5 text-[#6A5E8E] hover:text-[#2B1F4B] rounded-lg hover:bg-[rgba(139,92,246,0.14)] transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -994,42 +1048,62 @@ const OnlineClassroom = () => {
 
             <div className="py-4 space-y-4 text-sm">
               <div>
-                <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider mb-1">Tên phòng / Bài học</p>
-                <p className="font-bold text-slate-800">{meetingTitle}</p>
-                {classroomName && <p className="text-xs text-rose-600 font-medium mt-0.5">Lớp học: {classroomName}</p>}
+                <p className="text-xs text-[#6A5E8E] font-semibold uppercase tracking-wider mb-1">
+                  Tên phòng / Bài học
+                </p>
+                <p className="font-bold text-[#2B1F4B]">{meetingTitle}</p>
+                {classroomName && (
+                  <p className="text-xs text-[#7544E6] font-medium mt-0.5">
+                    Lớp học: {classroomName}
+                  </p>
+                )}
               </div>
 
               <div>
-                <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider mb-1">Mã phòng Meet</p>
-                <div className="flex items-center gap-2 bg-rose-50/80 px-3 py-2 rounded-xl font-mono text-rose-600 font-bold border border-rose-100">
+                <p className="text-xs text-[#6A5E8E] font-semibold uppercase tracking-wider mb-1">
+                  Mã phòng
+                </p>
+                <div className="flex items-center gap-2 bg-[rgba(139,92,246,0.10)] px-3 py-2 rounded-[12px] font-mono text-[#5F34C7] font-bold border border-[#D8C6FF]">
                   <span className="flex-1 truncate">{roomId}</span>
                 </div>
               </div>
 
               <div>
-                <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider mb-1">Đường dẫn tham gia (Link)</p>
-                <div className="flex items-center gap-2 bg-slate-50 px-3 py-2 rounded-xl text-xs text-slate-700 font-mono border border-slate-200">
+                <p className="text-xs text-[#6A5E8E] font-semibold uppercase tracking-wider mb-1">
+                  Đường dẫn tham gia (Link)
+                </p>
+                <div className="flex items-center gap-2 bg-white px-3 py-2 rounded-[12px] text-xs text-[#2B1F4B] font-mono border border-[#D8C6FF]">
                   <span className="flex-1 truncate">{window.location.href}</span>
                   <button
                     onClick={handleCopyLink}
-                    className="p-1.5 text-rose-600 hover:text-rose-700 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 shrink-0 transition-colors"
+                    className="p-1.5 text-[#5F34C7] rounded-lg bg-[rgba(139,92,246,0.14)] hover:bg-[rgba(139,92,246,0.22)] shrink-0 transition-colors"
                     title="Sao chép liên kết"
                   >
-                    {copiedLink ? <Check className="w-4 h-4 text-emerald-600" /> : <Link className="w-4 h-4" />}
+                    {copiedLink ? (
+                      <Check className="w-4 h-4 text-[#10B981]" />
+                    ) : (
+                      <Link className="w-4 h-4" />
+                    )}
                   </button>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between pt-2 text-xs text-slate-500 border-t border-slate-100">
-                <span>Số người tham gia: <strong className="text-slate-800">{participants.length}</strong></span>
-                <span>Thời gian: <strong className="text-slate-800">{formatDuration(elapsedSeconds)}</strong></span>
+              <div className="flex items-center justify-between pt-2 text-xs text-[#6A5E8E] border-t border-[#D8C6FF]/50">
+                <span>
+                  Số người tham gia:{' '}
+                  <strong className="text-[#2B1F4B]">{participants.length}</strong>
+                </span>
+                <span>
+                  Thời gian:{' '}
+                  <strong className="text-[#2B1F4B]">{formatDuration(elapsedSeconds)}</strong>
+                </span>
               </div>
             </div>
 
             <div className="pt-2 flex justify-end">
               <button
                 onClick={() => setIsInfoModalOpen(false)}
-                className="px-5 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white rounded-xl text-xs font-semibold shadow-md shadow-purple-600/20 transition-all"
+                className="px-5 py-2.5 bg-[#8B5CF6] hover:bg-[#7544E6] text-white rounded-[12px] text-xs font-semibold shadow-[0px_8px_16px_0px_rgba(139,92,246,0.42)] transition-all"
               >
                 Đóng
               </button>
@@ -1040,64 +1114,62 @@ const OnlineClassroom = () => {
 
       {/* 5. Auto-record notification toast */}
       {showAutoRecordToast && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 bg-white/95 border border-purple-200 text-slate-800 px-4 py-2 rounded-full shadow-xl flex items-center gap-2.5 z-40 text-xs backdrop-blur-md transition-all">
-          <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping" />
-          <span className="font-bold text-rose-600">REC</span>
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 bg-[rgba(255,255,255,0.92)] border border-[#D8C6FF] text-[#2B1F4B] px-4 py-2 rounded-full shadow-[0px_10px_32px_0px_rgba(139,92,246,0.22)] flex items-center gap-2.5 z-40 text-xs backdrop-blur-md transition-all">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#EF4444] animate-ping" />
+          <span className="font-bold text-[#EF4444]">REC</span>
           <span>Cuộc họp đang được tự động ghi hình để lưu trữ bản ghi bài học.</span>
         </div>
       )}
 
-      {/* 6. Saving Recording Overlay with Percentage Progress */}
+      {/* 6. Saving Recording Overlay with Percentage Progress (Figma D6 Modal 53:2989) */}
       {isSavingRecording && (
-        <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-md z-50 flex flex-col items-center justify-center p-4 sm:p-6 text-center animate-in fade-in duration-300">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-purple-100 flex flex-col items-center text-slate-800">
-            {/* Animated Icon */}
+        <div className="fixed inset-0 bg-[#2B1F4B]/40 backdrop-blur-md z-50 flex flex-col items-center justify-center p-4 sm:p-6 text-center animate-in fade-in duration-300">
+          <div className="backdrop-blur-xl bg-[rgba(255,255,255,0.92)] rounded-[24px] p-6 sm:p-8 max-w-md w-full shadow-[0px_16px_48px_0px_rgba(139,92,246,0.28)] border-[1.5px] border-white flex flex-col items-center text-[#2B1F4B]">
             <div className="relative mb-5">
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-purple-600/30">
+              <div className="w-16 h-16 rounded-[18px] bg-gradient-to-r from-[#8B5CF6] to-[#38BDF8] flex items-center justify-center text-white shadow-[0px_8px_24px_0px_rgba(139,92,246,0.42)]">
                 <Film className="w-8 h-8 animate-pulse" />
               </div>
               <span className="absolute -bottom-1 -right-1 flex h-4 w-4">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-4 w-4 bg-emerald-500 border-2 border-white"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#10B981] opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-4 w-4 bg-[#10B981] border-2 border-white"></span>
               </span>
             </div>
 
-            <h3 className="text-lg sm:text-xl font-display font-black text-slate-900 mb-1">
+            <h3 className="text-lg sm:text-xl font-display font-extrabold text-[#2B1F4B] mb-1">
               Đang lưu bản ghi cuộc họp
             </h3>
-            <p className="text-xs text-slate-500 mb-5">
+            <p className="text-xs text-[#6A5E8E] mb-5">
               Vui lòng không đóng tab trình duyệt trong quá trình đồng bộ dữ liệu.
             </p>
 
-            {/* Progress Percentage Display */}
             <div className="w-full mb-2 flex items-center justify-between text-xs">
-              <span className="font-semibold text-purple-700 truncate max-w-[220px]">
+              <span className="font-semibold text-[#5F34C7] truncate max-w-[230px]">
                 {savingStatusText}
               </span>
-              <span className="font-mono font-black text-purple-900 text-sm">
+              <span className="font-display font-extrabold text-[#7544E6] text-base">
                 {savingProgress}%
               </span>
             </div>
 
-            {/* Modern Animated Progress Bar */}
-            <div className="w-full h-3 bg-purple-100 rounded-full overflow-hidden p-0.5 shadow-inner mb-3">
-              <div 
-                className="h-full bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-500 rounded-full transition-all duration-300 ease-out shadow-xs"
+            <div className="w-full h-3 bg-[rgba(139,92,246,0.14)] rounded-full overflow-hidden p-0.5 mb-3">
+              <div
+                className="h-full bg-gradient-to-r from-[#8B5CF6] to-[#38BDF8] rounded-full transition-all duration-300 ease-out"
                 style={{ width: `${Math.max(5, savingProgress)}%` }}
               />
             </div>
 
-            {/* Transferred Bytes info */}
             {savingBytes && savingBytes.total > 0 && (
-              <div className="flex items-center justify-between w-full text-[11px] text-slate-400 font-mono mb-4 px-1">
+              <div className="flex items-center justify-between w-full text-[11px] text-[#6A5E8E] font-mono mb-4 px-1">
                 <span>{(savingBytes.loaded / (1024 * 1024)).toFixed(1)} MB</span>
                 <span>/ {(savingBytes.total / (1024 * 1024)).toFixed(1)} MB</span>
               </div>
             )}
 
-            <div className="w-full bg-purple-50/60 rounded-2xl p-3 border border-purple-100/80 text-[11px] text-slate-600 text-left flex items-start gap-2.5">
-              <div className="w-2 h-2 rounded-full bg-purple-600 mt-1 shrink-0 animate-ping" />
-              <span>Bản ghi video đang được lưu trữ kép an toàn trên máy chủ để xem lại trực tuyến, đồng thời tạo bản sao dự phòng trên trình duyệt.</span>
+            <div className="w-full bg-[rgba(139,92,246,0.10)] rounded-[16px] p-3 border border-[#D8C6FF] text-[11px] text-[#6A5E8E] text-left flex items-start gap-2.5">
+              <div className="w-2 h-2 rounded-full bg-[#8B5CF6] mt-1 shrink-0 animate-ping" />
+              <span>
+                Bản ghi video đang được lưu trữ kép an toàn trên máy chủ để xem lại trực tuyến, đồng thời tạo bản sao dự phòng trên trình duyệt.
+              </span>
             </div>
           </div>
         </div>

@@ -29,18 +29,18 @@ export function Table<T>({
   const { t } = useTranslation();
 
   return (
-    <div className="w-full overflow-x-auto rounded-2xl border border-slate-200/90 shadow-2xs bg-white">
+    <div className="w-full overflow-x-auto rounded-[24px] border-[1.5px] border-[rgba(255,255,255,0.85)] shadow-[0px_10px_32px_0px_rgba(139,92,246,0.16)] backdrop-blur-[12px] bg-[rgba(255,255,255,0.78)]">
       <table className="w-full text-left text-xs sm:text-sm whitespace-nowrap">
-        <thead className="uppercase tracking-wider border-b border-slate-200 bg-slate-50/80 text-slate-500 font-semibold text-[11px] sm:text-xs">
+        <thead className="uppercase tracking-wider border-b border-[#D8C6FF]/70 bg-[rgba(139,92,246,0.10)] text-[#5F34C7] font-semibold text-[11px] sm:text-xs">
           <tr>
             {columns.map((col) => (
-              <th key={col.key} className="px-4 py-3 sm:px-6 sm:py-3.5">
+              <th key={col.key} className="px-4 py-3.5 sm:px-6 sm:py-4">
                 {col.header}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100 bg-white">
+        <tbody className="divide-y divide-[#D8C6FF]/40">
           {isLoading ? (
             Array.from({ length: 5 }).map((_, i) => (
               <tr key={`skeleton-${i}`}>
@@ -53,21 +53,21 @@ export function Table<T>({
             ))
           ) : data.length === 0 ? (
             <tr>
-              <td colSpan={columns.length} className="px-4 py-10 text-center text-slate-500">
+              <td colSpan={columns.length} className="px-4 py-10 text-center text-[#6A5E8E]">
                 {emptyMessage || t('common.noData')}
               </td>
             </tr>
           ) : (
             data.map((item, i) => (
-              <tr 
-                key={keyExtractor(item)} 
+              <tr
+                key={keyExtractor(item)}
                 className={cn(
-                  "hover:bg-purple-50/30 transition-colors",
-                  striped && i % 2 === 0 ? 'bg-white' : 'bg-slate-50/40'
+                  'hover:bg-[rgba(139,92,246,0.08)] transition-colors',
+                  striped && i % 2 !== 0 ? 'bg-[rgba(139,92,246,0.04)]' : 'bg-transparent'
                 )}
               >
                 {columns.map((col) => (
-                  <td key={col.key} className="px-4 py-3.5 sm:px-6 sm:py-4 text-slate-700">
+                  <td key={col.key} className="px-4 py-3.5 sm:px-6 sm:py-4 text-[#2B1F4B]">
                     {col.render ? col.render(item) : (item as any)[col.key]}
                   </td>
                 ))}

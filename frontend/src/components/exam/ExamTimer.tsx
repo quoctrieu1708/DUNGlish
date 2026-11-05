@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Clock } from 'lucide-react';
 import { cn } from '../../utils/cn';
-import { useTranslation } from 'react-i18next';
 
 interface ExamTimerProps {
   durationMinutes: number;
@@ -10,7 +9,6 @@ interface ExamTimerProps {
 }
 
 export const ExamTimer: React.FC<ExamTimerProps> = ({ durationMinutes, startTime, onTimeUp }) => {
-  const { t } = useTranslation();
   const [timeLeft, setTimeLeft] = useState<number>(durationMinutes * 60);
 
   useEffect(() => {
@@ -35,22 +33,29 @@ export const ExamTimer: React.FC<ExamTimerProps> = ({ durationMinutes, startTime
     return () => clearInterval(timer);
   }, [durationMinutes, startTime, onTimeUp]);
 
-  const minutes = Math.floor(timeLeft / 60);
+  const hours = Math.floor(timeLeft / 3600);
+  const minutes = Math.floor((timeLeft % 3600) / 60);
   const seconds = timeLeft % 60;
-  
+
   const percentage = (timeLeft / (durationMinutes * 60)) * 100;
-  const isDanger = percentage < 20 || timeLeft < 300; // < 5 mins
-  const isWarning = percentage >= 20 && percentage < 50;
+  const isDanger = percentage < 15 || timeLeft < 300;
+  const isWarning = percentage >= 15 && percentage < 35;
 
   return (
-    <div className={cn(
-      "flex items-center gap-2 px-4 py-2 rounded-full font-mono text-lg font-bold transition-colors",
-      isDanger ? "bg-danger-100 text-danger-700 animate-pulse" : 
-      isWarning ? "bg-amber-100 text-amber-700" : 
-      "bg-emerald-100 text-emerald-700"
-    )}>
-      <Clock className="w-5 h-5" />
-      {minutes.toString().padStart(2, '0')}:{seconds.toString().padStart(2, '0')}
+    <div
+      className={cn(
+        'inline-flex items-center gap-2 px-4 py-2 rounded-full text-[16px] font-extrabold tracking-tight transition-colors',
+        isDanger
+          ? 'bg-[rgba(239,68,68,0.16)] text-[#DC2626] animate-pulse'
+          : isWarning
+          ? 'bg-[rgba(245,158,11,0.18)] text-[#D97706]'
+          : 'bg-[rgba(139,92,246,0.14)] text-[#5F34C7]'
+      )}
+    >
+      <Clock className="w-4 h-4 shrink-0" />
+      <span>
+        {hours.toString().padStart(2, '0')} : {minutes.toString().padStart(2, '0')} : {seconds.toString().padStart(2, '0')}
+      </span>
     </div>
   );
 };

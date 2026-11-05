@@ -57,8 +57,8 @@ const Placeholder = ({ title }: { title: string }) => (
 
 const PageLoadingFallback = () => (
   <div className="min-h-[50vh] flex flex-col items-center justify-center p-8">
-    <div className="w-9 h-9 border-3 border-rose-200 border-t-rose-500 rounded-full animate-spin"></div>
-    <p className="mt-3 text-xs text-rose-500 font-medium tracking-wide">Đang tải trang...</p>
+    <div className="w-9 h-9 border-3 border-[#D8C6FF] border-t-[#8B5CF6] rounded-full animate-spin"></div>
+    <p className="mt-3 text-xs text-[#7544E6] font-medium tracking-wide">Đang tải trang...</p>
   </div>
 );
 
@@ -71,8 +71,8 @@ const App: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500"></div>
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-white to-[#F4EFFF]">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#8B5CF6]"></div>
       </div>
     );
   }

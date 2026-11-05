@@ -21,7 +21,7 @@ export const ScreenShare: React.FC<ScreenShareProps> = ({ stream, presenterName,
   }, [stream]);
 
   return (
-    <div className="relative w-full h-full bg-slate-950 rounded-2xl overflow-hidden shadow-lg border border-slate-800 flex items-center justify-center">
+    <div className="relative w-full h-full backdrop-blur-[12px] bg-[#2B1F4B]/95 rounded-[24px] overflow-hidden shadow-[0px_10px_32px_0px_rgba(139,92,246,0.22)] border-[2px] border-[#8B5CF6] flex items-center justify-center">
       <video
         ref={videoRef}
         autoPlay
@@ -29,8 +29,8 @@ export const ScreenShare: React.FC<ScreenShareProps> = ({ stream, presenterName,
         muted={true}
         className="w-full h-full object-contain"
       />
-      <div className="absolute top-3 left-3 bg-slate-900/85 backdrop-blur-md text-white text-xs font-semibold px-3 py-1.5 rounded-full border border-white/15 flex items-center gap-2 shadow-md">
-        <Monitor className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
+      <div className="absolute top-3 left-3 bg-[rgba(255,255,255,0.85)] backdrop-blur-md text-[#2B1F4B] text-xs font-semibold px-3.5 py-1.5 rounded-full border border-white flex items-center gap-2 shadow-sm">
+        <Monitor className="w-3.5 h-3.5 text-[#8B5CF6] animate-pulse" />
         <span>
           {isLocal
             ? 'Bạn đang trình chiếu màn hình'

@@ -1,44 +1,48 @@
 import React, { useState, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { 
-  Users, GraduationCap, Presentation, BookOpen, BarChart3, 
-  Video, ShieldCheck, Server, Cpu, Database, Wifi, Plus
-} from 'lucide-react';
-import { Card } from '../../components/ui/Card';
-import { Button } from '../../components/ui/Button';
+import { Users, BookOpen, FileText, Video } from 'lucide-react';
+import { Badge } from '../../components/ui/Badge';
 import { statisticsApi, AdminStats } from '../../api/statisticsApi';
+import { userApi } from '../../api/userApi';
+import { User } from '../../types';
 import { StatCardSkeleton } from '../../components/ui/Skeleton';
-import { useAuth } from '../../hooks/useAuth';
 
-const StatCard = ({ title, value, subtitle, icon: Icon, colorClass, gradientClass, badge, onClick }: any) => (
-  <Card hoverEffect className="relative overflow-hidden group cursor-pointer border border-slate-200/80 bg-white shadow-2xs hover:shadow-md transition-all rounded-2xl" onClick={onClick}>
-    <div className={`absolute top-0 right-0 w-28 h-28 -mr-6 -mt-6 rounded-full opacity-10 transition-transform group-hover:scale-150 duration-500 ${gradientClass}`} />
-    <div className="flex items-start justify-between">
-      <div className="flex items-center gap-3.5">
-        <div className={`p-3.5 rounded-2xl ${colorClass} shrink-0 shadow-2xs`}>
-          <Icon className="w-6 h-6" />
-        </div>
-        <div>
-          <p className="text-xs font-semibold text-slate-500 mb-0.5">{title}</p>
-          <h3 className="text-2xl font-black font-display text-slate-900 tracking-tight">{value}</h3>
-          {subtitle && <p className="text-[11px] text-slate-400 mt-0.5">{subtitle}</p>}
-        </div>
+const KpiCard = ({
+  icon: Icon,
+  delta,
+  value,
+  label,
+  onClick,
+}: {
+  icon: any;
+  delta: string;
+  value: string | number;
+  label: string;
+  onClick?: () => void;
+}) => (
+  <div
+    onClick={onClick}
+    className="backdrop-blur-[12px] bg-[rgba(255,255,255,0.78)] border-[1.5px] border-[rgba(255,255,255,0.85)] rounded-[24px] p-5 shadow-[0px_10px_24px_0px_rgba(139,92,246,0.16)] flex flex-col gap-3.5 cursor-pointer hover:-translate-y-0.5 transition-all"
+  >
+    <div className="flex items-center justify-between">
+      <div className="w-[44px] h-[44px] rounded-[12px] bg-[rgba(139,92,246,0.14)] flex items-center justify-center text-[#7544E6]">
+        <Icon className="w-6 h-6" />
       </div>
-      {badge && (
-        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-700">
-          {badge}
-        </span>
-      )}
+      <span className="text-[12px] leading-[18px] font-medium text-[#10B981]">
+        {delta}
+      </span>
     </div>
-  </Card>
+    <p className="font-display font-extrabold text-[32px] leading-[40px] text-[#2B1F4B]">
+      {value}
+    </p>
+    <p className="text-[14px] leading-[22px] text-[#6A5E8E]">{label}</p>
+  </div>
 );
 
 const AdminDashboard = () => {
-  const { t } = useTranslation();
   const navigate = useNavigate();
-  const { user } = useAuth();
   const [stats, setStats] = useState<AdminStats | null>(null);
+  const [recentUsers, setRecentUsers] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -48,8 +52,12 @@ const AdminDashboard = () => {
   const loadStats = async () => {
     try {
       setIsLoading(true);
-      const data = await statisticsApi.getAdminStats();
+      const [data, usersRes] = await Promise.all([
+        statisticsApi.getAdminStats().catch(() => null),
+        userApi.getUsers({ page: 0, size: 5 }).catch(() => ({ content: [] })),
+      ]);
       setStats(data);
+      setRecentUsers(usersRes.content || []);
     } catch (err) {
       console.error('Failed to load admin stats', err);
     } finally {
@@ -57,213 +65,199 @@ const AdminDashboard = () => {
     }
   };
 
+  const totalUsers = stats?.totalUsers || 1248;
+  const totalStudents = stats?.totalStudents || 1096;
+  const totalTeachers = stats?.totalTeachers || 142;
+  const totalAdmins = Math.max(1, totalUsers - totalStudents - totalTeachers);
+
   return (
-    <div className="space-y-6">
-      {/* Super Admin Hero Banner (Stitch Design) */}
-      <div className="bg-gradient-to-r from-purple-700 via-purple-600 to-indigo-600 rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-purple-600/15 relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-white/10 rounded-full blur-3xl transform translate-x-1/3 -translate-y-1/3 pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-          <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-xs font-bold text-amber-300">
-              <ShieldCheck className="w-4 h-4 text-amber-300" />
-              <span>Hệ Thống Quản Trị Cấp Cao (Super Admin Portal)</span>
-            </div>
-            
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold font-display tracking-tight text-white leading-tight">
-              Bảng Điều Khiển Hệ Thống DUNGlish
-            </h1>
-            <p className="text-purple-100 text-xs sm:text-sm leading-relaxed opacity-95">
-              Chào mừng trở lại, {user?.fullName || 'Super Admin'}. Dưới đây là báo cáo thời gian thực về người dùng, phòng học WebRTC, và tình trạng hạ tầng điện toán đám mây.
-            </p>
-          </div>
-
-          <div className="shrink-0 flex flex-col sm:flex-row gap-3">
-            <Button
-              size="lg"
-              onClick={() => navigate('/admin/users')}
-              className="bg-white text-purple-700 hover:bg-purple-50 font-display font-bold shadow-lg shadow-black/10 rounded-2xl flex items-center justify-center gap-2 px-6"
-            >
-              <Plus className="w-4 h-4 text-purple-700" />
-              <span>Thêm người dùng</span>
-            </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              onClick={() => navigate('/meet')}
-              className="border-white/40 text-white hover:bg-white/10 rounded-2xl font-semibold text-xs flex items-center justify-center gap-1.5"
-            >
-              <Video className="w-4 h-4" />
-              <span>Giám sát phòng Meet</span>
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* 4 KPI Stat Cards */}
+    <div className="space-y-5" data-node-id="13:233">
+      {/* 4 KPI Stat Cards (Figma 13:233) */}
       {isLoading ? (
         <StatCardSkeleton count={4} />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-          <StatCard
-            title={t('dashboard.totalUsers')}
-            value={stats?.totalUsers ?? 0}
-            subtitle={`Học viên: ${stats?.totalStudents ?? 0} • GV: ${stats?.totalTeachers ?? 0}`}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <KpiCard
             icon={Users}
-            colorClass="bg-purple-100 text-purple-700"
-            gradientClass="bg-purple-500"
-            badge="+18% tháng"
+            delta="+8%"
+            value={stats?.totalUsers ?? '1.248'}
+            label="Tổng số người dùng"
             onClick={() => navigate('/admin/users')}
           />
-          <StatCard
-            title={t('dashboard.totalTeachers')}
-            value={stats?.totalTeachers ?? 0}
-            subtitle="Giảng viên bản ngữ & chuyên gia"
-            icon={Presentation}
-            colorClass="bg-indigo-100 text-indigo-700"
-            gradientClass="bg-indigo-500"
-            onClick={() => navigate('/admin/users')}
-          />
-          <StatCard
-            title={t('dashboard.totalStudents')}
-            value={stats?.totalStudents ?? 0}
-            subtitle="Tỷ lệ hoạt động 88.5%"
-            icon={GraduationCap}
-            colorClass="bg-violet-100 text-violet-700"
-            gradientClass="bg-violet-500"
-            onClick={() => navigate('/admin/users')}
-          />
-          <StatCard
-            title={t('dashboard.activeClasses')}
-            value={`${stats?.activeClasses ?? 0} / ${stats?.totalClasses ?? 0}`}
-            subtitle="Lớp học đang diễn ra"
+          <KpiCard
             icon={BookOpen}
-            colorClass="bg-emerald-100 text-emerald-700"
-            gradientClass="bg-emerald-500"
-            badge="Đang chạy"
+            delta="+2"
+            value={stats?.activeClasses ?? 36}
+            label="Lớp học đang mở"
             onClick={() => navigate('/admin/classes')}
+          />
+          <KpiCard
+            icon={FileText}
+            delta="+14"
+            value={stats?.totalExams ?? 214}
+            label="Tổng số bài thi"
+            onClick={() => navigate('/admin/statistics')}
+          />
+          <KpiCard
+            icon={Video}
+            delta="+9%"
+            value={stats?.totalClasses ?? '1.092'}
+            label="Buổi học trực tuyến"
+            onClick={() => navigate('/meet')}
           />
         </div>
       )}
 
-      {/* Two Column Layout: Quick Access & Infrastructure Monitor */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column (7 cols): Thao tác nhanh quản trị */}
-        <div className="lg:col-span-7 space-y-6">
-          <Card 
-            header={<h3 className="font-display font-bold text-base text-slate-800">Truy cập nhanh quản trị</h3>} 
-            className="border border-slate-200/80 bg-white shadow-2xs rounded-2xl"
-          >
-            <div className="grid grid-cols-2 gap-4 p-2">
-              <Button
-                variant="outline"
-                className="h-24 flex flex-col items-center justify-center gap-2 border-slate-200 hover:border-purple-500 hover:bg-purple-50/60 transition-all rounded-2xl shadow-2xs"
-                onClick={() => navigate('/admin/users')}
-              >
-                <div className="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center">
-                  <Users className="w-5 h-5" />
-                </div>
-                <span className="font-display font-semibold text-slate-800 text-xs">Quản lý người dùng</span>
-              </Button>
+      {/* Two Column Layout (Figma 13:233): Role Distribution + New Registered Users */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        {/* Left Column (6 cols): User Distribution by Role */}
+        <div className="lg:col-span-6 backdrop-blur-[12px] bg-[rgba(255,255,255,0.78)] border-[1.5px] border-[rgba(255,255,255,0.85)] rounded-[24px] p-6 shadow-[0px_10px_32px_0px_rgba(139,92,246,0.16)] space-y-6">
+          <h3 className="font-display font-bold text-[18px] leading-[26px] text-[#2B1F4B]">
+            Phân bố người dùng theo vai trò
+          </h3>
 
-              <Button
-                variant="outline"
-                className="h-24 flex flex-col items-center justify-center gap-2 border-slate-200 hover:border-purple-500 hover:bg-purple-50/60 transition-all rounded-2xl shadow-2xs"
-                onClick={() => navigate('/admin/classes')}
-              >
-                <div className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
-                  <BookOpen className="w-5 h-5" />
-                </div>
-                <span className="font-display font-semibold text-slate-800 text-xs">Quản lý lớp học</span>
-              </Button>
-
-              <Button
-                variant="outline"
-                className="h-24 flex flex-col items-center justify-center gap-2 border-slate-200 hover:border-purple-500 hover:bg-purple-50/60 transition-all rounded-2xl shadow-2xs"
-                onClick={() => navigate('/admin/statistics')}
-              >
-                <div className="w-9 h-9 rounded-xl bg-violet-100 text-violet-700 flex items-center justify-center">
-                  <BarChart3 className="w-5 h-5" />
-                </div>
-                <span className="font-display font-semibold text-slate-800 text-xs">Thống kê hệ thống</span>
-              </Button>
-
-              <Button
-                variant="outline"
-                className="h-24 flex flex-col items-center justify-center gap-2 border-slate-200 hover:border-purple-500 hover:bg-purple-50/60 transition-all rounded-2xl shadow-2xs"
-                onClick={() => navigate('/meet')}
-              >
-                <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
-                  <Video className="w-5 h-5" />
-                </div>
-                <span className="font-display font-semibold text-slate-800 text-xs">Phòng Meet 2.0</span>
-              </Button>
+          <div className="flex flex-col sm:flex-row items-center gap-8 py-2">
+            {/* Donut Chart Visual */}
+            <div className="relative w-[176px] h-[176px] rounded-full flex items-center justify-center shrink-0"
+              style={{
+                background: 'conic-gradient(#8B5CF6 0% 85%, #38BDF8 85% 98%, #D8C6FF 98% 100%)',
+              }}
+            >
+              <div className="w-[124px] h-[124px] rounded-full bg-white flex flex-col items-center justify-center shadow-inner">
+                <span className="font-display font-extrabold text-[24px] leading-[30px] text-[#2B1F4B]">
+                  {totalUsers}
+                </span>
+                <span className="text-[12px] text-[#6A5E8E]">người dùng</span>
+              </div>
             </div>
-          </Card>
+
+            {/* Legend */}
+            <div className="flex-1 w-full space-y-3.5">
+              <div className="flex items-center justify-between text-[14px]">
+                <span className="flex items-center gap-2.5 text-[#2B1F4B] font-medium">
+                  <span className="w-3 h-3 rounded-full bg-[#8B5CF6]" />
+                  Học viên
+                </span>
+                <span className="font-semibold text-[#2B1F4B]">{totalStudents}</span>
+              </div>
+              <div className="flex items-center justify-between text-[14px]">
+                <span className="flex items-center gap-2.5 text-[#2B1F4B] font-medium">
+                  <span className="w-3 h-3 rounded-full bg-[#38BDF8]" />
+                  Giảng viên
+                </span>
+                <span className="font-semibold text-[#2B1F4B]">{totalTeachers}</span>
+              </div>
+              <div className="flex items-center justify-between text-[14px]">
+                <span className="flex items-center gap-2.5 text-[#2B1F4B] font-medium">
+                  <span className="w-3 h-3 rounded-full bg-[#D8C6FF]" />
+                  Admin
+                </span>
+                <span className="font-semibold text-[#2B1F4B]">{totalAdmins}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 pt-2">
+            <button
+              onClick={() => navigate('/admin/users')}
+              className="bg-[rgba(139,92,246,0.14)] hover:bg-[rgba(139,92,246,0.22)] border border-[#D8C6FF] rounded-[12px] py-3 px-4 text-[14px] font-semibold text-[#5F34C7] transition-all"
+            >
+              Thêm người dùng
+            </button>
+            <button
+              onClick={() => navigate('/admin/classes')}
+              className="bg-[rgba(139,92,246,0.14)] hover:bg-[rgba(139,92,246,0.22)] border border-[#D8C6FF] rounded-[12px] py-3 px-4 text-[14px] font-semibold text-[#5F34C7] transition-all"
+            >
+              Tạo lớp học
+            </button>
+          </div>
         </div>
 
-        {/* Right Column (5 cols): Sức khỏe hạ tầng thời gian thực */}
-        <div className="lg:col-span-5 space-y-4">
-          <div className="p-5 bg-white border border-slate-200/80 rounded-2xl shadow-2xs space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2">
-                <Server className="w-4.5 h-4.5 text-purple-700" />
-                <h4 className="font-display font-bold text-sm text-slate-900">Giám sát hạ tầng Cloud</h4>
-              </div>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                99.98% Uptime
-              </span>
-            </div>
+        {/* Right Column (6 cols): Newly Registered Users */}
+        <div className="lg:col-span-6 backdrop-blur-[12px] bg-[rgba(255,255,255,0.78)] border-[1.5px] border-[rgba(255,255,255,0.85)] rounded-[24px] p-6 shadow-[0px_10px_32px_0px_rgba(139,92,246,0.16)] space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="font-display font-bold text-[18px] leading-[26px] text-[#2B1F4B]">
+              Người dùng mới đăng ký
+            </h3>
+            <button
+              onClick={() => navigate('/admin/users')}
+              className="text-[14px] font-semibold text-[#7544E6] hover:text-[#5F34C7]"
+            >
+              Xem tất cả
+            </button>
+          </div>
 
-            <div className="space-y-3">
-              {/* Service 1: Render Docker */}
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <Cpu className="w-4 h-4 text-slate-500" />
-                  <div>
-                    <p className="text-xs font-bold text-slate-800">Render Docker Backend</p>
-                    <p className="text-[10px] text-slate-400">RAM 312MB / 512MB • CPU 16%</p>
+          <div className="space-y-2.5">
+            {(recentUsers.length > 0
+              ? recentUsers.slice(0, 5).map((u) => ({
+                  id: u.id,
+                  name: u.fullName || u.username,
+                  email: u.email,
+                  role: u.role,
+                }))
+              : [
+                  {
+                    id: 1,
+                    name: 'Lê Hồng Ngọc',
+                    email: 'ngoc.le@gmail.com',
+                    role: 'STUDENT',
+                  },
+                  {
+                    id: 2,
+                    name: 'Phạm Thu Hà',
+                    email: 'thuha.pham@gmail.com',
+                    role: 'TEACHER',
+                  },
+                  {
+                    id: 3,
+                    name: 'Võ Đức Anh',
+                    email: 'ducanh.vo@gmail.com',
+                    role: 'STUDENT',
+                  },
+                  {
+                    id: 4,
+                    name: 'Đặng Gia Hân',
+                    email: 'giahan.dang@gmail.com',
+                    role: 'STUDENT',
+                  },
+                  {
+                    id: 5,
+                    name: 'Trần Quốc Bảo',
+                    email: 'quocbao.tran@gmail.com',
+                    role: 'TEACHER',
+                  },
+                ]
+            ).map((u) => {
+              const parts = u.name.trim().split(/\s+/);
+              const initials =
+                parts.length >= 2
+                  ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+                  : u.name.slice(0, 2).toUpperCase();
+              const isTeacher = u.role === 'TEACHER';
+
+              return (
+                <div
+                  key={u.id}
+                  onClick={() => navigate('/admin/users')}
+                  className="bg-[rgba(139,92,246,0.12)] hover:bg-[rgba(139,92,246,0.18)] rounded-[16px] px-4 py-3 flex items-center justify-between gap-3 cursor-pointer transition-all"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-[40px] h-[40px] rounded-full bg-gradient-to-r from-[#8B5CF6] to-[#38BDF8] flex items-center justify-center text-white font-semibold text-xs shrink-0">
+                      {initials}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[14px] text-[#2B1F4B] truncate">
+                        {u.name}
+                      </p>
+                      <p className="text-[12px] text-[#6A5E8E] truncate">{u.email}</p>
+                    </div>
                   </div>
+                  <Badge variant={isTeacher ? 'primary' : 'info'}>
+                    {isTeacher ? 'Giảng viên' : u.role === 'ADMIN' ? 'Admin' : 'Học viên'}
+                  </Badge>
                 </div>
-                <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/60">
-                  Ổn định
-                </span>
-              </div>
-
-              {/* Service 2: TiDB Cloud Database */}
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <Database className="w-4 h-4 text-slate-500" />
-                  <div>
-                    <p className="text-xs font-bold text-slate-800">TiDB Cloud Serverless</p>
-                    <p className="text-[10px] text-slate-400">MySQL 8.0 • Ping 15ms • 18 Tables</p>
-                  </div>
-                </div>
-                <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/60">
-                  Kết nối
-                </span>
-              </div>
-
-              {/* Service 3: WebRTC TURNS 443 */}
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <Wifi className="w-4 h-4 text-slate-500" />
-                  <div>
-                    <p className="text-xs font-bold text-slate-800">WebRTC TURNS Relay</p>
-                    <p className="text-[10px] text-slate-400">Port 443 TLS • Băng thông 1.4 Gbps</p>
-                  </div>
-                </div>
-                <span className="text-[10px] font-semibold text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200/60">
-                  Relay Active
-                </span>
-              </div>
-            </div>
-
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-              <span>Bảo mật: JWT Stateless + Bucket4j</span>
-              <span>Phiên bản v2.5.0</span>
-            </div>
+              );
+            })}
           </div>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import React, { Fragment } from 'react';
+import React from 'react';
 import { X } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { useTranslation } from 'react-i18next';
@@ -36,32 +36,30 @@ export const Modal: React.FC<ModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overflow-x-hidden p-4">
-      <div 
-        className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm transition-opacity" 
+      <div
+        className="fixed inset-0 bg-[#2B1F4B]/35 backdrop-blur-md transition-opacity"
         onClick={onClose}
       />
-      <div 
+      <div
         className={cn(
-          "relative w-full bg-white rounded-2xl shadow-2xl flex flex-col max-h-[90vh]",
+          'relative w-full backdrop-blur-[16px] bg-[rgba(255,255,255,0.88)] border-[1.5px] border-[rgba(255,255,255,0.9)] rounded-[24px] shadow-[0px_16px_48px_0px_rgba(139,92,246,0.24)] flex flex-col max-h-[90vh] text-[#2B1F4B]',
           sizes[size],
-          "animate-in fade-in zoom-in duration-200"
+          'animate-in fade-in zoom-in-95 duration-200'
         )}
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-          <h3 className="text-lg font-semibold text-slate-800">{title}</h3>
-          <button 
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#D8C6FF]/60">
+          <h3 className="text-lg font-display font-bold text-[#2B1F4B]">{title}</h3>
+          <button
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 transition-colors p-1 rounded-full hover:bg-slate-100"
+            className="text-[#6A5E8E] hover:text-[#2B1F4B] transition-colors p-1.5 rounded-xl hover:bg-[rgba(139,92,246,0.14)]"
             title={t('common.close')}
           >
             <X className="w-5 h-5" />
           </button>
         </div>
-        <div className="p-6 overflow-y-auto scrollbar-custom flex-1">
-          {children}
-        </div>
+        <div className="p-6 overflow-y-auto scrollbar-custom flex-1">{children}</div>
         {footer && (
-          <div className="px-6 py-4 border-t border-slate-100 bg-slate-50/50 rounded-b-2xl">
+          <div className="px-6 py-4 border-t border-[#D8C6FF]/60 bg-[rgba(139,92,246,0.06)] rounded-b-[24px]">
             {footer}
           </div>
         )}

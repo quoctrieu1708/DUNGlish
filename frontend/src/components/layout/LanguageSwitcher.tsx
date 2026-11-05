@@ -16,12 +16,12 @@ const LanguageSwitcher = () => {
     <button
       onClick={toggleLanguage}
       className={cn(
-        "flex items-center justify-center w-10 h-10 rounded-full font-bold text-sm transition-colors border-2",
-        i18n.language === 'vi' 
-          ? "border-primary-500 text-primary-600 bg-primary-50" 
-          : "border-sky-500 text-sky-600 bg-sky-50"
+        'flex items-center justify-center w-[40px] h-[40px] rounded-full font-bold text-xs transition-all border',
+        i18n.language === 'vi'
+          ? 'border-[#D8C6FF] text-[#5F34C7] bg-[rgba(139,92,246,0.14)] hover:bg-[rgba(139,92,246,0.22)]'
+          : 'border-[#38BDF8]/50 text-[#1FA6E8] bg-[rgba(56,189,248,0.18)] hover:bg-[rgba(56,189,248,0.28)]'
       )}
-      title="Toggle Language"
+      title="Chuyển ngôn ngữ VI / EN"
     >
       {i18n.language.toUpperCase()}
     </button>

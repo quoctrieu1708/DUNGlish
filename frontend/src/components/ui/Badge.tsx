@@ -2,7 +2,7 @@ import React from 'react';
 import { cn } from '../../utils/cn';
 
 interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
-  variant?: 'default' | 'success' | 'warning' | 'danger' | 'info';
+  variant?: 'default' | 'primary' | 'success' | 'warning' | 'danger' | 'info';
   size?: 'sm' | 'md';
   dot?: boolean;
 }
@@ -11,35 +11,37 @@ export const Badge: React.FC<BadgeProps> = ({
   className,
   variant = 'default',
   size = 'md',
-  dot,
+  dot = true,
   children,
   ...props
 }) => {
   const variants = {
-    default: 'bg-slate-100 text-slate-700',
-    success: 'bg-emerald-100 text-emerald-700',
-    warning: 'bg-amber-100 text-amber-700',
-    danger: 'bg-red-100 text-red-700',
-    info: 'bg-sky-100 text-sky-700',
+    default: 'bg-[rgba(139,92,246,0.14)] text-[#2B1F4B]',
+    primary: 'bg-[rgba(139,92,246,0.14)] text-[#2B1F4B]',
+    success: 'bg-[rgba(16,185,129,0.16)] text-[#2B1F4B]',
+    warning: 'bg-[rgba(245,158,11,0.18)] text-[#2B1F4B]',
+    danger: 'bg-[rgba(239,68,68,0.14)] text-[#2B1F4B]',
+    info: 'bg-[rgba(56,189,248,0.18)] text-[#2B1F4B]',
   };
 
   const dotColors = {
-    default: 'bg-slate-500',
-    success: 'bg-emerald-500',
-    warning: 'bg-amber-500',
-    danger: 'bg-red-500',
-    info: 'bg-sky-500',
+    default: 'bg-[#8B5CF6]',
+    primary: 'bg-[#8B5CF6]',
+    success: 'bg-[#10B981]',
+    warning: 'bg-[#F59E0B]',
+    danger: 'bg-[#EF4444]',
+    info: 'bg-[#38BDF8]',
   };
 
   const sizes = {
-    sm: 'px-2 py-0.5 text-xs',
-    md: 'px-2.5 py-1 text-sm',
+    sm: 'pl-2.5 pr-3 py-1 text-xs',
+    md: 'pl-2.5 pr-3 py-1 text-xs',
   };
 
   return (
     <span
       className={cn(
-        "inline-flex items-center font-medium rounded-full",
+        'inline-flex items-center gap-1.5 font-normal rounded-full whitespace-nowrap',
         variants[variant],
         sizes[size],
         className
@@ -47,7 +49,7 @@ export const Badge: React.FC<BadgeProps> = ({
       {...props}
     >
       {dot && (
-        <span className={cn("w-1.5 h-1.5 rounded-full mr-1.5", dotColors[variant])} />
+        <span className={cn('w-[7px] h-[7px] rounded-full shrink-0', dotColors[variant])} />
       )}
       {children}
     </span>

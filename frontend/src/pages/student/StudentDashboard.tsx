@@ -1,60 +1,65 @@
 import React, { useState, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { 
-  Presentation, Calendar, FileText, TrendingUp, Video, 
-  Clock, Award, ChevronRight, Flame, CheckCircle2, ArrowRight
+import {
+  BookOpen,
+  FileText,
+  TrendingUp,
+  Clock,
+  Video,
+  Flame,
+  Play,
 } from 'lucide-react';
-import { Card } from '../../components/ui/Card';
-import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { statisticsApi, StudentStats } from '../../api/statisticsApi';
 import { lessonApi } from '../../api/lessonApi';
 import { examApi } from '../../api/examApi';
-import { Schedule, Submission } from '../../types';
-import { formatDateTime } from '../../utils/formatters';
+import { classApi } from '../../api/classApi';
+import { recordingApi } from '../../api/recordingApi';
+import { Schedule, Submission, Classroom, Recording } from '../../types';
 import { StatCardSkeleton } from '../../components/ui/Skeleton';
-import { EmptyState } from '../../components/ui/EmptyState';
 import { useAuth } from '../../hooks/useAuth';
 
-const StatCard = ({ title, value, subtitle, icon: Icon, colorClass, gradientClass, badge, onClick }: any) => (
-  <Card hoverEffect className="relative overflow-hidden group cursor-pointer border border-slate-200/80 bg-white shadow-2xs hover:shadow-md transition-all rounded-2xl" onClick={onClick}>
-    <div className={`absolute top-0 right-0 w-28 h-28 -mr-6 -mt-6 rounded-full opacity-10 transition-transform group-hover:scale-150 duration-500 ${gradientClass}`} />
-    <div className="flex items-start justify-between">
-      <div className="flex items-center gap-3.5">
-        <div className={`p-3.5 rounded-2xl ${colorClass} shrink-0 shadow-2xs`}>
-          <Icon className="w-6 h-6" />
-        </div>
-        <div>
-          <p className="text-xs font-semibold text-slate-500 mb-0.5">{title}</p>
-          <h3 className="text-2xl font-black font-display text-slate-900 tracking-tight">{value}</h3>
-          {subtitle && <p className="text-[11px] text-slate-400 mt-0.5">{subtitle}</p>}
-        </div>
+const KpiCard = ({
+  icon: Icon,
+  delta,
+  value,
+  label,
+  onClick,
+}: {
+  icon: any;
+  delta: string;
+  value: string | number;
+  label: string;
+  onClick?: () => void;
+}) => (
+  <div
+    onClick={onClick}
+    className="backdrop-blur-[12px] bg-[rgba(255,255,255,0.78)] border-[1.5px] border-[rgba(255,255,255,0.85)] rounded-[24px] p-5 shadow-[0px_10px_24px_0px_rgba(139,92,246,0.16)] flex flex-col gap-3.5 cursor-pointer hover:-translate-y-0.5 transition-all"
+  >
+    <div className="flex items-center justify-between">
+      <div className="w-[44px] h-[44px] rounded-[12px] bg-[rgba(139,92,246,0.14)] flex items-center justify-center text-[#7544E6]">
+        <Icon className="w-6 h-6" />
       </div>
-      {badge && (
-        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-700">
-          {badge}
-        </span>
-      )}
+      <span className="text-[12px] leading-[18px] font-medium text-[#10B981]">
+        {delta}
+      </span>
     </div>
-  </Card>
+    <p className="font-display font-extrabold text-[32px] leading-[40px] text-[#2B1F4B]">
+      {value}
+    </p>
+    <p className="text-[14px] leading-[22px] text-[#6A5E8E]">{label}</p>
+  </div>
 );
 
 const StudentDashboard = () => {
-  const { t } = useTranslation();
   const navigate = useNavigate();
   const { user } = useAuth();
   const [stats, setStats] = useState<StudentStats | null>(null);
   const [upcomingSchedules, setUpcomingSchedules] = useState<Schedule[]>([]);
   const [recentSubmissions, setRecentSubmissions] = useState<Submission[]>([]);
+  const [myClasses, setMyClasses] = useState<Classroom[]>([]);
+  const [recordings, setRecordings] = useState<Recording[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-
-  // Daily quest completion toggle states
-  const [completedQuests, setCompletedQuests] = useState<Record<number, boolean>>({
-    1: true,
-    2: false,
-    3: false,
-  });
 
   useEffect(() => {
     loadData();
@@ -63,14 +68,18 @@ const StudentDashboard = () => {
   const loadData = async () => {
     try {
       setIsLoading(true);
-      const [statsData, schedData, subsData] = await Promise.all([
+      const [statsData, schedData, subsData, classesData, recsData] = await Promise.all([
         statisticsApi.getStudentStats().catch(() => null),
         lessonApi.getUpcomingSchedules().catch(() => []),
-        examApi.getMySubmissions({ size: 5 }).catch(() => ({ content: [] }))
+        examApi.getMySubmissions({ size: 5 }).catch(() => ({ content: [] })),
+        classApi.getStudentClasses().catch(() => []),
+        recordingApi.getAllRecordings({ size: 4 }).catch(() => ({ content: [] })),
       ]);
       setStats(statsData);
       setUpcomingSchedules(schedData || []);
       setRecentSubmissions(subsData.content || []);
+      setMyClasses(classesData || []);
+      setRecordings(recsData?.content || []);
     } catch (err) {
       console.error('Failed to load student dashboard data', err);
     } finally {
@@ -78,304 +87,387 @@ const StudentDashboard = () => {
     }
   };
 
-  const toggleQuest = (id: number) => {
-    setCompletedQuests(prev => ({ ...prev, [id]: !prev[id] }));
-  };
+  const nextSchedule = upcomingSchedules[0];
 
   return (
-    <div className="space-y-6">
-      {/* Hero Welcome Banner (Stitch Design) */}
-      <div className="bg-gradient-to-r from-purple-700 via-purple-600 to-indigo-600 rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-purple-600/15 relative overflow-hidden">
-        {/* Glow ambient background circles */}
-        <div className="absolute top-0 right-0 w-80 h-80 bg-white/10 rounded-full blur-3xl transform translate-x-1/3 -translate-y-1/3 pointer-events-none" />
-        <div className="absolute bottom-0 left-1/3 w-64 h-64 bg-amber-400/10 rounded-full blur-2xl pointer-events-none" />
+    <div className="space-y-5" data-node-id="8:2">
+      {/* Hero Banner (Figma 8:113) */}
+      <div className="bg-gradient-to-r from-[#8B5CF6] via-[#A47FFB] to-[#38BDF8] rounded-[24px] px-6 sm:px-8 py-7 shadow-[0px_8px_24px_0px_rgba(139,92,246,0.42)] relative overflow-hidden flex flex-col lg:flex-row lg:items-center justify-between gap-6 text-white">
+        {/* Decorative Translucent Orbs */}
+        <div className="pointer-events-none absolute left-[620px] -top-[90px] w-[260px] h-[260px] rounded-full bg-white/14" />
+        <div className="pointer-events-none absolute left-[760px] top-[40px] w-[180px] h-[180px] rounded-full bg-white/12" />
+        <div className="pointer-events-none absolute left-[420px] top-[80px] w-[120px] h-[120px] rounded-full bg-white/10" />
 
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-          <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-xs font-bold text-amber-300">
-              <Flame className="w-4 h-4 fill-amber-400 text-amber-400" />
-              <span>Chuỗi 15 ngày học tập liên tục (Streak 🔥)</span>
-            </div>
-            
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold font-display tracking-tight text-white leading-tight">
-              Chào buổi sáng, {user?.fullName || user?.username || 'Học viên'}! 🚀
-            </h1>
-            <p className="text-purple-100 text-xs sm:text-sm leading-relaxed opacity-95">
-              Hôm nay bạn có {upcomingSchedules.length} buổi học trực tuyến WebRTC và bài luyện phát âm AI. Hãy duy trì nhịp học để sớm chinh phục mục tiêu!
-            </p>
+        <div className="relative z-10 flex flex-col items-start gap-3 flex-1 min-w-0">
+          <div className="bg-[rgba(255,255,255,0.24)] border border-[rgba(255,255,255,0.6)] rounded-full px-3.5 py-1.5 inline-flex items-center gap-2">
+            <Flame className="w-5 h-5 text-white" />
+            <span className="text-[14px] leading-[20px] font-semibold text-white">
+              Chuỗi 15 ngày học liên tiếp
+            </span>
           </div>
 
-          {/* Quick Meet CTA Button */}
-          <div className="shrink-0 flex flex-col sm:flex-row gap-3">
-            <Button
-              size="lg"
-              onClick={() => navigate('/meet')}
-              className="bg-white text-purple-700 hover:bg-purple-50 font-display font-bold shadow-lg shadow-black/10 rounded-2xl flex items-center justify-center gap-2 px-6"
-            >
-              <Video className="w-5 h-5 text-purple-700" />
-              <span>Vào phòng Meet 2.0</span>
-            </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              onClick={() => navigate('/student/exams')}
-              className="border-white/40 text-white hover:bg-white/10 rounded-2xl font-semibold text-xs flex items-center justify-center gap-1.5"
-            >
-              <span>Xem bài thi</span>
-              <ArrowRight className="w-4 h-4" />
-            </Button>
-          </div>
+          <h1 className="font-display font-extrabold text-[26px] sm:text-[32px] leading-[40px] text-white">
+            Chào buổi sáng, {user?.fullName || user?.username || 'Minh Anh'}!
+          </h1>
+          <p className="text-[14px] leading-[22px] text-white/92">
+            Hôm nay bạn có {upcomingSchedules.length || 2} buổi học trực tuyến và{' '}
+            {recentSubmissions.length || 1} bài kiểm tra sắp đến hạn.
+          </p>
+
+          <button
+            onClick={() =>
+              nextSchedule?.meetingRoomId
+                ? navigate(`/classroom/${nextSchedule.meetingRoomId}`)
+                : navigate('/meet')
+            }
+            className="mt-1 bg-white hover:bg-[#F3EEFF] text-[#5F34C7] font-semibold text-[14px] leading-[20px] px-[22px] py-[13px] rounded-[12px] inline-flex items-center gap-2.5 shadow-sm transition-all"
+          >
+            <Video className="w-5 h-5 text-[#5F34C7]" />
+            <span>Vào phòng học trực tuyến ngay</span>
+          </button>
+        </div>
+
+        {/* Next Class Glass Box (Figma 8:131) */}
+        <div className="relative z-10 backdrop-blur-[10px] bg-[rgba(255,255,255,0.22)] border border-[rgba(255,255,255,0.6)] rounded-[20px] px-5 py-[18px] flex flex-col gap-1.5 shrink-0 text-white min-w-[260px]">
+          <p className="text-[12px] leading-[18px] text-white/90">Buổi học tiếp theo</p>
+          <p className="font-display font-bold text-[18px] leading-[26px]">
+            {nextSchedule
+              ? `${new Date(nextSchedule.startTime).toLocaleTimeString('vi-VN', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })} · ${nextSchedule.lessonTitle}`
+              : '19:00 · Speaking IELTS 6.5'}
+          </p>
+          <p className="text-[14px] leading-[22px] text-white/90">
+            {nextSchedule
+              ? `Lớp ${nextSchedule.classroomName}`
+              : 'Cô Lan Hương · Lớp IELTS-24A'}
+          </p>
         </div>
       </div>
 
-      {/* 4 Bento KPI Stats Cards */}
+      {/* 4 KPI Cards Row (Figma 8:135) */}
       {isLoading ? (
         <StatCardSkeleton count={4} />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-          <StatCard
-            title={t('sidebar.myClasses')}
-            value={stats?.enrolledClassesCount ?? 0}
-            subtitle="Lớp học đang ghi danh"
-            icon={Presentation}
-            colorClass="bg-purple-100 text-purple-700"
-            gradientClass="bg-purple-500"
-            badge="Đang học"
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <KpiCard
+            icon={BookOpen}
+            delta="+1"
+            value={stats?.enrolledClassesCount ?? (myClasses.length || 4)}
+            label="Lớp đang tham gia"
             onClick={() => navigate('/student/classes')}
           />
-          <StatCard
-            title="Bài học đã hoàn thành"
-            value={stats?.completedLessonsCount ?? 0}
-            subtitle="Giáo trình & Tài liệu"
-            icon={Calendar}
-            colorClass="bg-indigo-100 text-indigo-700"
-            gradientClass="bg-indigo-500"
-            onClick={() => navigate('/student/classes')}
-          />
-          <StatCard
-            title="Bài thi đã nộp"
-            value={stats?.examsTakenCount ?? 0}
-            subtitle="Đã chấm & Chờ chấm"
+          <KpiCard
             icon={FileText}
-            colorClass="bg-violet-100 text-violet-700"
-            gradientClass="bg-violet-500"
+            delta="+3"
+            value={stats?.examsTakenCount ?? 12}
+            label="Bài kiểm tra đã hoàn thành"
             onClick={() => navigate('/student/exams')}
           />
-          <StatCard
-            title={t('dashboard.averageScore')}
-            value={stats?.averageScore ? `${stats.averageScore.toFixed(1)} / 10` : '8.2 / 10'}
-            subtitle="Hạng A (Xuất sắc)"
+          <KpiCard
             icon={TrendingUp}
-            colorClass="bg-emerald-100 text-emerald-700"
-            gradientClass="bg-emerald-500"
-            badge="Top 5%"
+            delta="+0.4"
+            value={stats?.averageScore ? stats.averageScore.toFixed(1) : '8.6'}
+            label="Điểm trung bình"
             onClick={() => navigate('/student/progress')}
+          />
+          <KpiCard
+            icon={Clock}
+            delta="+5h"
+            value={`${Math.max(12, (stats?.completedLessonsCount || 6) * 2.5)}h`}
+            label="Giờ học trực tuyến"
+            onClick={() => navigate('/student/recordings')}
           />
         </div>
       )}
 
-      {/* Main Grid: 2 Columns */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column (8 cols): Lịch học sắp tới & Kết quả thi */}
-        <div className="lg:col-span-8 space-y-6">
-          {/* Upcoming Live Schedules */}
-          <Card 
-            header={
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
-                  <h3 className="font-display font-bold text-base text-slate-800">Lịch học trực tuyến WebRTC tuần này</h3>
-                </div>
-                <button 
-                  onClick={() => navigate('/meet')} 
-                  className="text-xs font-semibold text-purple-700 hover:text-purple-800 hover:underline"
-                >
-                  Xem Meet Hub ➔
-                </button>
-              </div>
-            } 
-            className="border border-slate-200/80 bg-white shadow-2xs rounded-2xl"
-          >
-            {upcomingSchedules.length === 0 ? (
-              <EmptyState
-                icon={Calendar}
-                title="Hôm nay bạn không có lịch học"
-                description="Hiện chưa có buổi học trực tuyến nào được lên lịch cho bạn."
-                actionText="Khám phá phòng học thử"
-                onAction={() => navigate('/meet')}
-                className="py-8 border-none"
-              />
-            ) : (
-              <div className="space-y-3 p-1">
-                {upcomingSchedules.slice(0, 4).map(sched => (
-                  <div key={sched.id} className="p-4 bg-purple-50/40 border border-purple-100/70 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-purple-50/70 transition-all">
-                    <div>
-                      <p className="font-display font-bold text-slate-900 text-sm">{sched.lessonTitle}</p>
-                      <p className="text-xs text-slate-500 mt-0.5">Lớp: {sched.classroomName}</p>
-                      <div className="flex items-center gap-1.5 text-xs text-purple-700 font-medium mt-1.5">
-                        <Clock className="w-3.5 h-3.5 text-purple-600" />
-                        <span>{formatDateTime(sched.startTime)}</span>
-                      </div>
-                    </div>
-                    <Button
-                      size="sm"
-                      onClick={() => navigate(`/classroom/${sched.meetingRoomId}`)}
-                      className="shrink-0 flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 text-white shadow-xs rounded-xl text-xs font-semibold px-4 py-2"
-                    >
-                      <Video className="w-3.5 h-3.5" />
-                      Vào lớp ngay
-                    </Button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Card>
-
-          {/* Recent Exam Submissions */}
-          <Card 
-            header={
-              <div className="flex items-center justify-between">
-                <h3 className="font-display font-bold text-base text-slate-800">Kết quả bài thi gần đây</h3>
-                <button 
-                  onClick={() => navigate('/student/exams')} 
-                  className="text-xs font-semibold text-purple-700 hover:text-purple-800 hover:underline"
-                >
-                  Tất cả bài thi ➔
-                </button>
-              </div>
-            } 
-            className="border border-slate-200/80 bg-white shadow-2xs rounded-2xl"
-          >
-            {recentSubmissions.length === 0 ? (
-              <EmptyState
-                icon={Award}
-                title="Chưa có bài thi nào"
-                description="Bạn chưa nộp bài kiểm tra nào gần đây."
-                actionText="Làm bài kiểm tra ngay"
-                onAction={() => navigate('/student/exams')}
-                className="py-8 border-none"
-              />
-            ) : (
-              <div className="space-y-3 p-1">
-                {recentSubmissions.map(sub => (
-                  <div key={sub.id} className="p-3.5 bg-slate-50/70 border border-slate-200/60 rounded-2xl flex items-center justify-between hover:bg-purple-50/40 transition-colors">
-                    <div>
-                      <p className="font-display font-bold text-slate-800 text-sm">{sub.examTitle}</p>
-                      <div className="flex items-center gap-2 mt-1">
-                        <Badge variant={sub.status === 'GRADED' ? 'success' : 'default'} className="text-[10px]">
-                          {sub.status === 'GRADED' ? 'Đã chấm điểm' : 'Đã nộp bài'}
-                        </Badge>
-                        {sub.status === 'GRADED' && (
-                          <span className="text-xs font-bold text-purple-700">
-                            {sub.totalScore} / {sub.maxScore} điểm
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => navigate(`/student/submissions/${sub.id}`)}
-                      className="text-purple-700 hover:bg-purple-100/70 rounded-xl"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </Button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Card>
-        </div>
-
-        {/* Right Column (4 cols): Daily Quests & Leaderboard */}
-        <div className="lg:col-span-4 space-y-6">
-          {/* Daily Quests Widget (Stitch design) */}
-          <div className="p-5 bg-white border border-slate-200/80 rounded-2xl shadow-2xs space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h4 className="font-display font-bold text-sm text-slate-900">Nhiệm vụ hàng ngày</h4>
-                <p className="text-[11px] text-slate-400">Hoàn thành để nhận điểm thưởng XP</p>
-              </div>
-              <span className="text-xs font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200/60">
-                +230 XP
-              </span>
+      {/* Content Row (Figma 8:216): Left col (Schedules + Courses) + Right col (Upcoming Exams + New Video Lectures) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        {/* Left Column (7 cols) */}
+        <div className="lg:col-span-7 space-y-4">
+          {/* Today's Live Schedules Card (Figma 8:218) */}
+          <div className="backdrop-blur-[12px] bg-[rgba(255,255,255,0.78)] border-[1.5px] border-[rgba(255,255,255,0.85)] rounded-[24px] p-5 shadow-[0px_10px_32px_0px_rgba(139,92,246,0.16)] space-y-3.5">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display font-bold text-[18px] leading-[26px] text-[#2B1F4B]">
+                Lịch học trực tuyến hôm nay
+              </h3>
+              <button
+                onClick={() => navigate('/meet')}
+                className="text-[14px] font-semibold text-[#7544E6] hover:text-[#5F34C7]"
+              >
+                Xem tất cả
+              </button>
             </div>
 
-            <div className="space-y-2.5">
-              <div 
-                onClick={() => toggleQuest(1)}
-                className={`p-3 rounded-xl border transition-all cursor-pointer flex items-center gap-3 ${
-                  completedQuests[1] ? 'bg-purple-50/60 border-purple-200/80' : 'bg-slate-50 border-slate-200/70'
-                }`}
-              >
-                <CheckCircle2 className={`w-4.5 h-4.5 ${completedQuests[1] ? 'text-purple-600' : 'text-slate-300'}`} />
-                <div className="flex-1 min-w-0">
-                  <p className={`text-xs font-medium ${completedQuests[1] ? 'line-through text-slate-400' : 'text-slate-800'}`}>
-                    Luyện 20 từ vựng chủ đề Environment
-                  </p>
-                  <span className="text-[10px] text-purple-600 font-semibold">+50 XP</span>
-                </div>
-              </div>
+            <div className="space-y-3">
+              {(upcomingSchedules.length > 0
+                ? upcomingSchedules.slice(0, 3)
+                : [
+                    {
+                      id: 101,
+                      lessonTitle: 'Speaking IELTS 6.5 — Part 2 & 3',
+                      classroomName: 'Cô Lan Hương · Lớp IELTS-24A',
+                      startTime: new Date().toISOString(),
+                      endTime: new Date(Date.now() + 5400000).toISOString(),
+                      meetingRoomId: 'dunglish-ielts-24a',
+                      status: 'LIVE' as const,
+                    },
+                    {
+                      id: 102,
+                      lessonTitle: 'Giao tiếp công sở — Email & Họp',
+                      classroomName: 'Thầy Quang Huy · Lớp Business-12',
+                      startTime: new Date(Date.now() + 7200000).toISOString(),
+                      endTime: new Date(Date.now() + 10800000).toISOString(),
+                      meetingRoomId: 'dunglish-business-12',
+                      status: 'SCHEDULED' as const,
+                    },
+                  ]
+              ).map((sched: any, idx: number) => {
+                const isLive = idx === 0 || sched.status === 'LIVE';
+                const startStr = new Date(sched.startTime).toLocaleTimeString('vi-VN', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                });
+                const endStr = sched.endTime
+                  ? new Date(sched.endTime).toLocaleTimeString('vi-VN', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })
+                  : '20:30';
 
-              <div 
-                onClick={() => toggleQuest(2)}
-                className={`p-3 rounded-xl border transition-all cursor-pointer flex items-center gap-3 ${
-                  completedQuests[2] ? 'bg-purple-50/60 border-purple-200/80' : 'bg-slate-50 border-slate-200/70'
-                }`}
-              >
-                <CheckCircle2 className={`w-4.5 h-4.5 ${completedQuests[2] ? 'text-purple-600' : 'text-slate-300'}`} />
-                <div className="flex-1 min-w-0">
-                  <p className={`text-xs font-medium ${completedQuests[2] ? 'line-through text-slate-400' : 'text-slate-800'}`}>
-                    Hoàn thành 1 bài luyện Nghe Section 3
-                  </p>
-                  <span className="text-[10px] text-purple-600 font-semibold">+100 XP</span>
-                </div>
-              </div>
+                return (
+                  <div
+                    key={sched.id}
+                    className="bg-[rgba(139,92,246,0.12)] border border-[rgba(255,255,255,0.85)] rounded-[16px] px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="flex items-center gap-4 min-w-0">
+                      <div className="shrink-0">
+                        <p className="font-display font-bold text-[18px] leading-[24px] text-[#5F34C7]">
+                          {startStr}
+                        </p>
+                        <p className="text-[12px] leading-[18px] text-[#6A5E8E]">{endStr}</p>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-medium text-[14px] leading-[22px] text-[#2B1F4B] truncate">
+                          {sched.lessonTitle}
+                        </p>
+                        <p className="text-[12px] leading-[18px] text-[#6A5E8E] truncate">
+                          {sched.classroomName}
+                        </p>
+                      </div>
+                    </div>
 
-              <div 
-                onClick={() => toggleQuest(3)}
-                className={`p-3 rounded-xl border transition-all cursor-pointer flex items-center gap-3 ${
-                  completedQuests[3] ? 'bg-purple-50/60 border-purple-200/80' : 'bg-slate-50 border-slate-200/70'
-                }`}
-              >
-                <CheckCircle2 className={`w-4.5 h-4.5 ${completedQuests[3] ? 'text-purple-600' : 'text-slate-300'}`} />
-                <div className="flex-1 min-w-0">
-                  <p className={`text-xs font-medium ${completedQuests[3] ? 'line-through text-slate-400' : 'text-slate-800'}`}>
-                    Tham gia 15 phút phòng AI Speaking
-                  </p>
-                  <span className="text-[10px] text-purple-600 font-semibold">+80 XP</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Level progress bar */}
-            <div className="pt-2 border-t border-slate-100">
-              <div className="flex items-center justify-between text-xs mb-1.5">
-                <span className="font-semibold text-slate-700">Cấp độ 14 (Chiến binh)</span>
-                <span className="font-bold text-purple-700">680 / 1000 XP</span>
-              </div>
-              <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                <div className="bg-gradient-to-r from-purple-700 to-indigo-600 h-full rounded-full w-[68%]" />
-              </div>
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <Badge variant={isLive ? 'success' : 'info'}>
+                        {isLive ? 'Đang diễn ra' : 'Sắp diễn ra'}
+                      </Badge>
+                      <button
+                        onClick={() =>
+                          navigate(`/classroom/${sched.meetingRoomId || 'dunglish-room'}`)
+                        }
+                        className={
+                          isLive
+                            ? 'bg-[#8B5CF6] hover:bg-[#7544E6] text-white font-semibold text-[14px] px-[18px] py-2.5 rounded-[12px] shadow-[0px_8px_12px_rgba(139,92,246,0.42)] transition-all'
+                            : 'bg-[rgba(139,92,246,0.14)] hover:bg-[rgba(139,92,246,0.22)] border border-[#D8C6FF] text-[#5F34C7] font-semibold text-[14px] px-[18px] py-2.5 rounded-[12px] transition-all'
+                        }
+                      >
+                        {isLive ? 'Vào lớp' : 'Nhắc tôi'}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
-          {/* Quick Support Card */}
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-purple-950 text-white shadow-md space-y-3">
-            <div className="flex items-center gap-2 text-amber-400 text-xs font-bold uppercase tracking-wider">
-              <Award className="w-4 h-4" />
-              <span>DUNGlish Pro Member</span>
+          {/* Courses In Progress Card (Figma 8:248) */}
+          <div className="backdrop-blur-[12px] bg-[rgba(255,255,255,0.78)] border-[1.5px] border-[rgba(255,255,255,0.85)] rounded-[24px] p-5 shadow-[0px_10px_32px_0px_rgba(139,92,246,0.16)] space-y-3.5">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display font-bold text-[18px] leading-[26px] text-[#2B1F4B]">
+                Khóa học đang theo
+              </h3>
+              <button
+                onClick={() => navigate('/student/classes')}
+                className="text-[14px] font-semibold text-[#7544E6] hover:text-[#5F34C7]"
+              >
+                Lớp của tôi
+              </button>
             </div>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Bạn đang sử dụng gói học tương tác WebRTC không giới hạn. Gặp trở ngại kết nối?
-            </p>
-            <Button
-              size="sm"
-              onClick={() => navigate('/meet')}
-              className="w-full bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold rounded-xl"
-            >
-              Kiểm tra đường truyền WebRTC
-            </Button>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {(myClasses.length > 0
+                ? myClasses.slice(0, 2).map((c, idx) => ({
+                    id: c.id,
+                    code: c.code || c.name,
+                    subtitle: `${c.teacher?.fullName || 'Giảng viên'} · ${c.studentCount || 20} buổi`,
+                    progress: idx === 0 ? 68 : 42,
+                  }))
+                : [
+                    {
+                      id: 1,
+                      code: 'IELTS-24A',
+                      subtitle: 'Cô Lan Hương · 24 buổi',
+                      progress: 68,
+                    },
+                    {
+                      id: 2,
+                      code: 'Business-12',
+                      subtitle: 'Thầy Quang Huy · 16 buổi',
+                      progress: 42,
+                    },
+                  ]
+              ).map((course) => (
+                <div
+                  key={course.id}
+                  onClick={() => navigate('/student/classes')}
+                  className="bg-[rgba(139,92,246,0.12)] border border-[rgba(255,255,255,0.85)] rounded-[16px] p-4 space-y-2.5 cursor-pointer hover:bg-[rgba(139,92,246,0.18)] transition-all"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-[14px] text-[#2B1F4B]">
+                      {course.code}
+                    </span>
+                    <span className="font-bold text-[14px] text-[#7544E6]">
+                      {course.progress}%
+                    </span>
+                  </div>
+                  <p className="text-[12px] text-[#6A5E8E]">{course.subtitle}</p>
+                  <div className="w-full h-2 rounded-full bg-white/80 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#8B5CF6] to-[#38BDF8]"
+                      style={{ width: `${course.progress}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column (5 cols): Upcoming Exams + New Video Lectures (Figma 8:271) */}
+        <div className="lg:col-span-5 space-y-4">
+          {/* Upcoming Exams Card */}
+          <div className="backdrop-blur-[12px] bg-[rgba(255,255,255,0.78)] border-[1.5px] border-[rgba(255,255,255,0.85)] rounded-[24px] p-5 shadow-[0px_10px_32px_0px_rgba(139,92,246,0.16)] space-y-3.5">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display font-bold text-[18px] leading-[26px] text-[#2B1F4B]">
+                Bài kiểm tra sắp tới
+              </h3>
+              <button
+                onClick={() => navigate('/student/exams')}
+                className="text-[14px] font-semibold text-[#7544E6] hover:text-[#5F34C7]"
+              >
+                Xem tất cả
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              {(recentSubmissions.length > 0
+                ? recentSubmissions.slice(0, 2).map((sub, i) => ({
+                    id: sub.id,
+                    title: sub.examTitle,
+                    meta:
+                      sub.status === 'GRADED'
+                        ? `Điểm: ${sub.totalScore}/${sub.maxScore}`
+                        : 'Đã nộp · Chờ chấm',
+                    badge: i === 0 ? 'Đã hoàn thành' : 'Chờ kết quả',
+                    tone: (i === 0 ? 'warning' : 'info') as 'warning' | 'info',
+                  }))
+                : [
+                    {
+                      id: 1,
+                      title: 'Mid-term Reading & Writing',
+                      meta: 'Hạn nộp 06/11 · 60 phút',
+                      badge: 'Còn 2 ngày',
+                      tone: 'warning' as const,
+                    },
+                    {
+                      id: 2,
+                      title: 'Listening Practice Test 4',
+                      meta: 'Hạn nộp 10/11 · 40 phút',
+                      badge: 'Còn 6 ngày',
+                      tone: 'info' as const,
+                    },
+                  ]
+              ).map((item) => (
+                <div
+                  key={item.id}
+                  onClick={() => navigate('/student/exams')}
+                  className="flex items-center justify-between gap-3 p-2.5 rounded-[16px] hover:bg-[rgba(139,92,246,0.08)] cursor-pointer transition-colors"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-[40px] h-[40px] rounded-[12px] bg-[rgba(56,189,248,0.18)] flex items-center justify-center text-[#1FA6E8] shrink-0">
+                      <FileText className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-medium text-[14px] leading-[20px] text-[#2B1F4B] truncate">
+                        {item.title}
+                      </p>
+                      <p className="text-[12px] leading-[18px] text-[#6A5E8E] truncate">
+                        {item.meta}
+                      </p>
+                    </div>
+                  </div>
+                  <Badge variant={item.tone}>{item.badge}</Badge>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* New Video Lectures Card (Figma 8:298) */}
+          <div className="backdrop-blur-[12px] bg-[rgba(255,255,255,0.78)] border-[1.5px] border-[rgba(255,255,255,0.85)] rounded-[24px] p-5 shadow-[0px_10px_32px_0px_rgba(139,92,246,0.16)] space-y-3.5">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display font-bold text-[18px] leading-[26px] text-[#2B1F4B]">
+                Video bài giảng mới
+              </h3>
+              <button
+                onClick={() => navigate('/student/recordings')}
+                className="text-[14px] font-semibold text-[#7544E6] hover:text-[#5F34C7]"
+              >
+                Kho video
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              {(recordings.length > 0
+                ? recordings.slice(0, 2).map((r) => ({
+                    id: r.id,
+                    title: r.title,
+                    meta: `${Math.max(1, Math.round((r.durationSeconds || 1800) / 60))}:00 · ${
+                      r.classroomName || 'Lớp học'
+                    }`,
+                  }))
+                : [
+                    {
+                      id: 1,
+                      title: 'Speaking Part 2 — Describe a place',
+                      meta: '52:10 · Cô Lan Hương',
+                    },
+                    {
+                      id: 2,
+                      title: 'Email writing: Formal vs Informal',
+                      meta: '38:44 · Thầy Quang Huy',
+                    },
+                  ]
+              ).map((vid) => (
+                <div
+                  key={vid.id}
+                  onClick={() => navigate('/student/recordings')}
+                  className="flex items-center gap-3.5 p-2 rounded-[16px] hover:bg-[rgba(139,92,246,0.08)] cursor-pointer transition-colors"
+                >
+                  <div className="w-[64px] h-[48px] rounded-[14px] bg-gradient-to-r from-[#8B5CF6] to-[#38BDF8] flex items-center justify-center text-white shrink-0 shadow-sm">
+                    <Play className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-[14px] leading-[20px] text-[#2B1F4B] line-clamp-1">
+                      {vid.title}
+                    </p>
+                    <p className="text-[12px] leading-[18px] text-[#6A5E8E] mt-0.5">
+                      {vid.meta}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>

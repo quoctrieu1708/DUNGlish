@@ -16,6 +16,8 @@ interface MultipleChoiceProps {
   showCorrect?: boolean;
 }
 
+const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+
 export const MultipleChoice: React.FC<MultipleChoiceProps> = ({
   content,
   options,
@@ -27,37 +29,51 @@ export const MultipleChoice: React.FC<MultipleChoiceProps> = ({
 }) => {
   return (
     <div className="space-y-4">
-      <div className="text-lg font-medium text-slate-800" dangerouslySetInnerHTML={{ __html: content }} />
-      <div className="space-y-2">
-        {options.map((opt) => {
+      <div
+        className="p-5 rounded-[16px] bg-[rgba(139,92,246,0.12)] text-[16px] font-semibold text-[#2B1F4B] leading-[24px]"
+        dangerouslySetInnerHTML={{ __html: content }}
+      />
+      <div className="space-y-3">
+        {options.map((opt, idx) => {
           const isSelected = selectedId === opt.id;
           const isCorrectOption = opt.id === correctId;
           const showAsCorrect = showCorrect && isCorrectOption;
           const showAsIncorrect = showCorrect && isSelected && !isCorrectOption;
+          const letter = OPTION_LETTERS[idx] || String(idx + 1);
 
           return (
-            <label
+            <button
+              type="button"
               key={opt.id}
+              onClick={() => !disabled && onSelect?.(opt.id)}
+              disabled={disabled}
               className={cn(
-                "flex items-center p-4 border rounded-xl cursor-pointer transition-colors",
-                !disabled && "hover:bg-slate-50",
-                isSelected && !showCorrect && "border-primary-500 bg-primary-50",
-                !isSelected && !showCorrect && "border-slate-200 bg-white",
-                showAsCorrect && "border-emerald-500 bg-emerald-50 text-emerald-900",
-                showAsIncorrect && "border-danger-500 bg-danger-50 text-danger-900",
-                disabled && !showAsCorrect && !showAsIncorrect && "opacity-75 cursor-not-allowed bg-slate-50 border-slate-200"
+                'w-full flex items-center gap-3.5 px-4 py-3.5 rounded-[16px] text-left transition-all cursor-pointer',
+                !disabled && !isSelected && !showCorrect && 'bg-white/75 border-[1.5px] border-white/85 hover:bg-white/95 hover:border-[#8B5CF6]/40',
+                isSelected && !showCorrect && 'bg-[rgba(139,92,246,0.22)] border-2 border-[#8B5CF6]',
+                showAsCorrect && 'bg-[rgba(16,185,129,0.16)] border-2 border-[#10B981] text-[#059669]',
+                showAsIncorrect && 'bg-[rgba(239,68,68,0.16)] border-2 border-[#EF4444] text-[#DC2626]',
+                disabled && !showAsCorrect && !showAsIncorrect && 'opacity-75 cursor-not-allowed bg-white/60 border-[1.5px] border-white/85'
               )}
             >
-              <input
-                type="radio"
-                name={`mc-${content.slice(0, 10)}`}
-                className="w-4 h-4 text-primary-600 border-slate-300 focus:ring-primary-500"
-                checked={isSelected}
-                onChange={() => !disabled && onSelect?.(opt.id)}
-                disabled={disabled}
-              />
-              <span className="ml-3 text-slate-700 font-medium">{opt.content}</span>
-            </label>
+              <span
+                className={cn(
+                  'w-8 h-8 rounded-full flex items-center justify-center text-[13px] font-bold shrink-0 transition-colors',
+                  isSelected && !showCorrect
+                    ? 'bg-[#8B5CF6] text-white'
+                    : showAsCorrect
+                    ? 'bg-[#10B981] text-white'
+                    : showAsIncorrect
+                    ? 'bg-[#EF4444] text-white'
+                    : 'bg-[rgba(139,92,246,0.16)] text-[#5F34C7]'
+                )}
+              >
+                {letter}
+              </span>
+              <span className="text-[14px] font-semibold text-[#2B1F4B] leading-[20px]">
+                {opt.content}
+              </span>
+            </button>
           );
         })}
       </div>

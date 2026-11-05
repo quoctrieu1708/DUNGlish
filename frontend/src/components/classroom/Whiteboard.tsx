@@ -284,38 +284,38 @@ export const Whiteboard: React.FC<WhiteboardProps> = ({ onClose, onDrawSignal, r
   };
 
   return (
-    <div className="relative flex-1 h-full flex flex-col bg-slate-900 rounded-2xl overflow-hidden border border-slate-800 shadow-2xl">
-      {/* Top Toolbar */}
-      <div className="h-14 bg-slate-800/90 backdrop-blur-md border-b border-slate-700 px-4 flex items-center justify-between z-10 shrink-0">
-        <div className="flex items-center gap-2">
+    <div className="relative flex-1 h-full flex flex-col backdrop-blur-[12px] bg-[rgba(255,255,255,0.88)] rounded-[24px] overflow-hidden border-[1.5px] border-[rgba(255,255,255,0.9)] shadow-[0px_10px_32px_0px_rgba(139,92,246,0.18)]">
+      {/* Top Toolbar (Glass Violet v1.0) */}
+      <div className="h-14 bg-[rgba(139,92,246,0.10)] backdrop-blur-md border-b border-[#D8C6FF]/70 px-4 flex items-center justify-between z-10 shrink-0">
+        <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide">
           {/* Pen / Eraser */}
-          <div className="flex bg-slate-900 rounded-lg p-1 border border-slate-700">
+          <div className="flex bg-white/80 rounded-[12px] p-1 border border-[#D8C6FF]">
             <button
               onClick={() => setTool('pen')}
-              className={`p-2 rounded-md transition-colors ${tool === 'pen' ? 'bg-primary-600 text-white' : 'text-slate-400 hover:text-white'}`}
+              className={`p-2 rounded-[9px] transition-colors ${tool === 'pen' ? 'bg-[#8B5CF6] text-white shadow-2xs' : 'text-[#6A5E8E] hover:text-[#2B1F4B]'}`}
               title="Bút vẽ"
             >
               <Pencil className="w-4 h-4" />
             </button>
             <button
               onClick={() => setTool('eraser')}
-              className={`p-2 rounded-md transition-colors ${tool === 'eraser' ? 'bg-primary-600 text-white' : 'text-slate-400 hover:text-white'}`}
+              className={`p-2 rounded-[9px] transition-colors ${tool === 'eraser' ? 'bg-[#8B5CF6] text-white shadow-2xs' : 'text-[#6A5E8E] hover:text-[#2B1F4B]'}`}
               title="Cục tẩy"
             >
               <Eraser className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="h-6 w-px bg-slate-700 mx-1"></div>
+          <div className="h-6 w-px bg-[#D8C6FF] mx-1"></div>
 
           {/* Colors */}
           {tool === 'pen' && (
-            <div className="flex items-center gap-1 bg-slate-900 rounded-lg p-1 border border-slate-700">
+            <div className="flex items-center gap-1.5 bg-white/80 rounded-[12px] px-2 py-1 border border-[#D8C6FF]">
               {COLORS.map((c) => (
                 <button
                   key={c.value}
                   onClick={() => setColor(c.value)}
-                  className={`w-6 h-6 rounded-full transition-transform ${color === c.value ? 'scale-125 ring-2 ring-white' : 'hover:scale-110'}`}
+                  className={`w-6 h-6 rounded-full transition-transform ${color === c.value ? 'scale-125 ring-2 ring-[#8B5CF6]' : 'hover:scale-110'}`}
                   style={{ backgroundColor: c.value }}
                   title={c.name}
                 />
@@ -324,12 +324,12 @@ export const Whiteboard: React.FC<WhiteboardProps> = ({ onClose, onDrawSignal, r
           )}
 
           {/* Stroke Widths */}
-          <div className="flex items-center gap-1 bg-slate-900 rounded-lg p-1 border border-slate-700">
+          <div className="flex items-center gap-1 bg-white/80 rounded-[12px] p-1 border border-[#D8C6FF]">
             {STROKE_WIDTHS.map((w) => (
               <button
                 key={w}
                 onClick={() => setLineWidth(w)}
-                className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors ${lineWidth === w ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'}`}
+                className={`w-7 h-7 rounded-[8px] flex items-center justify-center transition-colors ${lineWidth === w ? 'bg-[#8B5CF6] text-white' : 'text-[#6A5E8E] hover:text-[#2B1F4B]'}`}
                 title={`Độ dày: ${w}px`}
               >
                 <div 
@@ -340,12 +340,12 @@ export const Whiteboard: React.FC<WhiteboardProps> = ({ onClose, onDrawSignal, r
             ))}
           </div>
 
-          <div className="h-6 w-px bg-slate-700 mx-1"></div>
+          <div className="h-6 w-px bg-[#D8C6FF] mx-1"></div>
 
           {/* Clear & Download */}
           <button
             onClick={handleClear}
-            className="p-2 text-slate-400 hover:text-rose-400 hover:bg-slate-700/50 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-medium"
+            className="px-3 py-1.5 text-[#EF4444] bg-[rgba(239,68,68,0.12)] hover:bg-[rgba(239,68,68,0.2)] rounded-[10px] transition-colors flex items-center gap-1.5 text-xs font-semibold"
             title="Xóa toàn bộ bảng"
           >
             <Trash2 className="w-4 h-4" />
@@ -354,7 +354,7 @@ export const Whiteboard: React.FC<WhiteboardProps> = ({ onClose, onDrawSignal, r
 
           <button
             onClick={handleDownload}
-            className="p-2 text-slate-400 hover:text-sky-400 hover:bg-slate-700/50 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-medium"
+            className="px-3 py-1.5 text-[#5F34C7] bg-[rgba(139,92,246,0.14)] hover:bg-[rgba(139,92,246,0.22)] border border-[#D8C6FF] rounded-[10px] transition-colors flex items-center gap-1.5 text-xs font-semibold"
             title="Lưu ảnh bảng trắng"
           >
             <Download className="w-4 h-4" />
@@ -365,7 +365,7 @@ export const Whiteboard: React.FC<WhiteboardProps> = ({ onClose, onDrawSignal, r
         {/* Close */}
         <button
           onClick={onClose}
-          className="p-2 text-slate-400 hover:text-white hover:bg-slate-700 rounded-lg transition-colors"
+          className="p-2 text-[#6A5E8E] hover:text-[#2B1F4B] hover:bg-[rgba(139,92,246,0.14)] rounded-[10px] transition-colors"
           title="Đóng bảng trắng"
         >
           <X className="w-5 h-5" />
