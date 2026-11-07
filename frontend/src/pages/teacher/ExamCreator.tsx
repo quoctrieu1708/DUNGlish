@@ -1,77 +1,295 @@
-import React, { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
-import { 
-  Plus, Trash2, Save, LayoutTemplate, Volume2, Link as LinkIcon, 
-  MoveVertical, AlertCircle, FileText, CheckCircle, HelpCircle, 
-  Clock, Award, Shuffle, Sparkles
+import React, { useState, useRef } from 'react';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  Plus,
+  Trash2,
+  Save,
+  Volume2,
+  AlertCircle,
+  Sparkles,
+  Headphones,
+  BookOpen,
+  PenTool,
+  MapPin,
+  Clock,
+  BookmarkCheck,
+  Wand2,
+  FileText,
+  CheckSquare,
+  ListChecks,
 } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
-import { QuestionType, CreateQuestionRequest } from '../../types';
+import { Badge } from '../../components/ui/Badge';
+import {
+  QuestionType,
+  CreateQuestionRequest,
+  ExamSkillType,
+  IeltsSectionMetadata,
+  WordLimitRule,
+  IeltsGroupBuilderType,
+} from '../../types';
 import { examApi } from '../../api/examApi';
 import { toast } from '../../store/toastStore';
+import {
+  createDefaultSectionsForSkill,
+  generateSampleQuestionsForSkill,
+  WORD_LIMIT_LABELS,
+  formatSecondsToMmSs,
+} from '../../utils/ieltsGradingService';
 
-const ExamCreator = () => {
+const ExamCreator: React.FC = () => {
   const { classId } = useParams<{ classId: string }>();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { t } = useTranslation();
 
+  const initialSkill = (searchParams.get('skill') as ExamSkillType) || 'LISTENING';
+
+  const [skillType, setSkillType] = useState<ExamSkillType>(initialSkill);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [duration, setDuration] = useState(45);
+  const [duration, setDuration] = useState(initialSkill === 'LISTENING' ? 32 : 60);
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
   const [shuffle, setShuffle] = useState(false);
+
+  // Danh sách Sections (Listening: 4 Sections | Reading: 3 Passages | Writing: 2 Tasks)
+  const [sections, setSections] = useState<IeltsSectionMetadata[]>(() =>
+    createDefaultSectionsForSkill(initialSkill)
+  );
+  const [activeSectionOrder, setActiveSectionOrder] = useState<number>(1);
   const [questions, setQuestions] = useState<CreateQuestionRequest[]>([]);
+
+  // Trạng thái gắn Clue từ Transcript
+  const [selectedTranscriptText, setSelectedTranscriptText] = useState<string>('');
+  const [targetClueQuestionIdx, setTargetClueQuestionIdx] = useState<number>(0);
+  const miniAudioRef = useRef<HTMLAudioElement | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const addQuestion = (type: QuestionType) => {
-    setQuestions([
-      ...questions,
+  // Chuyển đổi nhóm kỹ năng (Listening / Reading / Writing)
+  const handleSelectSkillType = (newSkill: ExamSkillType) => {
+    setSkillType(newSkill);
+    const defaultSecs = createDefaultSectionsForSkill(newSkill);
+    setSections(defaultSecs);
+    setActiveSectionOrder(1);
+    setDuration(newSkill === 'LISTENING' ? 32 : 60);
+  };
+
+  // Nạp đề mẫu Cambridge IELTS chuẩn theo kỹ năng đang chọn
+  const handleLoadCambridgeTemplate = () => {
+    const templateSections = createDefaultSectionsForSkill(skillType);
+    const templateQuestions = generateSampleQuestionsForSkill(skillType, templateSections);
+    setSections(templateSections);
+    setQuestions(templateQuestions);
+    setActiveSectionOrder(1);
+
+    if (skillType === 'LISTENING') {
+      setTitle('Cambridge IELTS 18 · Academic Test 1 · Listening (4 Sections)');
+      setDescription(
+        'Bài thi IELTS Listening chuẩn máy tính gồm 4 Sections (Q1–Q40), mỗi Section sử dụng 1 file audio độc lập, nghỉ 30 giây chuyển phần và 2 phút kiểm tra bài cuối.'
+      );
+      setDuration(32);
+    } else if (skillType === 'READING') {
+      setTitle('Cambridge IELTS 18 · Academic Test 1 · Reading (3 Passages)');
+      setDescription(
+        'Bài thi IELTS Academic Reading gồm 3 Passages (Q1–Q40), thời gian 60 phút với đầy đủ dạng True/False/Not Given, Summary Gap-fill và Multiple Choice.'
+      );
+      setDuration(60);
+    } else {
+      setTitle('Cambridge IELTS 18 · Academic Test 1 · Writing (Task 1 & Task 2)');
+      setDescription(
+        'Bài thi IELTS Academic Writing gồm Task 1 (≥150 từ, phân tích biểu đồ) và Task 2 (≥250 từ, nghị luận học thuật) trong 60 phút.'
+      );
+      setDuration(60);
+    }
+    toast.success(`Đã nạp bộ đề mẫu chuẩn IELTS ${skillType}!`);
+  };
+
+  const currentSection =
+    sections.find((s) => s.sectionOrder === activeSectionOrder) || sections[0];
+
+  const updateCurrentSection = (patch: Partial<IeltsSectionMetadata>) => {
+    setSections((prev) =>
+      prev.map((sec) =>
+        sec.sectionOrder === activeSectionOrder ? { ...sec, ...patch } : sec
+      )
+    );
+    // Nếu cập nhật audioUrl của Section thì đồng bộ vào các câu hỏi thuộc Section đó
+    if (patch.audioUrl !== undefined) {
+      setQuestions((prev) =>
+        prev.map((q) =>
+          (q.sectionOrder || 1) === activeSectionOrder
+            ? { ...q, audioFilePath: patch.audioUrl }
+            : q
+        )
+      );
+    }
+  };
+
+  // Thêm câu hỏi mới vào Section đang chọn theo dạng Question Group Builder
+  const addQuestionToActiveSection = (builderType: IeltsGroupBuilderType) => {
+    const nextIdx = questions.length;
+    const nextQNum = nextIdx + 1;
+    const secAudio = currentSection?.audioUrl || '';
+
+    let type: QuestionType = 'FILL_IN_BLANK';
+    let wordLimitRule: WordLimitRule = 'ONE_WORD_AND_OR_A_NUMBER';
+    let content = '';
+    let correctAnswer: string | undefined = '';
+    let options: CreateQuestionRequest['options'] = undefined;
+    let matchingPairs: CreateQuestionRequest['matchingPairs'] = undefined;
+
+    if (builderType === 'FORM_NOTE_TABLE_COMPLETION') {
+      type = 'FILL_IN_BLANK';
+      wordLimitRule = 'ONE_WORD_AND_OR_A_NUMBER';
+      content = `[Note/Form Completion] Mục thông tin cần điền cho [Q${nextQNum}]: ________`;
+      correctAnswer = '(the) bank | 20%';
+    } else if (builderType === 'MCQ_SINGLE') {
+      type = 'MULTIPLE_CHOICE';
+      wordLimitRule = 'NONE';
+      content = `Câu hỏi trắc nghiệm đơn [Q${nextQNum}]: Chọn 1 đáp án đúng A, B hoặc C`;
+      correctAnswer = undefined;
+      options = [
+        { content: 'A. Lựa chọn A', isCorrect: true, orderIndex: 0 },
+        { content: 'B. Lựa chọn B', isCorrect: false, orderIndex: 1 },
+        { content: 'C. Lựa chọn C', isCorrect: false, orderIndex: 2 },
+      ];
+    } else if (builderType === 'MCQ_MULTIPLE') {
+      type = 'FILL_IN_BLANK';
+      wordLimitRule = 'ONE_WORD_ONLY';
+      content = `[Choose TWO letters A–E] Nhập 1 chữ cái đúng cho vị trí [Q${nextQNum}] (A, B, C, D hoặc E):`;
+      correctAnswer = 'A | C';
+    } else if (builderType === 'MAP_PLAN_LABELLING') {
+      type = 'FILL_IN_BLANK';
+      wordLimitRule = 'ONE_WORD_ONLY';
+      content = `[Map/Plan Labelling] Nhập nhãn vị trí (A–G) trên bản đồ cho địa điểm [Q${nextQNum}]:`;
+      correctAnswer = 'A';
+    } else if (builderType === 'MATCHING') {
+      type = 'MATCHING';
+      wordLimitRule = 'NONE';
+      content = `[Matching] Nối từng mục với nhận định tương ứng trong hộp lựa chọn:`;
+      correctAnswer = undefined;
+      matchingPairs = [
+        { leftItem: 'Mục nghiên cứu 1', rightItem: 'A. Nhận định A' },
+        { leftItem: 'Mục nghiên cứu 2', rightItem: 'B. Nhận định B' },
+      ];
+    } else if (builderType === 'TRUE_FALSE_NOT_GIVEN') {
+      type = 'MULTIPLE_CHOICE';
+      wordLimitRule = 'NONE';
+      content = `[TRUE / FALSE / NOT GIVEN] Nhận định đọc hiểu cho câu [Q${nextQNum}]:`;
+      correctAnswer = undefined;
+      options = [
+        { content: 'TRUE', isCorrect: true, orderIndex: 0 },
+        { content: 'FALSE', isCorrect: false, orderIndex: 1 },
+        { content: 'NOT GIVEN', isCorrect: false, orderIndex: 2 },
+      ];
+    } else if (builderType === 'WRITING_TASK') {
+      type = 'ESSAY';
+      wordLimitRule = 'NONE';
+      content =
+        activeSectionOrder === 1
+          ? 'Writing Task 1 (≥150 words): Hãy phân tích và tóm tắt biểu đồ của phần này.'
+          : 'Writing Task 2 (≥250 words): Viết bài luận học thuật trình bày quan điểm của bạn.';
+      correctAnswer = undefined;
+    }
+
+    setQuestions((prev) => [
+      ...prev,
       {
-        content: '',
+        content,
         type,
-        points: 1,
-        orderIndex: questions.length,
-        options: (type === 'MULTIPLE_CHOICE' || type === 'LISTENING') 
-          ? [
-              { content: '', isCorrect: true, orderIndex: 0 },
-              { content: '', isCorrect: false, orderIndex: 1 },
-              { content: '', isCorrect: false, orderIndex: 2 },
-              { content: '', isCorrect: false, orderIndex: 3 }
-            ] 
-          : undefined,
-        matchingPairs: type === 'MATCHING' 
-          ? [
-              { leftItem: '', rightItem: '' },
-              { leftItem: '', rightItem: '' }
-            ] 
-          : undefined,
-        orderingItems: type === 'ORDERING' 
-          ? [
-              { content: '', correctPosition: 1 },
-              { content: '', correctPosition: 2 },
-              { content: '', correctPosition: 3 }
-            ] 
-          : undefined,
-        correctAnswer: type === 'FILL_IN_BLANK' ? '' : undefined,
-        audioFilePath: type === 'LISTENING' ? '' : undefined
-      }
+        points: builderType === 'WRITING_TASK' ? (activeSectionOrder === 1 ? 3 : 6) : 1,
+        orderIndex: nextIdx,
+        sectionOrder: activeSectionOrder,
+        groupType: builderType,
+        wordLimitRule,
+        correctAnswer,
+        audioFilePath: skillType === 'LISTENING' ? secAudio : undefined,
+        options,
+        matchingPairs,
+      },
     ]);
   };
 
-  const removeQuestion = (index: number) => {
-    setQuestions(questions.filter((_, i) => i !== index));
+  // Nút "+ Chèn ô trống [Q#]" vào nội dung câu hỏi đang soạn
+  const insertBlankBadgeIntoQuestion = (globalIndex: number) => {
+    const q = questions[globalIndex];
+    if (!q) return;
+    const badgeToken = ` [Q${globalIndex + 1}: ________] `;
+    updateQuestion(globalIndex, { content: `${q.content}${badgeToken}` });
   };
 
-  const updateQuestion = (index: number, data: Partial<CreateQuestionRequest>) => {
-    const newQs = [...questions];
-    newQs[index] = { ...newQs[index], ...data };
-    setQuestions(newQs);
+  const removeQuestion = (globalIndex: number) => {
+    const updated = questions
+      .filter((_, i) => i !== globalIndex)
+      .map((q, idx) => ({ ...q, orderIndex: idx }));
+    setQuestions(updated);
+  };
+
+  const updateQuestion = (globalIndex: number, data: Partial<CreateQuestionRequest>) => {
+    setQuestions((prev) => {
+      const next = [...prev];
+      next[globalIndex] = { ...next[globalIndex], ...data };
+      return next;
+    });
+  };
+
+  // Click lên ảnh Map để ghim vị trí A, B, C, D...
+  const handleMapImageClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const xPercent = Math.round(((e.clientX - rect.left) / rect.width) * 1000) / 10;
+    const yPercent = Math.round(((e.clientY - rect.top) / rect.height) * 1000) / 10;
+    const existingPins = currentSection.mapPins || [];
+    const nextLetter = String.fromCharCode(65 + existingPins.length); // A, B, C...
+    updateCurrentSection({
+      mapPins: [...existingPins, { label: nextLetter, xPercent, yPercent }],
+    });
+    toast.info(`Đã ghim điểm [${nextLetter}] tại (${xPercent}%, ${yPercent}%) trên bản đồ!`);
+  };
+
+  // Bôi đen câu trong Transcript -> Gắn Clue + lấy Timestamp hiện tại của Mini Audio Player
+  const handlePinClueToQuestion = () => {
+    const quote = selectedTranscriptText.trim();
+    if (!quote) {
+      toast.warning('Hãy bôi đen 1 câu chứa manh mối trong ô Transcript trước khi gắn Clue.');
+      return;
+    }
+    const targetQ = questions[targetClueQuestionIdx];
+    if (!targetQ) {
+      toast.warning('Vui lòng chọn câu hỏi cần gắn Clue.');
+      return;
+    }
+
+    const currentAudioSec = miniAudioRef.current
+      ? Math.round(miniAudioRef.current.currentTime * 10) / 10
+      : 0;
+
+    updateQuestion(targetClueQuestionIdx, {
+      clueQuote: quote,
+      clueTimestampSec: currentAudioSec,
+    });
+
+    const existingClues = (currentSection.clues || []).filter(
+      (c) => c.questionOrderIndex !== targetClueQuestionIdx
+    );
+    updateCurrentSection({
+      clues: [
+        ...existingClues,
+        {
+          questionOrderIndex: targetClueQuestionIdx,
+          questionNumber: targetClueQuestionIdx + 1,
+          clueQuote: quote,
+          timestampSec: currentAudioSec,
+        },
+      ],
+    });
+
+    toast.success(
+      `Đã gắn Clue cho Câu Q${targetClueQuestionIdx + 1} tại mốc ${formatSecondsToMmSs(currentAudioSec)}!`
+    );
   };
 
   const totalPoints = questions.reduce((sum, q) => sum + (Number(q.points) || 0), 0);
@@ -79,31 +297,16 @@ const ExamCreator = () => {
   const handleSaveExam = async () => {
     setErrorMsg('');
     if (!title.trim()) {
-      setErrorMsg('Vui lòng nhập tiêu đề bài kiểm tra.');
+      setErrorMsg('Vui lòng nhập tiêu đề đề thi.');
       return;
     }
     if (duration <= 0) {
-      setErrorMsg('Thời lượng bài kiểm tra phải lớn hơn 0.');
+      setErrorMsg('Thời lượng làm bài phải lớn hơn 0 phút.');
       return;
     }
     if (questions.length === 0) {
-      setErrorMsg('Vui lòng thêm ít nhất 1 câu hỏi vào đề thi.');
+      setErrorMsg('Vui lòng thêm ít nhất 1 câu hỏi hoặc bấm "Nạp đề mẫu IELTS Chuẩn".');
       return;
-    }
-
-    for (let i = 0; i < questions.length; i++) {
-      const q = questions[i];
-      if (!q.content.trim()) {
-        setErrorMsg(`Vui lòng nhập nội dung cho câu hỏi số ${i + 1}.`);
-        return;
-      }
-      if ((q.type === 'MULTIPLE_CHOICE' || q.type === 'LISTENING') && q.options) {
-        const hasCorrect = q.options.some(o => o.isCorrect);
-        if (!hasCorrect) {
-          setErrorMsg(`Câu hỏi số ${i + 1} phải có ít nhất 1 đáp án đúng.`);
-          return;
-        }
-      }
     }
 
     setIsSubmitting(true);
@@ -112,15 +315,28 @@ const ExamCreator = () => {
         classroomId: Number(classId),
         title,
         description,
+        skillType,
+        sectionsMetadataJson: JSON.stringify(sections),
         durationMinutes: duration,
         startTime: startTime ? new Date(startTime).toISOString() : new Date().toISOString(),
-        endTime: endTime ? new Date(endTime).toISOString() : new Date(Date.now() + 7 * 86400000).toISOString(),
-        totalPoints: totalPoints || 10,
+        endTime: endTime
+          ? new Date(endTime).toISOString()
+          : new Date(Date.now() + 30 * 86400000).toISOString(),
+        totalPoints: totalPoints || questions.length,
         shuffleQuestions: shuffle,
-        questions: questions.map((q, idx) => ({ ...q, orderIndex: idx }))
+        questions: questions.map((q, idx) => ({
+          ...q,
+          orderIndex: idx,
+          sectionOrder: q.sectionOrder || 1,
+          audioFilePath:
+            skillType === 'LISTENING'
+              ? sections.find((s) => s.sectionOrder === (q.sectionOrder || 1))?.audioUrl ||
+                q.audioFilePath
+              : q.audioFilePath,
+        })),
       });
-      toast.success('Đã tạo và xuất bản đề thi thành công!');
-      navigate(`/teacher/classes/${classId}`);
+      toast.success(`Đã tạo và xuất bản đề thi IELTS ${skillType} thành công!`);
+      navigate(`/teacher/exams`);
     } catch (err: any) {
       setErrorMsg(err.response?.data?.message || 'Có lỗi xảy ra khi lưu đề thi.');
     } finally {
@@ -128,246 +344,42 @@ const ExamCreator = () => {
     }
   };
 
-  const renderQuestionBuilder = (q: CreateQuestionRequest, index: number) => {
-    return (
-      <Card key={index} className="mb-4 border-l-4 border-l-purple-600 rounded-2xl shadow-2xs bg-white">
-        <div className="flex justify-between items-start mb-4">
-          <Badge type={q.type} />
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-slate-500">Thang điểm:</span>
-            <input 
-              type="number" 
-              min={1}
-              value={q.points} 
-              onChange={(e) => updateQuestion(index, { points: Number(e.target.value) })}
-              className="w-16 h-8 text-sm rounded-lg border border-slate-200 px-2 text-center font-bold text-purple-700 focus:ring-2 focus:ring-purple-500/20"
-            />
-            <Button variant="ghost" size="sm" onClick={() => removeQuestion(index)} className="text-rose-500 hover:bg-rose-50 rounded-lg">
-              <Trash2 className="w-4 h-4" />
-            </Button>
-          </div>
-        </div>
-
-        <div className="mb-4">
-          <label className="block text-xs font-bold text-slate-700 mb-1.5">
-            Nội dung câu hỏi {index + 1}
-          </label>
-          <textarea
-            className="w-full border-slate-200 border rounded-xl p-3 h-24 bg-white focus:ring-2 focus:ring-purple-500/20 focus:border-purple-600 outline-none resize-y text-sm font-sans"
-            value={q.content}
-            onChange={(e) => updateQuestion(index, { content: e.target.value })}
-            placeholder="Nhập nội dung đề bài câu hỏi..."
-          />
-        </div>
-
-        {/* MULTIPLE CHOICE & LISTENING OPTIONS */}
-        {(q.type === 'MULTIPLE_CHOICE' || q.type === 'LISTENING') && (
-          <div className="space-y-3">
-            {q.type === 'LISTENING' && (
-              <div className="p-3 bg-purple-50/70 rounded-xl border border-purple-200/80 mb-3">
-                <div className="flex items-center gap-2 text-purple-800 text-xs font-bold mb-1.5">
-                  <Volume2 className="w-4 h-4" /> Đường dẫn tệp âm thanh (Audio URL):
-                </div>
-                <Input 
-                  placeholder="https://... hoặc /audios/test1.mp3" 
-                  value={q.audioFilePath || ''}
-                  onChange={(e) => updateQuestion(index, { audioFilePath: e.target.value })}
-                />
-              </div>
-            )}
-
-            <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider">
-              Các lựa chọn (Tích chọn radio vào đáp án đúng):
-            </label>
-            {q.options?.map((opt, oIdx) => (
-              <div key={oIdx} className="flex items-center gap-3">
-                <input 
-                  type="radio" 
-                  name={`mc-${index}`} 
-                  checked={opt.isCorrect}
-                  onChange={() => {
-                    const newOpts = q.options?.map((o, i) => ({ ...o, isCorrect: i === oIdx }));
-                    updateQuestion(index, { options: newOpts });
-                  }}
-                  className="w-4 h-4 text-purple-600 focus:ring-purple-500 cursor-pointer"
-                />
-                <input 
-                  value={opt.content}
-                  onChange={(e) => {
-                    const newOpts = [...(q.options || [])];
-                    newOpts[oIdx].content = e.target.value;
-                    updateQuestion(index, { options: newOpts });
-                  }}
-                  className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20"
-                  placeholder={`Đáp án ${String.fromCharCode(65 + oIdx)}`}
-                />
-                {q.options && q.options.length > 2 && (
-                  <Button variant="ghost" size="sm" onClick={() => {
-                    const newOpts = q.options?.filter((_, i) => i !== oIdx);
-                    updateQuestion(index, { options: newOpts });
-                  }} className="text-slate-400 hover:text-rose-600">
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                )}
-              </div>
-            ))}
-            <Button variant="ghost" size="sm" onClick={() => {
-              updateQuestion(index, { options: [...(q.options || []), { content: '', isCorrect: false, orderIndex: q.options?.length || 0 }] });
-            }} className="text-purple-700 hover:bg-purple-50 text-xs font-semibold">
-              + Thêm lựa chọn đáp án
-            </Button>
-          </div>
-        )}
-
-        {/* ESSAY */}
-        {q.type === 'ESSAY' && (
-          <div className="p-3 bg-purple-50/70 rounded-xl border border-purple-200/80 text-purple-800 text-xs leading-relaxed">
-            Học viên sẽ soạn thảo văn bản tự luận trực tiếp trong phòng thi. Bài làm sẽ được chuyển đến hàng chờ chấm điểm của bạn sau khi nộp.
-          </div>
-        )}
-
-        {/* FILL IN THE BLANK */}
-        {q.type === 'FILL_IN_BLANK' && (
-          <div className="space-y-2">
-            <label className="block text-xs font-bold text-slate-700">Đáp án chính xác (Học sinh phải gõ đúng):</label>
-            <input 
-              value={q.correctAnswer || ''}
-              onChange={(e) => updateQuestion(index, { correctAnswer: e.target.value })}
-              placeholder="VD: sustainable development"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20"
-            />
-          </div>
-        )}
-
-        {/* MATCHING */}
-        {q.type === 'MATCHING' && (
-          <div className="space-y-3">
-            <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider">Các cặp từ tương ứng:</label>
-            {q.matchingPairs?.map((pair, pIdx) => (
-              <div key={pIdx} className="flex items-center gap-3">
-                <span className="text-xs font-bold text-slate-400 w-5">{pIdx + 1}.</span>
-                <input 
-                  placeholder="Vế trái (Thuật ngữ)"
-                  value={pair.leftItem}
-                  onChange={(e) => {
-                    const newPairs = [...(q.matchingPairs || [])];
-                    newPairs[pIdx].leftItem = e.target.value;
-                    updateQuestion(index, { matchingPairs: newPairs });
-                  }}
-                  className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20"
-                />
-                <span className="text-purple-600 font-bold">➔</span>
-                <input 
-                  placeholder="Vế phải (Định nghĩa)"
-                  value={pair.rightItem}
-                  onChange={(e) => {
-                    const newPairs = [...(q.matchingPairs || [])];
-                    newPairs[pIdx].rightItem = e.target.value;
-                    updateQuestion(index, { matchingPairs: newPairs });
-                  }}
-                  className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20"
-                />
-                {q.matchingPairs && q.matchingPairs.length > 2 && (
-                  <Button variant="ghost" size="sm" onClick={() => {
-                    const newPairs = q.matchingPairs?.filter((_, i) => i !== pIdx);
-                    updateQuestion(index, { matchingPairs: newPairs });
-                  }} className="text-slate-400 hover:text-rose-600">
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                )}
-              </div>
-            ))}
-            <Button variant="ghost" size="sm" onClick={() => {
-              updateQuestion(index, { matchingPairs: [...(q.matchingPairs || []), { leftItem: '', rightItem: '' }] });
-            }} className="text-purple-700 hover:bg-purple-50 text-xs font-semibold">
-              + Thêm cặp từ nối
-            </Button>
-          </div>
-        )}
-
-        {/* ORDERING */}
-        {q.type === 'ORDERING' && (
-          <div className="space-y-3">
-            <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider">Các mục theo đúng thứ tự logic (1 ➔ n):</label>
-            {q.orderingItems?.map((item, oIdx) => (
-              <div key={oIdx} className="flex items-center gap-3">
-                <span className="text-xs font-bold text-purple-700 bg-purple-50 w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border border-purple-200">
-                  {oIdx + 1}
-                </span>
-                <input 
-                  placeholder={`Nội dung mục thứ ${oIdx + 1}`}
-                  value={item.content}
-                  onChange={(e) => {
-                    const newItems = [...(q.orderingItems || [])];
-                    newItems[oIdx].content = e.target.value;
-                    updateQuestion(index, { orderingItems: newItems });
-                  }}
-                  className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20"
-                />
-                {q.orderingItems && q.orderingItems.length > 2 && (
-                  <Button variant="ghost" size="sm" onClick={() => {
-                    const newItems = q.orderingItems?.filter((_, i) => i !== oIdx);
-                    updateQuestion(index, { orderingItems: newItems });
-                  }} className="text-slate-400 hover:text-rose-600">
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                )}
-              </div>
-            ))}
-            <Button variant="ghost" size="sm" onClick={() => {
-              const currentLen = q.orderingItems?.length || 0;
-              updateQuestion(index, { orderingItems: [...(q.orderingItems || []), { content: '', correctPosition: currentLen + 1 }] });
-            }} className="text-purple-700 hover:bg-purple-50 text-xs font-semibold">
-              + Thêm mục sắp xếp
-            </Button>
-          </div>
-        )}
-      </Card>
-    );
-  };
-
-  const Badge = ({ type }: { type: QuestionType }) => {
-    const labels: Record<QuestionType, string> = {
-      MULTIPLE_CHOICE: 'Trắc nghiệm',
-      ESSAY: 'Tự luận',
-      FILL_IN_BLANK: 'Điền từ',
-      MATCHING: 'Nối cặp từ',
-      ORDERING: 'Sắp xếp thứ tự',
-      LISTENING: 'Nghe hiểu',
-    };
-    const colors: Record<QuestionType, string> = {
-      MULTIPLE_CHOICE: 'bg-blue-100 text-blue-700',
-      ESSAY: 'bg-purple-100 text-purple-700',
-      FILL_IN_BLANK: 'bg-amber-100 text-amber-700',
-      MATCHING: 'bg-emerald-100 text-emerald-700',
-      ORDERING: 'bg-pink-100 text-pink-700',
-      LISTENING: 'bg-sky-100 text-sky-700',
-    };
-    return <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${colors[type]}`}>{labels[type]}</span>;
-  };
+  const sectionQuestions = questions
+    .map((q, globalIdx) => ({ q, globalIdx }))
+    .filter((item) => (item.q.sectionOrder || 1) === activeSectionOrder);
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6 pb-20">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+    <div className="max-w-6xl mx-auto space-y-6 pb-20">
+      {/* Header */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[rgba(139,92,246,0.18)]">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-purple-700 uppercase tracking-wider mb-1">
-            <Sparkles className="w-4 h-4" />
-            <span>Trình Soạn Đề Thi 6 Dạng Bài Tập</span>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[rgba(139,92,246,0.14)] text-[#5F34C7] text-[12px] font-bold mb-2">
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>IELTS Visual CMS · Computer-Delivered Standard</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold font-display text-slate-900 tracking-tight">Tạo đề thi mới</h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">Soạn thảo các câu hỏi và thiết lập cấu hình thi trực tuyến chống gian lận</p>
+          <h1 className="text-[24px] sm:text-[28px] font-extrabold text-[#2B1F4B] tracking-tight">
+            Trình Soạn Đề Thi IELTS Đa Kỹ Năng
+          </h1>
+          <p className="text-[13px] font-medium text-[#6A5E8E] mt-0.5">
+            Thiết kế đề thi chuẩn 3 nhóm kỹ năng Listening (4 Sections) · Reading (3 Passages) · Writing (2 Tasks)
+          </p>
         </div>
-        
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" onClick={() => navigate(-1)} className="rounded-xl text-xs font-semibold">
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Button
+            variant="secondary"
+            leftIcon={<Wand2 className="w-4 h-4" />}
+            onClick={handleLoadCambridgeTemplate}
+          >
+            Nạp đề mẫu IELTS Chuẩn
+          </Button>
+          <Button variant="ghost" onClick={() => navigate(-1)}>
             Hủy bỏ
           </Button>
-          <Button 
-            leftIcon={<Save className="w-4 h-4" />} 
-            onClick={handleSaveExam} 
+          <Button
+            leftIcon={<Save className="w-4 h-4" />}
+            onClick={handleSaveExam}
             isLoading={isSubmitting}
-            className="bg-gradient-to-r from-purple-700 via-purple-600 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 text-white font-display font-bold text-xs rounded-xl shadow-md shadow-purple-600/25 px-5 py-2.5"
           >
             Xuất bản đề thi
           </Button>
@@ -375,126 +387,743 @@ const ExamCreator = () => {
       </div>
 
       {errorMsg && (
-        <div className="p-4 bg-red-50 text-red-700 border border-red-200 rounded-2xl flex items-center gap-3 text-xs font-medium leading-relaxed">
-          <AlertCircle className="w-5 h-5 flex-shrink-0" />
+        <div className="p-4 rounded-[16px] bg-[rgba(239,68,68,0.14)] border border-[#EF4444]/30 text-[#DC2626] flex items-center gap-3 text-[13px] font-semibold">
+          <AlertCircle className="w-5 h-5 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
 
-      {/* General Settings Card */}
-      <Card className="rounded-2xl border border-slate-200/80 shadow-2xs bg-white p-6 space-y-5">
-        <h3 className="font-display font-bold text-base text-slate-800 border-b border-slate-100 pb-3">
-          Thiết lập chung bài kiểm tra
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+      {/* Bước 1: Chọn Nhóm Kỹ Năng (Listening / Reading / Writing) */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {[
+          {
+            key: 'LISTENING' as ExamSkillType,
+            icon: Headphones,
+            title: '1. IELTS Listening',
+            subtitle: '4 Sections (Q1–Q40) · 4 File Audio độc lập',
+            badge: 'Audio Sequencer + Clue Timestamp',
+          },
+          {
+            key: 'READING' as ExamSkillType,
+            icon: BookOpen,
+            title: '2. IELTS Reading',
+            subtitle: '3 Passages (Q1–Q40) · 60 phút chuẩn',
+            badge: 'Split-Pane Passage + TFNG / Gap-fill',
+          },
+          {
+            key: 'WRITING' as ExamSkillType,
+            icon: PenTool,
+            title: '3. IELTS Writing',
+            subtitle: '2 Tasks (Task 1 ≥150w · Task 2 ≥250w)',
+            badge: 'Chart Prompt + Word Counter + 4 Tiêu chí',
+          },
+        ].map((item) => {
+          const Icon = item.icon;
+          const active = skillType === item.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => handleSelectSkillType(item.key)}
+              className={`text-left p-5 rounded-[22px] transition-all cursor-pointer border-[1.5px] ${
+                active
+                  ? 'bg-gradient-to-br from-[#8B5CF6]/20 via-[#A47FFB]/15 to-[#38BDF8]/20 border-[#8B5CF6] shadow-[0_10px_28px_rgba(139,92,246,0.22)]'
+                  : 'bg-[rgba(255,255,255,0.78)] border-white/85 hover:border-[#8B5CF6]/40'
+              }`}
+            >
+              <div className="flex items-center justify-between mb-2">
+                <div
+                  className={`w-10 h-10 rounded-[14px] flex items-center justify-center ${
+                    active
+                      ? 'bg-[#8B5CF6] text-white shadow-sm'
+                      : 'bg-[rgba(139,92,246,0.14)] text-[#5F34C7]'
+                  }`}
+                >
+                  <Icon className="w-5 h-5" />
+                </div>
+                <Badge variant={active ? 'primary' : 'default'}>{item.badge}</Badge>
+              </div>
+              <h3 className="text-[16px] font-extrabold text-[#2B1F4B]">{item.title}</h3>
+              <p className="text-[12px] font-medium text-[#6A5E8E] mt-0.5">{item.subtitle}</p>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Bước 2: Thông tin chung của Đề thi */}
+      <Card className="space-y-4">
+        <div className="flex items-center justify-between border-b border-[rgba(139,92,246,0.12)] pb-3">
+          <h3 className="text-[16px] font-bold text-[#2B1F4B]">
+            Cấu hình chung · Đề thi {skillType}
+          </h3>
+          <span className="text-[12px] font-bold text-[#7544E6]">
+            Tổng số câu hiện tại: {questions.length} câu ({totalPoints} điểm)
+          </span>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="md:col-span-2">
-            <Input label="Tiêu đề bài kiểm tra" value={title} onChange={e => setTitle(e.target.value)} placeholder="VD: Đề thi Giữa kỳ IELTS Academic #03" required />
+            <Input
+              label="Tiêu đề đề thi"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="VD: Cambridge IELTS 18 - Test 1 - Listening"
+            />
           </div>
-          <div className="md:col-span-2">
-            <Input label="Mô tả / Hướng dẫn làm bài" value={description} onChange={e => setDescription(e.target.value)} placeholder="VD: Bài thi gồm 6 phần kỹ năng, thời gian 45 phút, không sử dụng tài liệu..." />
+          <Input
+            label="Thời lượng chuẩn (phút)"
+            type="number"
+            min={1}
+            value={duration}
+            onChange={(e) => setDuration(Number(e.target.value))}
+          />
+          <div className="md:col-span-3">
+            <Input
+              label="Mô tả / Quy định phòng thi"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="VD: Mỗi Section có 1 file âm thanh riêng. Hệ thống tự động phát nối tiếp và dành 30 giây nghỉ giữa các Section."
+            />
           </div>
-          <Input label="Thời lượng làm bài (phút)" type="number" min={1} value={duration} onChange={e => setDuration(Number(e.target.value))} required />
-          <div className="flex items-center mt-6">
-            <label className="flex items-center gap-2 cursor-pointer select-none">
-              <input type="checkbox" checked={shuffle} onChange={e => setShuffle(e.target.checked)} className="w-4.5 h-4.5 text-purple-600 rounded border-slate-300 focus:ring-purple-500 cursor-pointer" />
-              <span className="text-slate-700 font-medium text-xs">Xáo trộn câu hỏi khi học sinh làm bài</span>
+          <Input
+            label="Thời gian mở đề (tùy chọn)"
+            type="datetime-local"
+            value={startTime}
+            onChange={(e) => setStartTime(e.target.value)}
+          />
+          <Input
+            label="Hạn đóng đề (tùy chọn)"
+            type="datetime-local"
+            value={endTime}
+            onChange={(e) => setEndTime(e.target.value)}
+          />
+          <div className="flex items-end pb-2">
+            <label className="flex items-center gap-2 cursor-pointer text-[13px] font-semibold text-[#2B1F4B]">
+              <input
+                type="checkbox"
+                checked={shuffle}
+                onChange={(e) => setShuffle(e.target.checked)}
+                className="w-4 h-4 accent-[#8B5CF6] rounded"
+              />
+              <span>Cho phép đảo thứ tự câu hỏi trong chế độ Luyện tập</span>
             </label>
           </div>
-          <Input label="Thời gian bắt đầu mở thi (tùy chọn)" type="datetime-local" value={startTime} onChange={e => setStartTime(e.target.value)} />
-          <Input label="Hạn chót đóng thi (tùy chọn)" type="datetime-local" value={endTime} onChange={e => setEndTime(e.target.value)} />
         </div>
       </Card>
 
-      {/* Quick Add Palette (Stitch Screen 8) */}
+      {/* Bước 3: Thanh Tabs chuyển đổi Section (4 Tabs cho Listening | 3 Passages cho Reading | 2 Tasks cho Writing) */}
       <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 className="text-base font-display font-bold text-slate-900">
-              Danh sách câu hỏi ({questions.length} câu • Tổng: {totalPoints} điểm)
-            </h2>
-            <p className="text-xs text-slate-400">Bấm nút bên dưới để thêm nhanh dạng bài tập:</p>
-          </div>
+        <div className="flex flex-wrap items-center gap-2 p-2 rounded-[20px] bg-[rgba(255,255,255,0.78)] backdrop-blur-[12px] border-[1.5px] border-white/85 shadow-[0_10px_32px_rgba(139,92,246,0.12)]">
+          {sections.map((sec) => {
+            const isAct = sec.sectionOrder === activeSectionOrder;
+            const secQCount = questions.filter(
+              (q) => (q.sectionOrder || 1) === sec.sectionOrder
+            ).length;
+            return (
+              <button
+                key={sec.sectionOrder}
+                type="button"
+                onClick={() => setActiveSectionOrder(sec.sectionOrder)}
+                className={`flex-1 min-w-[180px] px-4 py-3 rounded-[14px] text-left transition-all cursor-pointer flex items-center justify-between ${
+                  isAct
+                    ? 'bg-gradient-to-r from-[#8B5CF6] to-[#6D3DF2] text-white shadow-[0_6px_16px_rgba(139,92,246,0.35)]'
+                    : 'bg-transparent text-[#2B1F4B] hover:bg-[rgba(139,92,246,0.1)]'
+                }`}
+              >
+                <div>
+                  <p className="text-[13px] font-extrabold">{sec.title}</p>
+                  <p
+                    className={`text-[11px] font-medium ${
+                      isAct ? 'text-white/85' : 'text-[#6A5E8E]'
+                    }`}
+                  >
+                    {skillType === 'LISTENING'
+                      ? sec.audioUrl
+                        ? 'Đã gắn Audio riêng'
+                        : 'Chưa gắn Audio'
+                      : skillType === 'READING'
+                      ? 'Bài đọc học thuật'
+                      : `Tối thiểu ${sec.minWordsRequired || 150} từ`}
+                  </p>
+                </div>
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                    isAct
+                      ? 'bg-white/25 text-white'
+                      : 'bg-[rgba(139,92,246,0.14)] text-[#5F34C7]'
+                  }`}
+                >
+                  {secQCount} câu
+                </span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* 6 Quick Add Buttons */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
-          <button
-            type="button"
-            onClick={() => addQuestion('MULTIPLE_CHOICE')}
-            className="p-3 rounded-2xl bg-white border border-blue-200/80 hover:border-blue-500 hover:bg-blue-50/50 transition-all text-center flex flex-col items-center gap-1.5 shadow-2xs group"
-          >
-            <div className="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs group-hover:scale-105 transition-transform">
-              MC
+        {/* Khu vực Quản lý Tài nguyên của Section đang chọn (Audio + Transcript Clue Pinning / Passage / Map) */}
+        {currentSection && (
+          <Card className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[rgba(139,92,246,0.14)] pb-3">
+              <div>
+                <h3 className="text-[17px] font-extrabold text-[#2B1F4B]">
+                  Cấu hình {currentSection.title}
+                </h3>
+                <p className="text-[12px] font-medium text-[#6A5E8E]">
+                  {skillType === 'LISTENING'
+                    ? 'Mỗi Section sử dụng 1 file âm thanh độc lập (.mp3 / .m4a) và Transcript riêng để gắn Clue timestamp.'
+                    : skillType === 'READING'
+                    ? 'Nhập nội dung Passage cho phần đọc hiểu này.'
+                    : 'Nhập đề bài Writing và ảnh biểu đồ (đối với Task 1).'}
+                </p>
+              </div>
+              <Badge variant="primary">Section #{currentSection.sectionOrder}</Badge>
             </div>
-            <span className="text-[11px] font-bold text-slate-700 group-hover:text-blue-700">+ Trắc nghiệm</span>
-          </button>
 
-          <button
-            type="button"
-            onClick={() => addQuestion('FILL_IN_BLANK')}
-            className="p-3 rounded-2xl bg-white border border-amber-200/80 hover:border-amber-500 hover:bg-amber-50/50 transition-all text-center flex flex-col items-center gap-1.5 shadow-2xs group"
-          >
-            <div className="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center font-bold text-xs group-hover:scale-105 transition-transform">
-              ___
+            {/* A. LISTENING SECTION AUDIO + INTERACTIVE CLUE PINNING */}
+            {skillType === 'LISTENING' && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                {/* Cột trái: File Audio riêng của Section + Mini Audio Player + Map Pinning */}
+                <div className="lg:col-span-5 space-y-4">
+                  <div className="p-4 rounded-[18px] bg-[rgba(139,92,246,0.08)] border border-[rgba(139,92,246,0.2)] space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[13px] font-bold text-[#2B1F4B] flex items-center gap-1.5">
+                        <Volume2 className="w-4 h-4 text-[#8B5CF6]" />
+                        File Audio độc lập ({currentSection.title})
+                      </span>
+                      <span className="text-[11px] font-bold text-[#7544E6]">
+                        .mp3 / .m4a / .ogg
+                      </span>
+                    </div>
+
+                    <Input
+                      placeholder="https://cdn.../section-1.mp3"
+                      value={currentSection.audioUrl || ''}
+                      onChange={(e) => updateCurrentSection({ audioUrl: e.target.value })}
+                    />
+
+                    {/* Mini Audio Player để nghe thử & lấy Timestamp */}
+                    {currentSection.audioUrl && (
+                      <div className="pt-1 space-y-1.5">
+                        <p className="text-[11px] font-semibold text-[#6A5E8E]">
+                          Mini Player nghe thử & lấy Timestamp tự động cho Clue:
+                        </p>
+                        <audio
+                          ref={miniAudioRef}
+                          controls
+                          src={currentSection.audioUrl}
+                          onLoadedMetadata={(e) => {
+                            const dur = Math.round(e.currentTarget.duration || 0);
+                            if (dur > 0) updateCurrentSection({ audioDurationSec: dur });
+                          }}
+                          className="w-full h-10 rounded-lg"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Map / Plan Interactive Pinning cho Section */}
+                  <div className="p-4 rounded-[18px] bg-white/75 border border-white/90 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[13px] font-bold text-[#2B1F4B] flex items-center gap-1.5">
+                        <MapPin className="w-4 h-4 text-[#1FA6E8]" />
+                        Sơ đồ / Bản đồ (Map Labelling)
+                      </span>
+                      {(currentSection.mapPins?.length || 0) > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => updateCurrentSection({ mapPins: [] })}
+                          className="text-[11px] font-bold text-[#EF4444] hover:underline"
+                        >
+                          Xóa ghim ({currentSection.mapPins?.length})
+                        </button>
+                      )}
+                    </div>
+
+                    <Input
+                      placeholder="Dán URL ảnh sơ đồ / bản đồ (nếu Section có dạng Map Labelling)..."
+                      value={currentSection.mapImageUrl || ''}
+                      onChange={(e) => updateCurrentSection({ mapImageUrl: e.target.value })}
+                    />
+
+                    {currentSection.mapImageUrl && (
+                      <div className="space-y-1.5">
+                        <p className="text-[11px] font-semibold text-[#6A5E8E]">
+                          Click trực tiếp lên ảnh bên dưới để ghim các vị trí A, B, C, D...
+                        </p>
+                        <div
+                          onClick={handleMapImageClick}
+                          className="relative w-full h-52 rounded-[14px] overflow-hidden border-2 border-dashed border-[#8B5CF6]/50 cursor-crosshair bg-slate-100"
+                        >
+                          <img
+                            src={currentSection.mapImageUrl}
+                            alt="Section Map"
+                            className="w-full h-full object-cover select-none"
+                          />
+                          {(currentSection.mapPins || []).map((pin) => (
+                            <div
+                              key={pin.label}
+                              style={{ left: `${pin.xPercent}%`, top: `${pin.yPercent}%` }}
+                              className="absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-[#8B5CF6] text-white font-extrabold text-[12px] flex items-center justify-center shadow-lg border-2 border-white"
+                            >
+                              {pin.label}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Cột phải: Transcript riêng của Section + Công cụ Interactive Clue Pinning */}
+                <div className="lg:col-span-7 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="text-[13px] font-bold text-[#2B1F4B]">
+                      Transcript riêng của {currentSection.title} (Bôi đen câu chứa đáp án để gắn Clue [Q#]):
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={targetClueQuestionIdx}
+                        onChange={(e) => setTargetClueQuestionIdx(Number(e.target.value))}
+                        className="h-9 px-3 rounded-[10px] bg-white border border-[rgba(139,92,246,0.3)] text-[12px] font-bold text-[#5F34C7]"
+                      >
+                        {questions.map((q, idx) => (
+                          <option key={idx} value={idx}>
+                            Gắn cho Câu Q{idx + 1} (Sec {q.sectionOrder || 1})
+                          </option>
+                        ))}
+                      </select>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        leftIcon={<BookmarkCheck className="w-4 h-4" />}
+                        onClick={handlePinClueToQuestion}
+                      >
+                        Gắn Clue + Lấy Timestamp
+                      </Button>
+                    </div>
+                  </div>
+
+                  <textarea
+                    rows={7}
+                    value={currentSection.audioTranscript || ''}
+                    onChange={(e) =>
+                      updateCurrentSection({ audioTranscript: e.target.value })
+                    }
+                    onSelect={(e) => {
+                      const target = e.currentTarget;
+                      const sel = target.value.substring(
+                        target.selectionStart,
+                        target.selectionEnd
+                      );
+                      if (sel.trim()) setSelectedTranscriptText(sel);
+                    }}
+                    placeholder="Dán nội dung Audioscript của Section này vào đây. Sau đó bôi đen câu chứa đáp án và bấm 'Gắn Clue + Lấy Timestamp'..."
+                    className="w-full rounded-[16px] bg-white/85 border-[1.5px] border-white/90 p-4 text-[13px] text-[#2B1F4B] leading-relaxed focus:outline-none focus:border-[#8B5CF6]"
+                  />
+
+                  {selectedTranscriptText && (
+                    <div className="p-2.5 rounded-[12px] bg-[rgba(56,189,248,0.14)] text-[12px] text-[#1FA6E8] font-semibold flex items-center justify-between">
+                      <span className="truncate">
+                        Đang bôi đen manh mối: <strong>"{selectedTranscriptText}"</strong>
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Danh sách các Clue đã ghim trong Section này */}
+                  {(currentSection.clues?.length || 0) > 0 && (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {currentSection.clues?.map((cl) => (
+                        <span
+                          key={cl.questionNumber}
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[rgba(139,92,246,0.14)] text-[#5F34C7] text-[11px] font-bold"
+                        >
+                          <Clock className="w-3 h-3" />
+                          [Q{cl.questionNumber} · {formatSecondsToMmSs(cl.timestampSec)}] "
+                          {cl.clueQuote.slice(0, 36)}..."
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* B. READING PASSAGE EDITOR */}
+            {skillType === 'READING' && (
+              <div className="space-y-2">
+                <label className="text-[13px] font-bold text-[#2B1F4B] block">
+                  Nội dung bài đọc ({currentSection.title}):
+                </label>
+                <textarea
+                  rows={9}
+                  value={currentSection.readingPassage || ''}
+                  onChange={(e) =>
+                    updateCurrentSection({ readingPassage: e.target.value })
+                  }
+                  placeholder="Nhập hoặc dán toàn bộ văn bản học thuật của Passage (Paragraph A, Paragraph B, Paragraph C...)..."
+                  className="w-full rounded-[16px] bg-white/85 border-[1.5px] border-white/90 p-4 text-[13px] text-[#2B1F4B] leading-relaxed focus:outline-none focus:border-[#8B5CF6]"
+                />
+              </div>
+            )}
+
+            {/* C. WRITING TASK PROMPT & CHART IMAGE */}
+            {skillType === 'WRITING' && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <div className="lg:col-span-7 space-y-3">
+                  <label className="text-[13px] font-bold text-[#2B1F4B] block">
+                    Đề bài {currentSection.title}:
+                  </label>
+                  <textarea
+                    rows={6}
+                    value={currentSection.readingPassage || ''}
+                    onChange={(e) =>
+                      updateCurrentSection({ readingPassage: e.target.value })
+                    }
+                    placeholder="Nhập đề bài IELTS Writing Task..."
+                    className="w-full rounded-[16px] bg-white/85 border-[1.5px] border-white/90 p-4 text-[13px] text-[#2B1F4B] leading-relaxed focus:outline-none focus:border-[#8B5CF6]"
+                  />
+                </div>
+                <div className="lg:col-span-5 space-y-3">
+                  <Input
+                    label="Số từ tối thiểu (Word Count Requirement)"
+                    type="number"
+                    value={currentSection.minWordsRequired || 150}
+                    onChange={(e) =>
+                      updateCurrentSection({ minWordsRequired: Number(e.target.value) })
+                    }
+                  />
+                  <Input
+                    label="URL ảnh Biểu đồ / Bảng biểu (Dành cho Task 1)"
+                    placeholder="https://..."
+                    value={currentSection.chartImageUrl || ''}
+                    onChange={(e) =>
+                      updateCurrentSection({ chartImageUrl: e.target.value })
+                    }
+                  />
+                  {currentSection.chartImageUrl && (
+                    <img
+                      src={currentSection.chartImageUrl}
+                      alt="Task 1 Chart"
+                      className="w-full h-36 object-cover rounded-[14px] border border-white/80"
+                    />
+                  )}
+                </div>
+              </div>
+            )}
+          </Card>
+        )}
+
+        {/* Bước 4: Thanh Công Cụ Thêm Cụm Câu Hỏi (Question Group Builders) cho Section hiện tại */}
+        <Card className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-[16px] font-extrabold text-[#2B1F4B]">
+                Question Group Builders · Thêm câu hỏi vào {currentSection?.title}
+              </h3>
+              <p className="text-[12px] font-medium text-[#6A5E8E]">
+                Chọn đúng dạng bài chuẩn IELTS để thêm câu hỏi vào Section đang mở:
+              </p>
             </div>
-            <span className="text-[11px] font-bold text-slate-700 group-hover:text-amber-700">+ Điền từ</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => addQuestion('MATCHING')}
-            className="p-3 rounded-2xl bg-white border border-emerald-200/80 hover:border-emerald-500 hover:bg-emerald-50/50 transition-all text-center flex flex-col items-center gap-1.5 shadow-2xs group"
-          >
-            <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xs group-hover:scale-105 transition-transform">
-              ⇄
-            </div>
-            <span className="text-[11px] font-bold text-slate-700 group-hover:text-emerald-700">+ Nối cặp từ</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => addQuestion('ORDERING')}
-            className="p-3 rounded-2xl bg-white border border-pink-200/80 hover:border-pink-500 hover:bg-pink-50/50 transition-all text-center flex flex-col items-center gap-1.5 shadow-2xs group"
-          >
-            <div className="w-7 h-7 rounded-lg bg-pink-100 text-pink-700 flex items-center justify-center font-bold text-xs group-hover:scale-105 transition-transform">
-              1-4
-            </div>
-            <span className="text-[11px] font-bold text-slate-700 group-hover:text-pink-700">+ Sắp xếp câu</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => addQuestion('LISTENING')}
-            className="p-3 rounded-2xl bg-white border border-sky-200/80 hover:border-sky-500 hover:bg-sky-50/50 transition-all text-center flex flex-col items-center gap-1.5 shadow-2xs group"
-          >
-            <div className="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center font-bold text-xs group-hover:scale-105 transition-transform">
-              🎧
-            </div>
-            <span className="text-[11px] font-bold text-slate-700 group-hover:text-sky-700">+ Nghe Audio</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => addQuestion('ESSAY')}
-            className="p-3 rounded-2xl bg-white border border-purple-200/80 hover:border-purple-500 hover:bg-purple-50/50 transition-all text-center flex flex-col items-center gap-1.5 shadow-2xs group"
-          >
-            <div className="w-7 h-7 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center font-bold text-xs group-hover:scale-105 transition-transform">
-              ✍️
-            </div>
-            <span className="text-[11px] font-bold text-slate-700 group-hover:text-purple-700">+ Tự luận</span>
-          </button>
-        </div>
-
-        {/* Questions Stream */}
-        {questions.length === 0 ? (
-          <div className="p-12 border-2 border-dashed border-slate-200 rounded-3xl flex flex-col items-center justify-center text-slate-500 bg-white shadow-2xs">
-            <LayoutTemplate className="w-12 h-12 mb-3 text-purple-300" />
-            <p className="font-display font-bold text-slate-800 text-sm mb-1">Chưa có câu hỏi nào</p>
-            <p className="text-xs text-slate-400">Chọn 1 trong 6 dạng câu hỏi ở thanh công cụ phía trên để bắt đầu soạn đề.</p>
           </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+            <button
+              type="button"
+              onClick={() => addQuestionToActiveSection('FORM_NOTE_TABLE_COMPLETION')}
+              className="p-3 rounded-[16px] bg-white/85 border border-[rgba(139,92,246,0.25)] hover:border-[#8B5CF6] hover:bg-[rgba(139,92,246,0.08)] transition-all text-left space-y-1 cursor-pointer"
+            >
+              <span className="inline-block px-2 py-0.5 rounded-md bg-[rgba(139,92,246,0.16)] text-[#5F34C7] text-[11px] font-extrabold">
+                [Q#] Gap-fill
+              </span>
+              <p className="text-[12px] font-bold text-[#2B1F4B]">Form / Note / Table</p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => addQuestionToActiveSection('MCQ_SINGLE')}
+              className="p-3 rounded-[16px] bg-white/85 border border-[rgba(139,92,246,0.25)] hover:border-[#8B5CF6] hover:bg-[rgba(139,92,246,0.08)] transition-all text-left space-y-1 cursor-pointer"
+            >
+              <span className="inline-block px-2 py-0.5 rounded-md bg-[rgba(56,189,248,0.18)] text-[#1FA6E8] text-[11px] font-extrabold">
+                A / B / C
+              </span>
+              <p className="text-[12px] font-bold text-[#2B1F4B]">MCQ (Chọn 1)</p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => addQuestionToActiveSection('MCQ_MULTIPLE')}
+              className="p-3 rounded-[16px] bg-white/85 border border-[rgba(139,92,246,0.25)] hover:border-[#8B5CF6] hover:bg-[rgba(139,92,246,0.08)] transition-all text-left space-y-1 cursor-pointer"
+            >
+              <span className="inline-block px-2 py-0.5 rounded-md bg-[rgba(16,185,129,0.16)] text-[#059669] text-[11px] font-extrabold">
+                Choose TWO
+              </span>
+              <p className="text-[12px] font-bold text-[#2B1F4B]">MCQ (Nhiều đáp án)</p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => addQuestionToActiveSection('MAP_PLAN_LABELLING')}
+              className="p-3 rounded-[16px] bg-white/85 border border-[rgba(139,92,246,0.25)] hover:border-[#8B5CF6] hover:bg-[rgba(139,92,246,0.08)] transition-all text-left space-y-1 cursor-pointer"
+            >
+              <span className="inline-block px-2 py-0.5 rounded-md bg-[rgba(245,158,11,0.18)] text-[#D97706] text-[11px] font-extrabold">
+                Map Pin A–G
+              </span>
+              <p className="text-[12px] font-bold text-[#2B1F4B]">Map / Plan Label</p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => addQuestionToActiveSection('MATCHING')}
+              className="p-3 rounded-[16px] bg-white/85 border border-[rgba(139,92,246,0.25)] hover:border-[#8B5CF6] hover:bg-[rgba(139,92,246,0.08)] transition-all text-left space-y-1 cursor-pointer"
+            >
+              <span className="inline-block px-2 py-0.5 rounded-md bg-[rgba(139,92,246,0.16)] text-[#5F34C7] text-[11px] font-extrabold">
+                Options Box
+              </span>
+              <p className="text-[12px] font-bold text-[#2B1F4B]">Matching (Nối)</p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                addQuestionToActiveSection(
+                  skillType === 'WRITING' ? 'WRITING_TASK' : 'TRUE_FALSE_NOT_GIVEN'
+                )
+              }
+              className="p-3 rounded-[16px] bg-white/85 border border-[rgba(139,92,246,0.25)] hover:border-[#8B5CF6] hover:bg-[rgba(139,92,246,0.08)] transition-all text-left space-y-1 cursor-pointer"
+            >
+              <span className="inline-block px-2 py-0.5 rounded-md bg-[rgba(236,72,153,0.16)] text-[#DB2777] text-[11px] font-extrabold">
+                {skillType === 'WRITING' ? 'Essay Prompt' : 'T / F / NG'}
+              </span>
+              <p className="text-[12px] font-bold text-[#2B1F4B]">
+                {skillType === 'WRITING' ? 'Writing Task' : 'True / False / NG'}
+              </p>
+            </button>
+          </div>
+        </Card>
+
+        {/* Danh sách câu hỏi của Section đang chọn */}
+        {sectionQuestions.length === 0 ? (
+          <Card className="p-10 text-center space-y-3">
+            <FileText className="w-10 h-10 text-[#8B5CF6] mx-auto" />
+            <h4 className="text-[15px] font-bold text-[#2B1F4B]">
+              Chưa có câu hỏi nào trong {currentSection?.title}
+            </h4>
+            <p className="text-[12px] text-[#6A5E8E]">
+              Hãy bấm vào một trong các nút Question Builder phía trên hoặc bấm{' '}
+              <strong>"Nạp đề mẫu IELTS Chuẩn"</strong> ở góc phải trên cùng.
+            </p>
+          </Card>
         ) : (
           <div className="space-y-4">
-            {questions.map((q, i) => renderQuestionBuilder(q, i))}
+            {sectionQuestions.map(({ q, globalIdx }) => (
+              <Card
+                key={globalIdx}
+                className="space-y-4 border-l-4 border-l-[#8B5CF6]"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="px-3 py-1 rounded-full bg-[#8B5CF6] text-white text-[12px] font-extrabold">
+                      Câu Q{globalIdx + 1}
+                    </span>
+                    <Badge variant="primary">{q.groupType || q.type}</Badge>
+                    {q.clueTimestampSec !== undefined && (
+                      <Badge variant="accent">
+                        Clue @ {formatSecondsToMmSs(q.clueTimestampSec)}
+                      </Badge>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {q.type === 'FILL_IN_BLANK' && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => insertBlankBadgeIntoQuestion(globalIdx)}
+                      >
+                        + Chèn ô trống [Q{globalIdx + 1}]
+                      </Button>
+                    )}
+                    <input
+                      type="number"
+                      min={1}
+                      value={q.points}
+                      onChange={(e) =>
+                        updateQuestion(globalIdx, { points: Number(e.target.value) })
+                      }
+                      className="w-16 h-8 rounded-[10px] border border-[rgba(139,92,246,0.3)] text-center text-[12px] font-bold text-[#5F34C7] bg-white"
+                      title="Điểm số"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeQuestion(globalIdx)}
+                      className="p-2 rounded-[10px] text-[#EF4444] hover:bg-[rgba(239,68,68,0.12)]"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Nội dung câu hỏi */}
+                <div>
+                  <label className="text-[12px] font-bold text-[#6A5E8E] block mb-1">
+                    Nội dung câu hỏi / Dòng ghi chú cần điền:
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={q.content}
+                    onChange={(e) =>
+                      updateQuestion(globalIdx, { content: e.target.value })
+                    }
+                    className="w-full rounded-[14px] bg-white/90 border border-[rgba(139,92,246,0.22)] p-3 text-[13px] font-semibold text-[#2B1F4B] focus:outline-none focus:border-[#8B5CF6]"
+                  />
+                </div>
+
+                {/* Cấu hình cho dạng FILL_IN_BLANK (Form/Note/Table, Map Labelling, Multi-MCQ) */}
+                {q.type === 'FILL_IN_BLANK' && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-[16px] bg-[rgba(139,92,246,0.08)]">
+                    <div>
+                      <label className="text-[12px] font-bold text-[#2B1F4B] block mb-1">
+                        Đáp án chấp nhận (Phân tách bằng dấu `|`, hỗ trợ từ tùy chọn `(the) bank`, số/chữ `20%`):
+                      </label>
+                      <Input
+                        value={q.correctAnswer || ''}
+                        onChange={(e) =>
+                          updateQuestion(globalIdx, { correctAnswer: e.target.value })
+                        }
+                        placeholder="VD: (the) bank | 20% | twenty percent"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[12px] font-bold text-[#2B1F4B] block mb-1">
+                        Ràng buộc số từ (Word Limit Validator):
+                      </label>
+                      <select
+                        value={q.wordLimitRule || 'ONE_WORD_AND_OR_A_NUMBER'}
+                        onChange={(e) =>
+                          updateQuestion(globalIdx, {
+                            wordLimitRule: e.target.value as WordLimitRule,
+                          })
+                        }
+                        className="w-full h-11 px-3 rounded-[14px] bg-white border border-[rgba(139,92,246,0.28)] text-[13px] font-semibold text-[#2B1F4B]"
+                      >
+                        {(Object.keys(WORD_LIMIT_LABELS) as WordLimitRule[]).map((rule) => (
+                          <option key={rule} value={rule}>
+                            {WORD_LIMIT_LABELS[rule]}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                )}
+
+                {/* Cấu hình cho dạng MULTIPLE_CHOICE */}
+                {q.type === 'MULTIPLE_CHOICE' && (
+                  <div className="space-y-2.5">
+                    <label className="text-[12px] font-bold text-[#6A5E8E] block">
+                      Các lựa chọn (Chọn radio vào đáp án đúng):
+                    </label>
+                    {q.options?.map((opt, oIdx) => (
+                      <div key={oIdx} className="flex items-center gap-2.5">
+                        <input
+                          type="radio"
+                          name={`mc-${globalIdx}`}
+                          checked={opt.isCorrect}
+                          onChange={() => {
+                            const newOpts = q.options?.map((o, i) => ({
+                              ...o,
+                              isCorrect: i === oIdx,
+                            }));
+                            updateQuestion(globalIdx, { options: newOpts });
+                          }}
+                          className="w-4 h-4 accent-[#8B5CF6]"
+                        />
+                        <input
+                          value={opt.content}
+                          onChange={(e) => {
+                            const newOpts = [...(q.options || [])];
+                            newOpts[oIdx].content = e.target.value;
+                            updateQuestion(globalIdx, { options: newOpts });
+                          }}
+                          className="flex-1 h-10 px-3 rounded-[12px] bg-white border border-[rgba(139,92,246,0.22)] text-[13px] font-medium text-[#2B1F4B]"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Cấu hình cho dạng MATCHING */}
+                {q.type === 'MATCHING' && (
+                  <div className="space-y-2.5">
+                    <label className="text-[12px] font-bold text-[#6A5E8E] block">
+                      Danh sách các cặp thông tin cần nối:
+                    </label>
+                    {q.matchingPairs?.map((pair, pIdx) => (
+                      <div key={pIdx} className="flex items-center gap-2.5">
+                        <input
+                          value={pair.leftItem}
+                          placeholder="Mục câu hỏi"
+                          onChange={(e) => {
+                            const nextPairs = [...(q.matchingPairs || [])];
+                            nextPairs[pIdx].leftItem = e.target.value;
+                            updateQuestion(globalIdx, { matchingPairs: nextPairs });
+                          }}
+                          className="flex-1 h-10 px-3 rounded-[12px] bg-white border border-[rgba(139,92,246,0.22)] text-[13px]"
+                        />
+                        <span className="font-bold text-[#8B5CF6]">➔</span>
+                        <input
+                          value={pair.rightItem}
+                          placeholder="Đáp án trong Options Box (VD: A. It lacked data)"
+                          onChange={(e) => {
+                            const nextPairs = [...(q.matchingPairs || [])];
+                            nextPairs[pIdx].rightItem = e.target.value;
+                            updateQuestion(globalIdx, { matchingPairs: nextPairs });
+                          }}
+                          className="flex-1 h-10 px-3 rounded-[12px] bg-white border border-[rgba(139,92,246,0.22)] text-[13px]"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Cấu hình Clue Timestamp cho câu hỏi Listening */}
+                {skillType === 'LISTENING' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-[rgba(139,92,246,0.12)]">
+                    <div>
+                      <label className="text-[11px] font-bold text-[#6A5E8E] block mb-1">
+                        Clue Timestamp (giây trong Audio Section {q.sectionOrder || 1}):
+                      </label>
+                      <input
+                        type="number"
+                        step="0.5"
+                        min={0}
+                        value={q.clueTimestampSec ?? ''}
+                        onChange={(e) =>
+                          updateQuestion(globalIdx, {
+                            clueTimestampSec: e.target.value
+                              ? Number(e.target.value)
+                              : undefined,
+                          })
+                        }
+                        placeholder="VD: 38.5"
+                        className="w-full h-9 px-3 rounded-[10px] bg-white border border-[rgba(139,92,246,0.25)] text-[12px] font-bold text-[#5F34C7]"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="text-[11px] font-bold text-[#6A5E8E] block mb-1">
+                        Câu Clue trích dẫn trong Transcript:
+                      </label>
+                      <input
+                        value={q.clueQuote || ''}
+                        onChange={(e) =>
+                          updateQuestion(globalIdx, { clueQuote: e.target.value })
+                        }
+                        placeholder="VD: my postcode is DW30 7YZ"
+                        className="w-full h-9 px-3 rounded-[10px] bg-white border border-[rgba(139,92,246,0.25)] text-[12px] text-[#2B1F4B]"
+                      />
+                    </div>
+                  </div>
+                )}
+              </Card>
+            ))}
           </div>
         )}
       </div>

@@ -43,7 +43,7 @@ public class ExamService {
     public ExamResponse createExam(CreateExamRequest request) {
         Classroom classroom = classroomRepository.findById(request.getClassroomId())
                 .orElseThrow(() -> new ResourceNotFoundException("Classroom not found"));
-                
+
         Lesson lesson = null;
         if (request.getLessonId() != null) {
             lesson = lessonRepository.findById(request.getLessonId())
@@ -55,12 +55,14 @@ public class ExamService {
                 .lesson(lesson)
                 .title(request.getTitle())
                 .description(request.getDescription())
+                .skillType(request.getSkillType() != null && !request.getSkillType().isBlank() ? request.getSkillType() : "LISTENING")
+                .sectionsMetadataJson(request.getSectionsMetadataJson())
                 .durationMinutes(request.getDurationMinutes())
                 .startTime(request.getStartTime())
                 .endTime(request.getEndTime())
                 .totalPoints(request.getTotalPoints() != null ? request.getTotalPoints() : BigDecimal.ZERO)
                 .shuffleQuestions(request.getShuffleQuestions() != null ? request.getShuffleQuestions() : false)
-                .status(ExamStatus.DRAFT)
+                .status(ExamStatus.PUBLISHED)
                 .build();
 
         Exam savedExam = examRepository.save(exam);
@@ -69,17 +71,23 @@ public class ExamService {
             BigDecimal calcTotalPoints = BigDecimal.ZERO;
             for (int i = 0; i < request.getQuestions().size(); i++) {
                 CreateQuestionRequest qReq = request.getQuestions().get(i);
-                
+
                 Question question = Question.builder()
                         .exam(savedExam)
                         .content(qReq.getContent())
                         .type(qReq.getType())
-                        .points(qReq.getPoints() != null ? qReq.getPoints() : BigDecimal.ZERO)
+                        .points(qReq.getPoints() != null ? qReq.getPoints() : BigDecimal.ONE)
                         .orderIndex(qReq.getOrderIndex() != null ? qReq.getOrderIndex() : i)
+                        .sectionOrder(qReq.getSectionOrder() != null ? qReq.getSectionOrder() : (i / 10) + 1)
+                        .groupType(qReq.getGroupType())
+                        .wordLimitRule(qReq.getWordLimitRule() != null ? qReq.getWordLimitRule() : "NONE")
+                        .clueTimestampSec(qReq.getClueTimestampSec())
+                        .clueQuote(qReq.getClueQuote())
+                        .metadataJson(qReq.getMetadataJson())
                         .correctAnswer(qReq.getCorrectAnswer())
                         .audioFilePath(qReq.getAudioFilePath())
                         .build();
-                        
+
                 calcTotalPoints = calcTotalPoints.add(question.getPoints());
 
                 if (qReq.getOptions() != null) {
@@ -94,7 +102,7 @@ public class ExamService {
                         question.getOptions().add(opt);
                     }
                 }
-                
+
                 if (qReq.getMatchingPairs() != null) {
                     for (int j = 0; j < qReq.getMatchingPairs().size(); j++) {
                         CreateMatchingPairRequest mReq = qReq.getMatchingPairs().get(j);
@@ -107,7 +115,7 @@ public class ExamService {
                         question.getMatchingPairs().add(mp);
                     }
                 }
-                
+
                 if (qReq.getOrderingItems() != null) {
                     for (CreateOrderingItemRequest oReq : qReq.getOrderingItems()) {
                         OrderingItem oi = OrderingItem.builder()
@@ -121,8 +129,8 @@ public class ExamService {
 
                 questionRepository.save(question);
             }
-            
-            if (request.getTotalPoints() == null) {
+
+            if (request.getTotalPoints() == null || request.getTotalPoints().compareTo(BigDecimal.ZERO) == 0) {
                 savedExam.setTotalPoints(calcTotalPoints);
                 examRepository.save(savedExam);
             }
@@ -138,6 +146,8 @@ public class ExamService {
 
         if (request.getTitle() != null) exam.setTitle(request.getTitle());
         if (request.getDescription() != null) exam.setDescription(request.getDescription());
+        if (request.getSkillType() != null) exam.setSkillType(request.getSkillType());
+        if (request.getSectionsMetadataJson() != null) exam.setSectionsMetadataJson(request.getSectionsMetadataJson());
         if (request.getDurationMinutes() != null) exam.setDurationMinutes(request.getDurationMinutes());
         if (request.getStartTime() != null) exam.setStartTime(request.getStartTime());
         if (request.getEndTime() != null) exam.setEndTime(request.getEndTime());
@@ -151,7 +161,6 @@ public class ExamService {
     public void deleteExam(Long id) {
         Exam exam = examRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Exam not found"));
-        // Dependencies are cascaded or we delete them
         questionRepository.deleteByExamId(id);
         examRepository.delete(exam);
     }
@@ -207,7 +216,6 @@ public class ExamService {
         }
 
         if (submissionRepository.existsByExamIdAndStudentIdAndStatusNot(examId, studentId, SubmissionStatus.GRADED)) {
-            // Already started or submitted (depends on business logic, here we prevent multiple active attempts)
             Submission existing = submissionRepository.findByExamIdAndStudentId(examId, studentId).get();
             if (existing.getStatus() == SubmissionStatus.IN_PROGRESS) {
                 return mapToSubmissionResponse(existing, false);
@@ -250,7 +258,7 @@ public class ExamService {
         answer.setAnswerText(request.getAnswerText());
         answer.setMatchingAnswerJson(request.getMatchingAnswerJson());
         answer.setOrderingAnswerJson(request.getOrderingAnswerJson());
-        
+
         if (request.getSelectedOptionId() != null) {
             QuestionOption opt = optionRepository.findById(request.getSelectedOptionId()).orElse(null);
             answer.setSelectedOption(opt);
@@ -273,18 +281,16 @@ public class ExamService {
 
         submission.setSubmittedAt(LocalDateTime.now());
         submission.setStatus(SubmissionStatus.SUBMITTED);
-        
-        // Auto-grade
+
         gradingService.autoGradeSubmission(submission);
-        
+
         submission = submissionRepository.save(submission);
-        return mapToSubmissionResponse(submission, true); // student can see basic result immediately if needed
+        return mapToSubmissionResponse(submission, true);
     }
 
     public SubmissionResponse getSubmission(Long submissionId) {
         Submission submission = submissionRepository.findById(submissionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Submission not found"));
-        // if teacher is viewing, they see all answers
         return mapToSubmissionResponse(submission, true);
     }
 
@@ -299,7 +305,7 @@ public class ExamService {
     public PageResponse<SubmissionResponse> getSubmissionsByStudent(Long studentId, Pageable pageable) {
         Page<Submission> page = submissionRepository.findByStudentId(studentId, pageable);
         List<SubmissionResponse> content = page.getContent().stream()
-                .map(s -> mapToSubmissionResponse(s, s.getStatus() == SubmissionStatus.GRADED))
+                .map(s -> mapToSubmissionResponse(s, s.getStatus() == SubmissionStatus.GRADED || s.getStatus() == SubmissionStatus.SUBMITTED))
                 .collect(Collectors.toList());
         return new PageResponse<>(content, page.getNumber(), page.getSize(), page.getTotalElements(), page.getTotalPages());
     }
@@ -312,6 +318,8 @@ public class ExamService {
                 .lessonId(exam.getLesson() != null ? exam.getLesson().getId() : null)
                 .title(exam.getTitle())
                 .description(exam.getDescription())
+                .skillType(exam.getSkillType() != null ? exam.getSkillType() : "LISTENING")
+                .sectionsMetadataJson(exam.getSectionsMetadataJson())
                 .durationMinutes(exam.getDurationMinutes())
                 .startTime(exam.getStartTime())
                 .endTime(exam.getEndTime())
@@ -335,7 +343,7 @@ public class ExamService {
         List<MatchingPairResponse> pairs = q.getMatchingPairs().stream().map(m -> MatchingPairResponse.builder()
                 .id(m.getId())
                 .leftItem(m.getLeftItem())
-                .rightItem(includeAnswers ? m.getRightItem() : null) // normally they only get right items shuffled in UI, but this is simple version
+                .rightItem(includeAnswers ? m.getRightItem() : null)
                 .build()).collect(Collectors.toList());
 
         List<OrderingItemResponse> items = q.getOrderingItems().stream().map(o -> OrderingItemResponse.builder()
@@ -350,6 +358,12 @@ public class ExamService {
                 .type(q.getType())
                 .points(q.getPoints())
                 .orderIndex(q.getOrderIndex())
+                .sectionOrder(q.getSectionOrder() != null ? q.getSectionOrder() : 1)
+                .groupType(q.getGroupType())
+                .wordLimitRule(q.getWordLimitRule() != null ? q.getWordLimitRule() : "NONE")
+                .clueTimestampSec(q.getClueTimestampSec())
+                .clueQuote(q.getClueQuote())
+                .metadataJson(q.getMetadataJson())
                 .correctAnswer(includeAnswers ? q.getCorrectAnswer() : null)
                 .audioFilePath(q.getAudioFilePath())
                 .options(opts)
@@ -388,11 +402,24 @@ public class ExamService {
     }
 
     private AnswerResponse mapToAnswerResponse(Answer a, boolean showGrading) {
+        String resolvedCorrectAnswer = a.getQuestion().getCorrectAnswer();
+        if ((resolvedCorrectAnswer == null || resolvedCorrectAnswer.isBlank()) && a.getQuestion().getOptions() != null) {
+            resolvedCorrectAnswer = a.getQuestion().getOptions().stream()
+                    .filter(opt -> Boolean.TRUE.equals(opt.getIsCorrect()))
+                    .map(QuestionOption::getContent)
+                    .collect(Collectors.joining(" | "));
+        }
+
         return AnswerResponse.builder()
                 .id(a.getId())
                 .questionId(a.getQuestion().getId())
                 .questionContent(a.getQuestion().getContent())
                 .questionType(a.getQuestion().getType())
+                .sectionOrder(a.getQuestion().getSectionOrder() != null ? a.getQuestion().getSectionOrder() : 1)
+                .groupType(a.getQuestion().getGroupType())
+                .wordLimitRule(a.getQuestion().getWordLimitRule())
+                .clueTimestampSec(a.getQuestion().getClueTimestampSec())
+                .clueQuote(a.getQuestion().getClueQuote())
                 .answerText(a.getAnswerText())
                 .selectedOptionId(a.getSelectedOption() != null ? a.getSelectedOption().getId() : null)
                 .selectedOptionContent(a.getSelectedOption() != null ? a.getSelectedOption().getContent() : null)
@@ -402,7 +429,7 @@ public class ExamService {
                 .maxScore(a.getQuestion().getPoints())
                 .feedback(showGrading ? a.getFeedback() : null)
                 .isAutoGraded(a.getIsAutoGraded())
-                .correctAnswer(showGrading ? a.getQuestion().getCorrectAnswer() : null) // simplified
+                .correctAnswer(showGrading ? resolvedCorrectAnswer : null)
                 .build();
     }
 }

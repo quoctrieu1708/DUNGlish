@@ -31,9 +31,63 @@ export type QuestionType = 'MULTIPLE_CHOICE' | 'ESSAY' | 'FILL_IN_BLANK' | 'MATC
 export type ExamStatus = 'DRAFT' | 'PUBLISHED' | 'CLOSED';
 export type SubmissionStatus = 'IN_PROGRESS' | 'SUBMITTED' | 'GRADED';
 
+export type ExamSkillType = 'LISTENING' | 'READING' | 'WRITING';
+export type ExamDeliveryMode = 'EXAM' | 'PRACTICE';
+
+export type WordLimitRule =
+  | 'NONE'
+  | 'ONE_WORD_ONLY'
+  | 'ONE_WORD_AND_OR_A_NUMBER'
+  | 'NO_MORE_THAN_TWO_WORDS'
+  | 'NO_MORE_THAN_TWO_WORDS_AND_OR_A_NUMBER'
+  | 'NO_MORE_THAN_THREE_WORDS'
+  | 'NO_MORE_THAN_THREE_WORDS_AND_OR_A_NUMBER';
+
+export type IeltsGroupBuilderType =
+  | 'FORM_NOTE_TABLE_COMPLETION'
+  | 'MCQ_SINGLE'
+  | 'MCQ_MULTIPLE'
+  | 'MAP_PLAN_LABELLING'
+  | 'MATCHING'
+  | 'TRUE_FALSE_NOT_GIVEN'
+  | 'WRITING_TASK';
+
+export interface MapPinItem {
+  label: string;    // A, B, C, D...
+  xPercent: number; // 0..100
+  yPercent: number; // 0..100
+}
+
+export interface TranscriptClueItem {
+  questionOrderIndex: number; // 0..39 (Question number = orderIndex + 1)
+  questionNumber: number;     // 1..40
+  clueQuote: string;
+  timestampSec: number;
+}
+
+export interface IeltsSectionMetadata {
+  sectionOrder: number;       // 1..4 (Listening), 1..3 (Reading), 1..2 (Writing)
+  title: string;              // e.g., "Section 1 (Q1–10)"
+  questionRangeMin: number;
+  questionRangeMax: number;
+  audioUrl?: string;          // Independent audio URL per Listening section
+  audioDurationSec?: number;
+  audioTranscript?: string;   // Section-specific transcript
+  readingPassage?: string;    // Passage text for Reading or Task prompt for Writing
+  mapImageUrl?: string;       // Optional section map/diagram URL
+  mapPins?: MapPinItem[];     // Pin coordinates on the map
+  sharedOptions?: string[];   // Shared options box for Matching / Multi-select
+  chartImageUrl?: string;     // Chart/Graph image for Writing Task 1
+  minWordsRequired?: number;  // 150 for Task 1, 250 for Task 2
+  clues?: TranscriptClueItem[];
+}
+
 export interface Exam {
   id: number; classroomId: number; classroomName: string; lessonId?: number;
-  title: string; description?: string; durationMinutes: number;
+  title: string; description?: string;
+  skillType?: ExamSkillType;
+  sectionsMetadataJson?: string;
+  durationMinutes: number;
   startTime: string; endTime: string; status: ExamStatus;
   totalPoints: number; shuffleQuestions: boolean;
   questionCount: number; submissionCount: number; createdAt: string;
@@ -41,6 +95,12 @@ export interface Exam {
 
 export interface Question {
   id: number; content: string; type: QuestionType; points: number; orderIndex: number;
+  sectionOrder?: number;
+  groupType?: IeltsGroupBuilderType | string;
+  wordLimitRule?: WordLimitRule | string;
+  clueTimestampSec?: number;
+  clueQuote?: string;
+  metadataJson?: string;
   correctAnswer?: string; audioFilePath?: string;
   options: QuestionOption[]; matchingPairs: MatchingPair[]; orderingItems: OrderingItem[];
 }
@@ -57,6 +117,11 @@ export interface Submission {
 
 export interface Answer {
   id: number; questionId: number; questionContent: string; questionType: QuestionType;
+  sectionOrder?: number;
+  groupType?: string;
+  wordLimitRule?: string;
+  clueTimestampSec?: number;
+  clueQuote?: string;
   answerText?: string; selectedOptionId?: number; selectedOptionContent?: string;
   matchingAnswerJson?: string; orderingAnswerJson?: string;
   score?: number; maxScore: number; feedback?: string; isAutoGraded: boolean;
@@ -64,7 +129,10 @@ export interface Answer {
 }
 
 export interface CreateExamRequest {
-  title: string; description?: string; classroomId: number; lessonId?: number;
+  title: string; description?: string;
+  skillType?: ExamSkillType;
+  sectionsMetadataJson?: string;
+  classroomId: number; lessonId?: number;
   durationMinutes: number; startTime: string; endTime: string;
   totalPoints: number; shuffleQuestions: boolean;
   questions: CreateQuestionRequest[];
@@ -72,6 +140,12 @@ export interface CreateExamRequest {
 
 export interface CreateQuestionRequest {
   content: string; type: QuestionType; points: number; orderIndex: number;
+  sectionOrder?: number;
+  groupType?: IeltsGroupBuilderType | string;
+  wordLimitRule?: WordLimitRule | string;
+  clueTimestampSec?: number;
+  clueQuote?: string;
+  metadataJson?: string;
   correctAnswer?: string;
   audioFilePath?: string;
   options?: { content: string; isCorrect: boolean; orderIndex: number; }[];
@@ -79,7 +153,12 @@ export interface CreateQuestionRequest {
   orderingItems?: { content: string; correctPosition: number; }[];
 }
 
-export interface UpdateExamRequest { title?: string; description?: string; durationMinutes?: number; startTime?: string; endTime?: string; status?: ExamStatus; shuffleQuestions?: boolean; }
+export interface UpdateExamRequest {
+  title?: string; description?: string;
+  skillType?: ExamSkillType;
+  sectionsMetadataJson?: string;
+  durationMinutes?: number; startTime?: string; endTime?: string; status?: ExamStatus; shuffleQuestions?: boolean;
+}
 export interface SubmitAnswerRequest { questionId: number; answerText?: string; selectedOptionId?: number; matchingAnswerJson?: string; orderingAnswerJson?: string; }
 export interface GradeAnswerRequest { answerId: number; score: number; feedback?: string; }
 export interface GradeSubmissionRequest { answers: GradeAnswerRequest[]; teacherFeedback?: string; }

@@ -35,6 +35,26 @@ public class Question {
     @Column(name = "order_index")
     private Integer orderIndex;
 
+    @Column(name = "section_order")
+    @Builder.Default
+    private Integer sectionOrder = 1;
+
+    @Column(name = "group_type", length = 64)
+    private String groupType;
+
+    @Column(name = "word_limit_rule", length = 64)
+    @Builder.Default
+    private String wordLimitRule = "NONE";
+
+    @Column(name = "clue_timestamp_sec")
+    private Double clueTimestampSec;
+
+    @Column(name = "clue_quote", columnDefinition = "TEXT")
+    private String clueQuote;
+
+    @Column(name = "metadata_json", columnDefinition = "TEXT")
+    private String metadataJson;
+
     @Column(name = "correct_answer", columnDefinition = "TEXT")
     private String correctAnswer;
 

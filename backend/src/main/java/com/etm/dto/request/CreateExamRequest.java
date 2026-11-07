@@ -12,6 +12,8 @@ public class CreateExamRequest {
     @NotBlank(message = "Title is required")
     private String title;
     private String description;
+    private String skillType = "LISTENING";
+    private String sectionsMetadataJson;
     @NotNull(message = "Classroom ID is required")
     private Long classroomId;
     private Long lessonId;

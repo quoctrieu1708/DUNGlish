@@ -16,6 +16,11 @@ public class AnswerResponse {
     private Long questionId;
     private String questionContent;
     private QuestionType questionType;
+    private Integer sectionOrder;
+    private String groupType;
+    private String wordLimitRule;
+    private Double clueTimestampSec;
+    private String clueQuote;
     private String answerText;
     private Long selectedOptionId;
     private String selectedOptionContent;
@@ -25,5 +30,5 @@ public class AnswerResponse {
     private BigDecimal maxScore;
     private String feedback;
     private Boolean isAutoGraded;
-    private String correctAnswer; // Only when graded or teacher
+    private String correctAnswer;
 }

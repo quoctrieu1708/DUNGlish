@@ -15,6 +15,12 @@ public class CreateQuestionRequest {
     private QuestionType type;
     private BigDecimal points;
     private Integer orderIndex;
+    private Integer sectionOrder = 1;
+    private String groupType;
+    private String wordLimitRule = "NONE";
+    private Double clueTimestampSec;
+    private String clueQuote;
+    private String metadataJson;
     private String correctAnswer;
     private String audioFilePath;
     private List<CreateOptionRequest> options;

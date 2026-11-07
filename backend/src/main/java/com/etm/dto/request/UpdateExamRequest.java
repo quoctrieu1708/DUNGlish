@@ -8,6 +8,8 @@ import java.time.LocalDateTime;
 public class UpdateExamRequest {
     private String title;
     private String description;
+    private String skillType;
+    private String sectionsMetadataJson;
     private Integer durationMinutes;
     private LocalDateTime startTime;
     private LocalDateTime endTime;

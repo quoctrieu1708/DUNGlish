@@ -30,6 +30,13 @@ public class Exam {
     @Column(columnDefinition = "TEXT")
     private String description;
 
+    @Column(name = "skill_type", length = 32)
+    @Builder.Default
+    private String skillType = "LISTENING";
+
+    @Column(name = "sections_metadata_json", columnDefinition = "TEXT")
+    private String sectionsMetadataJson;
+
     @Column(name = "duration_minutes")
     private Integer durationMinutes;
 
@@ -62,6 +69,9 @@ public class Exam {
     protected void onCreate() {
         createdAt = LocalDateTime.now();
         updatedAt = LocalDateTime.now();
+        if (skillType == null || skillType.isBlank()) {
+            skillType = "LISTENING";
+        }
     }
 
     @PreUpdate

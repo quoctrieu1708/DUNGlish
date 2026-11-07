@@ -18,7 +18,13 @@ public class QuestionResponse {
     private QuestionType type;
     private BigDecimal points;
     private Integer orderIndex;
-    private String correctAnswer; // Only for teacher
+    private Integer sectionOrder;
+    private String groupType;
+    private String wordLimitRule;
+    private Double clueTimestampSec;
+    private String clueQuote;
+    private String metadataJson;
+    private String correctAnswer;
     private String audioFilePath;
     private List<OptionResponse> options;
     private List<MatchingPairResponse> matchingPairs;

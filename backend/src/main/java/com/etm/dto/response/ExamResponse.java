@@ -19,6 +19,8 @@ public class ExamResponse {
     private Long lessonId;
     private String title;
     private String description;
+    private String skillType;
+    private String sectionsMetadataJson;
     private Integer durationMinutes;
     private LocalDateTime startTime;
     private LocalDateTime endTime;

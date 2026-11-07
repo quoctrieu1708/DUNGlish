@@ -2,7 +2,7 @@ import React from 'react';
 import { cn } from '../../utils/cn';
 
 interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
-  variant?: 'default' | 'primary' | 'success' | 'warning' | 'danger' | 'info';
+  variant?: 'default' | 'primary' | 'accent' | 'success' | 'warning' | 'danger' | 'info';
   size?: 'sm' | 'md';
   dot?: boolean;
 }
@@ -18,6 +18,7 @@ export const Badge: React.FC<BadgeProps> = ({
   const variants = {
     default: 'bg-[rgba(139,92,246,0.14)] text-[#2B1F4B]',
     primary: 'bg-[rgba(139,92,246,0.14)] text-[#2B1F4B]',
+    accent: 'bg-[rgba(56,189,248,0.18)] text-[#1FA6E8]',
     success: 'bg-[rgba(16,185,129,0.16)] text-[#2B1F4B]',
     warning: 'bg-[rgba(245,158,11,0.18)] text-[#2B1F4B]',
     danger: 'bg-[rgba(239,68,68,0.14)] text-[#2B1F4B]',
@@ -27,6 +28,7 @@ export const Badge: React.FC<BadgeProps> = ({
   const dotColors = {
     default: 'bg-[#8B5CF6]',
     primary: 'bg-[#8B5CF6]',
+    accent: 'bg-[#38BDF8]',
     success: 'bg-[#10B981]',
     warning: 'bg-[#F59E0B]',
     danger: 'bg-[#EF4444]',
@@ -41,7 +43,7 @@ export const Badge: React.FC<BadgeProps> = ({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 font-normal rounded-full whitespace-nowrap',
+        'inline-flex items-center gap-1.5 font-semibold rounded-full whitespace-nowrap',
         variants[variant],
         sizes[size],
         className
